@@ -183,6 +183,7 @@ export default function ReportIssuePage() {
                 </label>
                 <select
                   id="category"
+                  name="category"
                   value={category}
                   onChange={(e) =>
                     setCategory(e.target.value as ComplaintCategory)
@@ -203,6 +204,7 @@ export default function ReportIssuePage() {
                 </label>
                 <textarea
                   id="description"
+                  name="description"
                   required
                   minLength={10}
                   maxLength={2000}
@@ -215,9 +217,9 @@ export default function ReportIssuePage() {
               </div>
 
               <div className="space-y-2">
-                <label className="text-sm font-medium" htmlFor="photo">
+                <span className="block text-sm font-medium">
                   Photograph Evidence (JPEG, PNG, WebP • Max 5 MB)
-                </label>
+                </span>
                 <label
                   htmlFor="photo"
                   className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-[#D5E0D9] bg-[#F4F5EF]/60 p-6 text-center transition-colors hover:border-[#237C70]"
@@ -228,6 +230,7 @@ export default function ReportIssuePage() {
                   </span>
                   <input
                     id="photo"
+                    name="image"
                     type="file"
                     accept="image/jpeg,image/png,image/webp"
                     onChange={handleImageChange}
@@ -248,9 +251,9 @@ export default function ReportIssuePage() {
 
               <div className="space-y-3">
                 <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
-                  <label className="text-sm font-medium">
+                  <span className="text-sm font-medium">
                     GPS Location &amp; Map Preview
-                  </label>
+                  </span>
                   <Button
                     type="button"
                     variant="secondary"

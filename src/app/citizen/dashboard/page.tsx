@@ -12,17 +12,12 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { CitizenNav } from "@/components/CitizenNav";
+import { ComplaintStatusBadges } from "@/components/ComplaintStatusBadge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ApiError, complaintsApi } from "@/lib/api";
 import { getSocket } from "@/lib/socket";
 import { Complaint, ComplaintSummary } from "@/types/complaint";
-
-const STATUS_BADGE: Record<string, string> = {
-  pending: "bg-amber-100 text-amber-800",
-  in_progress: "bg-[#DCEBE3] text-[#123D32]",
-  resolved: "bg-emerald-100 text-emerald-800",
-};
 
 export default function CitizenDashboardPage() {
   const { refreshAuth } = useAuth();
@@ -61,12 +56,14 @@ export default function CitizenDashboardPage() {
     const socket = getSocket();
     socket.on("connect", load);
     socket.on("complaint.assigned", load);
+    socket.on("complaint.manual_review_required", load);
     socket.on("complaint.status_updated", load);
 
     return () => {
       active = false;
       socket.off("connect", load);
       socket.off("complaint.assigned", load);
+      socket.off("complaint.manual_review_required", load);
       socket.off("complaint.status_updated", load);
     };
   }, [refreshAuth]);
@@ -194,14 +191,8 @@ export default function CitizenDashboardPage() {
                         {c.description}
                       </p>
                     </div>
-                    <div className="flex items-center gap-3">
-                      <span
-                        className={`rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ${
-                          STATUS_BADGE[c.status] || "bg-gray-100 text-gray-800"
-                        }`}
-                      >
-                        {c.status.replace("_", " ")}
-                      </span>
+                    <div className="flex flex-col items-start gap-2 sm:items-end">
+                      <ComplaintStatusBadges complaint={c} showReason />
                       <span className="text-xs text-[#4A635C]">
                         {new Date(c.createdAt).toLocaleDateString()}
                       </span>

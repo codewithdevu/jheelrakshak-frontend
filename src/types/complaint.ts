@@ -10,6 +10,8 @@ export const COMPLAINT_CATEGORIES = [
 
 export type ComplaintCategory = (typeof COMPLAINT_CATEGORIES)[number];
 export type ComplaintStatus = "pending" | "in_progress" | "resolved";
+export type AssignmentStatus = "unassigned" | "assigned" | "manual_review";
+export type ProcessingStatus = "queued" | "processing" | "completed" | "failed";
 
 export interface StatusHistoryEntry {
   previousStatus?: ComplaintStatus;
@@ -37,6 +39,18 @@ export interface Complaint {
   status: ComplaintStatus;
   priority: "low" | "medium" | "high" | "critical";
   wardId?: string | null;
+  wardName?: string | null;
+  wardCode?: string | null;
+  assignedOfficer?: string | null;
+  assignedOfficerName?: string | null;
+  assignedOfficerEmail?: string | null;
+  assignedAt?: string | null;
+  assignmentStatus?: AssignmentStatus;
+  processingStatus?: ProcessingStatus;
+  requiresManualAssignment?: boolean;
+  manualReviewReason?: string | null;
+  isDemoWardFallback?: boolean;
+  isDemoZone?: boolean;
   statusHistory: StatusHistoryEntry[];
   createdAt: string;
   updatedAt: string;

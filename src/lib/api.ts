@@ -219,6 +219,7 @@ export interface AdminAnalytics {
     inProgress: number;
     resolved: number;
     manualReview: number;
+    demoFallback?: number;
     highPriority: number;
     resolutionRate: number;
     avgResolutionHours: number;
@@ -227,6 +228,8 @@ export interface AdminAnalytics {
   wardStats: Array<{
     _id: string | null;
     wardName: string;
+    wardCode?: string | null;
+    isDemo?: boolean;
     total: number;
     resolved: number;
     pending: number;
@@ -261,7 +264,12 @@ export interface AdminWard {
   code: string;
   isActive: boolean;
   isDemo: boolean;
-  assignedOfficer?: { _id: string; name: string; email: string } | null;
+  assignedOfficer?: {
+    _id: string;
+    name: string;
+    email: string;
+    isActive?: boolean;
+  } | null;
   boundary: { type: "Polygon" | "MultiPolygon"; coordinates: unknown };
 }
 
@@ -323,6 +331,24 @@ export const adminApi = {
         body: JSON.stringify(payload),
       }
     ),
+
+  getManualReviewComplaints: () =>
+    request<{ success: boolean; data: { complaints: Complaint[] } }>(
+      "/complaints/manual-review"
+    ),
+
+  assignManualReviewComplaint: (
+    id: string,
+    payload: { wardId: string; officerId: string; note?: string }
+  ) =>
+    request<{
+      success: boolean;
+      message: string;
+      data: { complaint: Complaint };
+    }>(`/admin/complaints/${id}/assign`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
 };
 
 export interface PublicComplaint {

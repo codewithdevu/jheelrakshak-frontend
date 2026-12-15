@@ -7,9 +7,11 @@ import { ArrowLeft, Calendar, MapPin } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { BeforeAfterComparison } from "@/components/BeforeAfterComparison";
 import { CitizenNav } from "@/components/CitizenNav";
+import { ComplaintStatusBadges } from "@/components/ComplaintStatusBadge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ApiError, complaintsApi } from "@/lib/api";
+import { resolveCitizenComplaintStatus } from "@/lib/complaintStatus";
 import { getSocket } from "@/lib/socket";
 import { Complaint } from "@/types/complaint";
 
@@ -42,18 +44,22 @@ function ComplaintDetailContent() {
     load();
 
     const socket = getSocket();
-    const onStatusUpdated = (payload: { mongoId?: string }) => {
+    const onComplaintEvent = (payload: { mongoId?: string }) => {
       if (!payload?.mongoId || payload.mongoId === params.id) {
         load();
       }
     };
     socket.on("connect", load);
-    socket.on("complaint.status_updated", onStatusUpdated);
+    socket.on("complaint.assigned", onComplaintEvent);
+    socket.on("complaint.manual_review_required", onComplaintEvent);
+    socket.on("complaint.status_updated", onComplaintEvent);
 
     return () => {
       active = false;
       socket.off("connect", load);
-      socket.off("complaint.status_updated", onStatusUpdated);
+      socket.off("complaint.assigned", onComplaintEvent);
+      socket.off("complaint.manual_review_required", onComplaintEvent);
+      socket.off("complaint.status_updated", onComplaintEvent);
     };
   }, [params.id, refreshAuth]);
 
@@ -90,11 +96,30 @@ function ComplaintDetailContent() {
                   </span>
                   <CardTitle className="mt-1">{complaint.category}</CardTitle>
                 </div>
-                <span className="w-fit rounded-full bg-[#DCEBE3] px-3 py-1 text-xs font-semibold uppercase text-[#123D32]">
-                  {complaint.status.replace("_", " ")}
-                </span>
+                <ComplaintStatusBadges complaint={complaint} />
               </CardHeader>
               <CardContent className="space-y-4">
+                {(() => {
+                  const statusInfo = resolveCitizenComplaintStatus(complaint);
+                  return (
+                    <>
+                      {statusInfo.manualReviewReason && (
+                        <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+                          <span className="font-semibold">Administrative Review:</span>{" "}
+                          {statusInfo.manualReviewReason}
+                        </div>
+                      )}
+                      {statusInfo.isDemoRouting && (
+                        <div className="rounded-lg border border-[#D5E0D9] bg-[#DCEBE3]/40 p-3 text-xs text-[#123D32]">
+                          <span className="font-semibold">Demonstration Zone Notice:</span>{" "}
+                          {complaint.isDemoWardFallback
+                            ? "Matched illustrative demonstration fallback boundaries because municipal wards are not yet configured (not an official municipal ward assignment)."
+                            : "Routed within a configured demonstration zone boundary (not an official municipal ward assignment)."}
+                        </div>
+                      )}
+                    </>
+                  );
+                })()}
                 <p className="text-sm leading-relaxed text-[#123D32]">
                   {complaint.description}
                 </p>

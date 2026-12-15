@@ -12,24 +12,23 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 
-export default function LoginPage() {
+function LoginForm() {
   const router = useRouter();
   const { setUser } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    setSuccess(null);
     setLoading(true);
     try {
       const res = await authApi.login({ email, password });
+      setEmail("");
+      setPassword("");
       setUser(res.data.user);
-      setSuccess(`Welcome back, ${res.data.user.name} (${res.data.user.role}).`);
       router.replace(getRoleDashboardPath(res.data.user.role));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Login failed");
@@ -39,8 +38,7 @@ export default function LoginPage() {
   }
 
   return (
-    <GuestOnlyRoute>
-      <div className="flex min-h-screen items-center justify-center bg-[#F4F5EF] px-4">
+    <div className="flex min-h-screen items-center justify-center bg-[#F4F5EF] px-4">
       <Card className="w-full max-w-md">
         <CardHeader className="space-y-2 text-center">
           <Link href="/" className="mx-auto flex items-center gap-2 font-bold text-xl">
@@ -56,18 +54,15 @@ export default function LoginPage() {
                 {error}
               </div>
             )}
-            {success && (
-              <div className="rounded-lg bg-[#DCEBE3] p-3 text-sm text-[#123D32]">
-                {success}
-              </div>
-            )}
             <div className="space-y-1.5">
               <label className="text-sm font-medium" htmlFor="email">
                 Email
               </label>
               <Input
                 id="email"
+                name="email"
                 type="email"
+                autoComplete="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -80,7 +75,9 @@ export default function LoginPage() {
               </label>
               <Input
                 id="password"
+                name="password"
                 type="password"
+                autoComplete="current-password"
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -99,7 +96,15 @@ export default function LoginPage() {
           </p>
         </CardContent>
       </Card>
-      </div>
+    </div>
+  );
+}
+
+export default function LoginPage() {
+  const { authGeneration } = useAuth();
+  return (
+    <GuestOnlyRoute>
+      <LoginForm key={authGeneration} />
     </GuestOnlyRoute>
   );
 }

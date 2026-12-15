@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -47,6 +48,7 @@ export default function AdminDashboardPage() {
     socket.on("connect", load);
     socket.on("complaint.received", load);
     socket.on("complaint.assigned", load);
+    socket.on("complaint.manual_review_required", load);
     socket.on("complaint.status_updated", load);
 
     return () => {
@@ -54,11 +56,42 @@ export default function AdminDashboardPage() {
       socket.off("connect", load);
       socket.off("complaint.received", load);
       socket.off("complaint.assigned", load);
+      socket.off("complaint.manual_review_required", load);
       socket.off("complaint.status_updated", load);
     };
   }, [refreshAuth]);
 
   const s = data?.summary;
+  const officialWardStats =
+    data?.wardStats.filter((w) => w._id !== null && w.isDemo !== true) ?? [];
+  const demoZoneStats =
+    data?.wardStats.filter((w) => w._id !== null && w.isDemo === true) ?? [];
+  const unassignedWardStats =
+    data?.wardStats.filter((w) => w._id === null) ?? [];
+
+  function renderWardBar(
+    w: AdminAnalytics["wardStats"][number],
+    key: string,
+    badge?: React.ReactNode
+  ) {
+    const pct = s?.total ? Math.round((w.total / s.total) * 100) : 0;
+    return (
+      <div key={key} className="space-y-1 text-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="font-medium">{w.wardName}</span>
+            {badge}
+          </div>
+          <span className="tabular-nums text-xs text-[#4A635C]">
+            {w.total} total ({w.resolved} resolved)
+          </span>
+        </div>
+        <div className="h-2 w-full overflow-hidden rounded-full bg-[#DCEBE3]">
+          <div className="h-full bg-[#237C70]" style={{ width: `${pct}%` }} />
+        </div>
+      </div>
+    );
+  }
 
   return (
       <div className="space-y-8">
@@ -90,8 +123,24 @@ export default function AdminDashboardPage() {
                 {loading ? "—" : s?.total ?? 0}
               </div>
               <p className="text-xs text-[#4A635C]">
-                Manual Review: {loading ? "—" : s?.manualReview ?? 0}
+                Awaiting Admin Review:{" "}
+                <Link
+                  href="/admin/manual-review"
+                  className="font-semibold text-[#237C70] underline-offset-2 hover:underline"
+                >
+                  {loading ? "—" : s?.manualReview ?? 0}
+                </Link>
               </p>
+              {!loading && (s?.manualReview ?? 0) > 0 && (
+                <p className="mt-1 text-[11px] text-amber-800">
+                  Outside active ward polygons or missing an active ward officer.
+                </p>
+              )}
+              {!loading && (s?.demoFallback ?? 0) > 0 && (
+                <p className="mt-0.5 text-[11px] text-[#4A635C]">
+                  Demo fallback matches: {s?.demoFallback}
+                </p>
+              )}
             </CardContent>
           </Card>
 
@@ -152,32 +201,69 @@ export default function AdminDashboardPage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base">
                 <TrendingUp className="h-4 w-4 text-[#237C70]" />
-                Ward-Wise Complaints
+                Ward &amp; Zone Analytics
               </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-3">
+            <CardContent className="space-y-4">
               {!data || data.wardStats.length === 0 ? (
-                <p className="text-sm text-[#4A635C]">No ward data yet.</p>
+                <p className="text-sm text-[#4A635C]">No ward or complaint data yet.</p>
               ) : (
-                data.wardStats.map((w, idx) => {
-                  const pct = s?.total ? Math.round((w.total / s.total) * 100) : 0;
-                  return (
-                    <div key={idx} className="space-y-1 text-sm">
-                      <div className="flex justify-between">
-                        <span className="font-medium">{w.wardName}</span>
-                        <span className="tabular-nums text-xs text-[#4A635C]">
-                          {w.total} total ({w.resolved} resolved)
-                        </span>
-                      </div>
-                      <div className="h-2 w-full overflow-hidden rounded-full bg-[#DCEBE3]">
-                        <div
-                          className="h-full bg-[#237C70]"
-                          style={{ width: `${pct}%` }}
-                        />
-                      </div>
+                <>
+                  <div className="space-y-2">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-[#4A635C]">
+                      Official Municipal Wards
+                    </p>
+                    {officialWardStats.length === 0 ? (
+                      <p className="text-xs text-[#4A635C]">
+                        No complaints matched to seeded official municipal wards yet.
+                      </p>
+                    ) : (
+                      officialWardStats.map((w, idx) =>
+                        renderWardBar(
+                          w,
+                          `official-${w._id ?? idx}`,
+                          <span className="rounded-full bg-[#DCEBE3] px-2 py-0.5 text-[10px] font-semibold uppercase text-[#123D32]">
+                            Official
+                          </span>
+                        )
+                      )
+                    )}
+                  </div>
+
+                  {demoZoneStats.length > 0 && (
+                    <div className="space-y-2 border-t border-[#D5E0D9] pt-3">
+                      <p className="text-xs font-semibold uppercase tracking-wider text-amber-800">
+                        Demonstration Zones (Not Official Municipal Wards)
+                      </p>
+                      {demoZoneStats.map((w, idx) =>
+                        renderWardBar(
+                          w,
+                          `demo-${w._id ?? idx}`,
+                          <span className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold uppercase text-amber-800">
+                            Demo Zone
+                          </span>
+                        )
+                      )}
                     </div>
-                  );
-                })
+                  )}
+
+                  {unassignedWardStats.length > 0 && (
+                    <div className="space-y-2 border-t border-[#D5E0D9] pt-3">
+                      <p className="text-xs font-semibold uppercase tracking-wider text-[#4A635C]">
+                        Unassigned / Manual Review Queue
+                      </p>
+                      {unassignedWardStats.map((w, idx) =>
+                        renderWardBar(
+                          {
+                            ...w,
+                            wardName: "Awaiting Ward Assignment / Manual Review",
+                          },
+                          `unassigned-${idx}`
+                        )
+                      )}
+                    </div>
+                  )}
+                </>
               )}
             </CardContent>
           </Card>

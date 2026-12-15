@@ -5,6 +5,7 @@ import Link from "next/link";
 import { PlusCircle } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { CitizenNav } from "@/components/CitizenNav";
+import { ComplaintStatusBadges } from "@/components/ComplaintStatusBadge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ApiError, complaintsApi } from "@/lib/api";
@@ -91,10 +92,8 @@ export default function CitizenComplaintsListPage() {
                         {c.description}
                       </p>
                     </div>
-                    <div className="flex items-center gap-3 text-xs">
-                      <span className="rounded-full bg-[#DCEBE3] px-2.5 py-0.5 font-medium capitalize">
-                        {c.status.replace("_", " ")}
-                      </span>
+                    <div className="flex flex-col items-start gap-2 text-xs sm:items-end">
+                      <ComplaintStatusBadges complaint={c} showReason />
                       <span className="text-[#4A635C]">
                         {new Date(c.createdAt).toLocaleDateString()}
                       </span>

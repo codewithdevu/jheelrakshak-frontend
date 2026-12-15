@@ -80,8 +80,8 @@ export default function HomePage() {
           </h1>
           <p className="text-lg text-[#4A635C]">
             A geo-tagged civic grievance platform connecting Udaipur citizens
-            with municipal ward officers to protect Lake Pichola, Fateh Sagar
-            Lake, and surrounding public spaces.
+            with lake-protection teams and administrative reviewers to safeguard
+            Lake Pichola, Fateh Sagar Lake, and surrounding public spaces.
           </p>
           <div className="flex flex-wrap gap-4 pt-2">
             <Link href="/citizen/report">
@@ -159,8 +159,9 @@ export default function HomePage() {
                 <CardTitle className="pt-2 text-lg">2. Smart Ward Routing</CardTitle>
               </CardHeader>
               <CardContent className="text-sm text-[#4A635C]">
-                Our geospatial engine automatically identifies the ward and
-                notifies the responsible municipal officer in real time.
+                Our geospatial engine matches coordinates against configured
+                municipal wards or demonstration zones, alerting active ward
+                officers when assigned or routing cases for administrative review.
               </CardContent>
             </Card>
             <Card>

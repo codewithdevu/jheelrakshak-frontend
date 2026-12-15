@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { AlertCircle, Loader2, RefreshCw } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { Button } from "@/components/ui/button";
-import { resolveAuthAccess } from "@/lib/authGuard";
+import { resolveAuthAccess, shouldVerifyAuthSession } from "@/lib/authGuard";
 import { UserRole } from "@/types/auth";
 
 function ProtectedRouteLoading() {
@@ -26,18 +26,31 @@ function ProtectedRouteInner({
   allowedRoles: UserRole[];
   children: React.ReactNode;
 }) {
-  const { user, isLoading, error, refreshAuth } = useAuth();
+  const { user, isLoading, hasServerChecked, error, refreshAuth } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
 
+  const needsProtectedVerify =
+    !user &&
+    !error &&
+    shouldVerifyAuthSession({
+      pathname,
+      hasSessionHint: false,
+      hasServerChecked,
+    });
+
   const decision = resolveAuthAccess({
     user,
-    isLoading,
+    isLoading: isLoading || needsProtectedVerify,
     error,
     allowedRoles,
   });
 
   useEffect(() => {
+    if (!isLoading && needsProtectedVerify) {
+      void refreshAuth();
+      return;
+    }
     if (decision.status === "redirect_login" && pathname !== "/login") {
       router.replace("/login");
     } else if (
@@ -46,7 +59,7 @@ function ProtectedRouteInner({
     ) {
       router.replace(decision.destination);
     }
-  }, [decision, pathname, router]);
+  }, [decision, isLoading, needsProtectedVerify, pathname, refreshAuth, router]);
 
   if (decision.status === "loading") {
     return <ProtectedRouteLoading />;

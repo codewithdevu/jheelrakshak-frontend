@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   BarChart3,
+  ClipboardCheck,
   Droplets,
   LogOut,
   MapPin,
@@ -14,6 +15,7 @@ import { Button } from "@/components/ui/button";
 
 const NAV_ITEMS = [
   { href: "/admin/dashboard", label: "Analytics", icon: BarChart3 },
+  { href: "/admin/manual-review", label: "Manual Review", icon: ClipboardCheck },
   { href: "/admin/wards", label: "Wards", icon: MapPin },
   { href: "/admin/officers", label: "Officers", icon: Users },
 ];

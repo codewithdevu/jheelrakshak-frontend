@@ -1,12 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  SESSION_HINT_STORAGE_KEY,
   createSessionRefresher,
   getRoleDashboardPath,
   performLogout,
+  readSessionHint,
   resolveAuthAccess,
   resolveGuestOnlyAccess,
   restoreAuthSession,
+  shouldVerifyAuthSession,
+  writeSessionHint,
 } from "./authGuard.ts";
 import type { AuthUser } from "../types/auth.ts";
 
@@ -279,4 +283,108 @@ test("10. Login/Register guest guard redirects authenticated roles and surfaces 
     }),
     { status: "error", message: "Network error" }
   );
+});
+
+test("11. shouldVerifyAuthSession skips public/guest /api/auth/me without session hint while preserving valid restoration", () => {
+  assert.equal(
+    shouldVerifyAuthSession({
+      pathname: "/",
+      hasSessionHint: false,
+      hasServerChecked: false,
+    }),
+    false
+  );
+  assert.equal(
+    shouldVerifyAuthSession({
+      pathname: "/login",
+      hasSessionHint: false,
+      hasServerChecked: false,
+    }),
+    false
+  );
+  assert.equal(
+    shouldVerifyAuthSession({
+      pathname: "/register",
+      hasSessionHint: false,
+      hasServerChecked: false,
+    }),
+    false
+  );
+  // Existing session hint restores authenticated user on guest/public routes too
+  assert.equal(
+    shouldVerifyAuthSession({
+      pathname: "/login",
+      hasSessionHint: true,
+      hasServerChecked: false,
+    }),
+    true
+  );
+  // Protected routes always verify once with server even without hint (cookie-only sessions)
+  assert.equal(
+    shouldVerifyAuthSession({
+      pathname: "/citizen/dashboard",
+      hasSessionHint: false,
+      hasServerChecked: false,
+    }),
+    true
+  );
+  assert.equal(
+    shouldVerifyAuthSession({
+      pathname: "/citizen/dashboard",
+      hasSessionHint: false,
+      hasServerChecked: true,
+    }),
+    false
+  );
+});
+
+test("12. restoreAuthSession clears stale session hint via onUnauthenticated on 401/403 without suppressing server errors", async () => {
+  let cleared = 0;
+  const unauthRes = await restoreAuthSession(
+    async () => {
+      const err = new Error("Unauthorized") as Error & { status: number };
+      err.status = 401;
+      throw err;
+    },
+    () => {
+      cleared++;
+    }
+  );
+  assert.deepEqual(unauthRes, { user: null, error: null });
+  assert.equal(cleared, 1);
+
+  const serverErrRes = await restoreAuthSession(
+    async () => {
+      const err = new Error("Internal Server Error") as Error & { status: number };
+      err.status = 500;
+      throw err;
+    },
+    () => {
+      cleared++;
+    }
+  );
+  assert.deepEqual(serverErrRes, { user: null, error: "Internal Server Error" });
+  assert.equal(cleared, 1);
+});
+
+test("13. readSessionHint and writeSessionHint clear hint on logout", () => {
+  const store = new Map<string, string>();
+  const mockStorage = {
+    getItem: (k: string) => store.get(k) ?? null,
+    setItem: (k: string, v: string) => {
+      store.set(k, v);
+    },
+    removeItem: (k: string) => {
+      store.delete(k);
+    },
+  };
+
+  assert.equal(readSessionHint(mockStorage), false);
+  writeSessionHint(true, mockStorage);
+  assert.equal(store.get(SESSION_HINT_STORAGE_KEY), "1");
+  assert.equal(readSessionHint(mockStorage), true);
+
+  writeSessionHint(false, mockStorage);
+  assert.equal(store.has(SESSION_HINT_STORAGE_KEY), false);
+  assert.equal(readSessionHint(mockStorage), false);
 });

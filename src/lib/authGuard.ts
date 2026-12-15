@@ -70,8 +70,68 @@ export function resolveGuestOnlyAccess(params: {
   return { status: "allow" };
 }
 
+export const SESSION_HINT_STORAGE_KEY = "jr_has_session";
+
+export function isProtectedRoutePath(pathname: string | null | undefined): boolean {
+  if (!pathname) return false;
+  return (
+    pathname.startsWith("/citizen") ||
+    pathname.startsWith("/officer") ||
+    pathname.startsWith("/admin")
+  );
+}
+
+export function shouldVerifyAuthSession(params: {
+  pathname: string | null | undefined;
+  hasSessionHint: boolean;
+  hasServerChecked: boolean;
+}): boolean {
+  if (params.hasSessionHint) {
+    return true;
+  }
+  return isProtectedRoutePath(params.pathname) && !params.hasServerChecked;
+}
+
+export function readSessionHint(storage?: Pick<Storage, "getItem"> | null): boolean {
+  const target =
+    storage !== undefined
+      ? storage
+      : typeof window !== "undefined"
+        ? window.localStorage
+        : null;
+  if (!target) return false;
+  try {
+    return target.getItem(SESSION_HINT_STORAGE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function writeSessionHint(
+  active: boolean,
+  storage?: Pick<Storage, "setItem" | "removeItem"> | null
+): void {
+  const target =
+    storage !== undefined
+      ? storage
+      : typeof window !== "undefined"
+        ? window.localStorage
+        : null;
+  if (!target) return;
+  try {
+    if (active) {
+      target.setItem(SESSION_HINT_STORAGE_KEY, "1");
+    } else {
+      target.removeItem(SESSION_HINT_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage access failures in restricted environments
+  }
+}
+
 export async function restoreAuthSession(
-  fetchMe: () => Promise<{ data: { user: AuthUser } }>
+  fetchMe: () => Promise<{ data: { user: AuthUser } }>,
+  onUnauthenticated?: () => void
 ): Promise<{ user: AuthUser | null; error: string | null }> {
   try {
     const res = await fetchMe();
@@ -79,6 +139,7 @@ export async function restoreAuthSession(
   } catch (err) {
     const status = (err as { status?: number })?.status;
     if (status === 401 || status === 403) {
+      onUnauthenticated?.();
       return { user: null, error: null };
     }
     return {

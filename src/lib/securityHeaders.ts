@@ -69,7 +69,7 @@ export function buildCspPolicy(options: CspOptions = {}): string {
   const connectSrc = buildConnectSources({ ...options, isDev }).join(" ");
   const scriptSrc = isDev
     ? "'self' 'unsafe-inline' 'unsafe-eval'"
-    : "'self' 'unsafe-inline'";
+    : "'self' 'unsafe-inline' 'wasm-unsafe-eval'";
 
   const directives = [
     "default-src 'self'",
