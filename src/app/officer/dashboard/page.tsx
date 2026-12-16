@@ -11,14 +11,20 @@ import {
   Wrench,
 } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
+import { useNotifications } from "@/components/NotificationProvider";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ApiError, complaintsApi, notificationsApi } from "@/lib/api";
+import { ApiError, complaintsApi } from "@/lib/api";
 import { getSocket } from "@/lib/socket";
 import { Complaint } from "@/types/complaint";
-import { AppNotification, OfficerSummary } from "@/types/notification";
+import { OfficerSummary } from "@/types/notification";
 
 export default function OfficerDashboardPage() {
   const { refreshAuth } = useAuth();
+  const {
+    notifications: allNotifications,
+    loading: notifLoading,
+  } = useNotifications();
+  const notifications = allNotifications.slice(0, 5);
   const [summary, setSummary] = useState<OfficerSummary>({
     total: 0,
     pending: 0,
@@ -27,7 +33,6 @@ export default function OfficerDashboardPage() {
     highPriority: 0,
   });
   const [complaints, setComplaints] = useState<Complaint[]>([]);
-  const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -35,14 +40,10 @@ export default function OfficerDashboardPage() {
     let active = true;
     async function load() {
       try {
-        const [compRes, notifRes] = await Promise.all([
-          complaintsApi.getAssigned(),
-          notificationsApi.list(1, 5),
-        ]);
+        const compRes = await complaintsApi.getAssigned();
         if (!active) return;
         setSummary(compRes.data.summary);
         setComplaints(compRes.data.complaints.slice(0, 5));
-        setNotifications(notifRes.data.notifications);
       } catch (err) {
         if (!active) return;
         if (err instanceof ApiError && err.status === 401) {
@@ -215,7 +216,7 @@ export default function OfficerDashboardPage() {
               </Link>
             </CardHeader>
             <CardContent>
-              {loading ? (
+              {notifLoading ? (
                 <p className="text-sm text-[#4A635C]">Loading notifications...</p>
               ) : notifications.length === 0 ? (
                 <p className="text-sm text-[#4A635C]">No notifications yet.</p>

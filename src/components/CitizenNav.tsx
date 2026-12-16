@@ -2,14 +2,16 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Droplets, LogOut, PlusCircle, LayoutDashboard } from "lucide-react";
+import { Bell, Droplets, LogOut, PlusCircle, LayoutDashboard } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
+import { useNotifications } from "@/components/NotificationProvider";
 import { Button } from "@/components/ui/button";
 
 export function CitizenNav() {
   const pathname = usePathname();
   const router = useRouter();
   const { logout } = useAuth();
+  const { unreadCount } = useNotifications();
 
   async function handleLogout() {
     await logout();
@@ -35,6 +37,24 @@ export function CitizenNav() {
             >
               <LayoutDashboard className="h-4 w-4" />
               <span className="hidden sm:inline">Dashboard</span>
+            </Button>
+          </Link>
+          <Link href="/citizen/notifications">
+            <Button
+              variant={
+                pathname === "/citizen/notifications" ? "default" : "ghost"
+              }
+              size="sm"
+              className="relative"
+              aria-label="Notifications"
+            >
+              <Bell className="h-4 w-4" />
+              <span className="hidden sm:inline">Notifications</span>
+              {unreadCount > 0 && (
+                <span className="rounded-full bg-[#237C70] px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white">
+                  {unreadCount}
+                </span>
+              )}
             </Button>
           </Link>
           <Link href="/citizen/report">

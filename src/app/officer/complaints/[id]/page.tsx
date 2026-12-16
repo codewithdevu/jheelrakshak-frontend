@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import { ArrowLeft, Calendar, Camera, CheckCircle2, MapPin, Play } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { BeforeAfterComparison } from "@/components/BeforeAfterComparison";
+import { ProcessingTimeline } from "@/components/ProcessingTimeline";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ApiError, complaintsApi } from "@/lib/api";
@@ -286,6 +287,39 @@ function OfficerComplaintDetailContent() {
             resolvedAt={complaint.resolvedAt}
             resolutionNotes={complaint.resolutionNotes}
           />
+        )}
+
+        {complaint && (
+          <>
+            <ProcessingTimeline complaint={complaint} viewerRole="officer" />
+            {complaint.statusHistory?.length > 0 && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base">Status History</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  {complaint.statusHistory.map((entry, idx) => (
+                    <div
+                      key={idx}
+                      className="flex items-start justify-between border-l-2 border-[#237C70] pl-3 text-sm"
+                    >
+                      <div>
+                        <p className="font-medium capitalize">
+                          {entry.status.replace("_", " ")}
+                        </p>
+                        {entry.note && (
+                          <p className="text-xs text-[#4A635C]">{entry.note}</p>
+                        )}
+                      </div>
+                      <span className="text-xs text-[#4A635C]">
+                        {new Date(entry.timestamp).toLocaleString()}
+                      </span>
+                    </div>
+                  ))}
+                </CardContent>
+              </Card>
+            )}
+          </>
         )}
       </div>
   );

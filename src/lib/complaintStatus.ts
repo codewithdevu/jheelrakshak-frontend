@@ -86,3 +86,114 @@ export function resolveCitizenComplaintStatus(
       stage === "manual_review" || trimmedReason ? trimmedReason : null,
   };
 }
+
+export interface SafeProcessingTimelineEntry {
+  step: string;
+  label: string;
+  summary: string;
+  status: "success" | "skipped" | "info";
+  timestamp: string;
+}
+
+/**
+ * Produces a user-safe processing timeline from backend processingHistory without
+ * exposing internal MongoDB ObjectIds, stack/worker error messages, or retry internals.
+ */
+export function buildSafeProcessingTimeline(
+  complaint: Partial<
+    Pick<
+      Complaint,
+      | "processingHistory"
+      | "wardName"
+      | "isDemoZone"
+      | "isDemoWardFallback"
+      | "priority"
+      | "isPotentialDuplicate"
+      | "assignedOfficerName"
+    >
+  >,
+  viewerRole: "citizen" | "officer"
+): SafeProcessingTimelineEntry[] {
+  const raw = complaint.processingHistory ?? [];
+  const entries: SafeProcessingTimelineEntry[] = [];
+
+  for (const item of raw) {
+    if (!item || !item.step) continue;
+
+    if (item.step === "ward_lookup") {
+      const zoneLabel = complaint.wardName
+        ? complaint.isDemoZone || complaint.isDemoWardFallback
+          ? `Matched demonstration zone ${complaint.wardName}`
+          : `Matched ward ${complaint.wardName}`
+        : "Coordinates checked against configured municipal boundaries";
+      entries.push({
+        step: item.step,
+        label: "Zone & Ward Routing",
+        summary: zoneLabel,
+        status: item.status === "success" ? "success" : "skipped",
+        timestamp: item.timestamp,
+      });
+    } else if (item.step === "priority_calculation") {
+      const priorityText = complaint.priority
+        ? `Assigned ${complaint.priority.toUpperCase()} priority level`
+        : "Priority evaluated";
+      entries.push({
+        step: item.step,
+        label: "Priority Assessment",
+        summary: priorityText,
+        status: item.status === "success" ? "success" : "info",
+        timestamp: item.timestamp,
+      });
+    } else if (item.step === "duplicate_detection") {
+      entries.push({
+        step: item.step,
+        label: "Duplicate Check",
+        summary: complaint.isPotentialDuplicate
+          ? "Flagged as a potential nearby duplicate report"
+          : "Verified as a distinct report",
+        status: item.status === "success" ? "success" : "info",
+        timestamp: item.timestamp,
+      });
+    } else if (item.step === "officer_assignment") {
+      entries.push({
+        step: item.step,
+        label: "Officer Routing",
+        summary:
+          item.status === "success"
+            ? `Assigned to ${complaint.assignedOfficerName || "ward officer"}`
+            : "Queued for administrative review",
+        status: item.status === "success" ? "success" : "skipped",
+        timestamp: item.timestamp,
+      });
+    } else if (item.step === "manual_assignment") {
+      const wardSuffix = complaint.wardName ? ` (${complaint.wardName})` : "";
+      entries.push({
+        step: item.step,
+        label: "Administrative Assignment",
+        summary: `Assigned by administrator to ${
+          complaint.assignedOfficerName || "ward officer"
+        }${wardSuffix}`,
+        status: "success",
+        timestamp: item.timestamp,
+      });
+    } else if (item.step === "worker_execution") {
+      entries.push({
+        step: item.step,
+        label: "Automated Routing",
+        summary: "Automated processing paused; routed for manual review",
+        status: "skipped",
+        timestamp: item.timestamp,
+      });
+    } else if (item.step === "stale_recovery" && viewerRole === "officer") {
+      entries.push({
+        step: item.step,
+        label: "Processing Re-queued",
+        summary: "Automated processing resumed cleanly",
+        status: "info",
+        timestamp: item.timestamp,
+      });
+    }
+  }
+
+  return entries;
+}

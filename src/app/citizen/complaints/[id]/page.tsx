@@ -8,6 +8,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { BeforeAfterComparison } from "@/components/BeforeAfterComparison";
 import { CitizenNav } from "@/components/CitizenNav";
 import { ComplaintStatusBadges } from "@/components/ComplaintStatusBadge";
+import { ProcessingTimeline } from "@/components/ProcessingTimeline";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ApiError, complaintsApi } from "@/lib/api";
@@ -159,6 +160,8 @@ function ComplaintDetailContent() {
                 )}
               </CardContent>
             </Card>
+
+            <ProcessingTimeline complaint={complaint} viewerRole="citizen" />
 
             <Card>
               <CardHeader>

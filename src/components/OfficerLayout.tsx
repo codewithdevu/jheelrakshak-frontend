@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -12,8 +11,7 @@ import {
   Map,
 } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
-import { notificationsApi } from "@/lib/api";
-import { getSocket } from "@/lib/socket";
+import { useNotifications } from "@/components/NotificationProvider";
 import { Button } from "@/components/ui/button";
 
 const NAV_ITEMS = [
@@ -27,35 +25,7 @@ export function OfficerLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { logout } = useAuth();
-  const [unreadCount, setUnreadCount] = useState(0);
-
-  useEffect(() => {
-    let active = true;
-
-    const syncUnread = () => {
-      notificationsApi
-        .list(1, 1)
-        .then((res) => {
-          if (active) setUnreadCount(res.data.unreadCount);
-        })
-        .catch(() => {});
-    };
-
-    syncUnread();
-
-    const socket = getSocket();
-    const handleNewAssignment = () => {
-      setUnreadCount((c) => c + 1);
-    };
-    socket.on("connect", syncUnread);
-    socket.on("complaint.assigned", handleNewAssignment);
-
-    return () => {
-      active = false;
-      socket.off("connect", syncUnread);
-      socket.off("complaint.assigned", handleNewAssignment);
-    };
-  }, []);
+  const { unreadCount } = useNotifications();
 
   async function handleLogout() {
     await logout();

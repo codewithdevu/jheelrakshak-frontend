@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { resolveCitizenComplaintStatus } from "./complaintStatus.ts";
+import {
+  buildSafeProcessingTimeline,
+  resolveCitizenComplaintStatus,
+} from "./complaintStatus.ts";
 import type { Complaint } from "../types/complaint.ts";
 
 function makeComplaint(overrides: Partial<Complaint> = {}): Complaint {
@@ -138,4 +141,84 @@ test("3. Identifies demo routing strictly from structured booleans, never from w
     })
   );
   assert.equal(demoZoneDb.isDemoRouting, true);
+});
+
+test("4. buildSafeProcessingTimeline sanitizes internal IDs, worker errors, and internal crash steps", () => {
+  const timelineCitizen = buildSafeProcessingTimeline(
+    {
+      wardName: "Fateh Sagar Test Ward",
+      isDemoZone: true,
+      isDemoWardFallback: false,
+      priority: "high",
+      assignedOfficerName: "Officer Ananya",
+      processingHistory: [
+        {
+          step: "stale_recovery",
+          status: "skipped",
+          message: "Reset stale processing job after worker timeout/crash",
+          timestamp: "2026-12-16T00:00:00.000Z",
+        },
+        {
+          step: "ward_lookup",
+          status: "success",
+          message: "Internal ward lookup raw message",
+          timestamp: "2026-12-16T00:01:00.000Z",
+        },
+        {
+          step: "priority_calculation",
+          status: "success",
+          message: "high: internal reason",
+          timestamp: "2026-12-16T00:02:00.000Z",
+        },
+        {
+          step: "manual_assignment",
+          status: "success",
+          message: "Manually assigned by admin 6b21830b65abed7f05b8dd3f to ward",
+          timestamp: "2026-12-16T00:03:00.000Z",
+        },
+        {
+          step: "worker_execution",
+          status: "failed",
+          message: "MongoServerError: E11000 internal stack detail",
+          timestamp: "2026-12-16T00:04:00.000Z",
+        },
+      ],
+    },
+    "citizen"
+  );
+
+  // stale_recovery hidden from citizen view
+  assert.equal(timelineCitizen.some((e) => e.step === "stale_recovery"), false);
+  const serialized = JSON.stringify(timelineCitizen);
+  assert.equal(serialized.includes("6b21830b65abed7f05b8dd3f"), false);
+  assert.equal(serialized.includes("MongoServerError"), false);
+  assert.equal(serialized.includes("worker timeout/crash"), false);
+  assert.equal(timelineCitizen[0].label, "Zone & Ward Routing");
+  assert.equal(timelineCitizen[0].summary, "Matched demonstration zone Fateh Sagar Test Ward");
+  assert.equal(timelineCitizen[2].label, "Administrative Assignment");
+  assert.equal(
+    timelineCitizen[2].summary,
+    "Assigned by administrator to Officer Ananya (Fateh Sagar Test Ward)"
+  );
+  assert.equal(
+    timelineCitizen[3].summary,
+    "Automated processing paused; routed for manual review"
+  );
+
+  // Officer view includes stale_recovery safely without crash stack text
+  const timelineOfficer = buildSafeProcessingTimeline(
+    {
+      processingHistory: [
+        {
+          step: "stale_recovery",
+          status: "skipped",
+          message: "Reset stale processing job after worker timeout/crash",
+          timestamp: "2026-12-16T00:00:00.000Z",
+        },
+      ],
+    },
+    "officer"
+  );
+  assert.equal(timelineOfficer.length, 1);
+  assert.equal(timelineOfficer[0].summary, "Automated processing resumed cleanly");
 });

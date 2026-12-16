@@ -22,6 +22,13 @@ export interface StatusHistoryEntry {
   timestamp: string;
 }
 
+export interface ProcessingHistoryEntry {
+  step: string;
+  status: "success" | "failed" | "skipped";
+  message?: string;
+  timestamp: string;
+}
+
 export interface Complaint {
   _id: string;
   complaintId: string;
@@ -51,7 +58,9 @@ export interface Complaint {
   manualReviewReason?: string | null;
   isDemoWardFallback?: boolean;
   isDemoZone?: boolean;
+  isPotentialDuplicate?: boolean;
   statusHistory: StatusHistoryEntry[];
+  processingHistory?: ProcessingHistoryEntry[];
   createdAt: string;
   updatedAt: string;
   resolvedAt?: string;
