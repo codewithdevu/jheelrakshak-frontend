@@ -2,8 +2,9 @@
 
 import { useEffect, useMemo } from "react";
 import L from "leaflet";
-import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from "react-leaflet";
+import { Marker, TileLayer, useMap, useMapEvents } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
+import { SafeMapContainer } from "@/components/SafeMapContainer";
 
 interface LocationPickerMapProps {
   latitude: number | null;
@@ -63,7 +64,7 @@ export default function LocationPickerMap({
 
   return (
     <div className="h-64 w-full overflow-hidden rounded-lg border border-[#D5E0D9]">
-      <MapContainer
+      <SafeMapContainer
         center={center}
         zoom={14}
         scrollWheelZoom={true}
@@ -94,7 +95,7 @@ export default function LocationPickerMap({
             }}
           />
         )}
-      </MapContainer>
+      </SafeMapContainer>
     </div>
   );
 }

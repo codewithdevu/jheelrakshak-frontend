@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "node --test src/lib/authGuard.test.ts src/lib/securityHeaders.test.ts src/lib/complaintStatus.test.ts src/lib/adminOperations.test.ts src/lib/notificationState.test.ts"
+    "test": "node --test src/lib/authGuard.test.ts src/lib/securityHeaders.test.ts src/lib/complaintStatus.test.ts src/lib/adminOperations.test.ts src/lib/notificationState.test.ts src/lib/mapLifecycle.test.ts src/lib/publicMapState.test.ts"
   },
   "dependencies": {
     "class-variance-authority": "^0.7.1",

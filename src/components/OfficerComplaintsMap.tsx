@@ -2,8 +2,9 @@
 
 import L from "leaflet";
 import Link from "next/link";
-import { MapContainer, Marker, Popup, TileLayer } from "react-leaflet";
+import { Marker, Popup, TileLayer } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
+import { SafeMapContainer } from "@/components/SafeMapContainer";
 import { Complaint } from "@/types/complaint";
 
 const PRIORITY_COLORS: Record<string, string> = {
@@ -38,7 +39,7 @@ export default function OfficerComplaintsMap({
 
   return (
     <div className="h-[520px] w-full overflow-hidden rounded-xl border border-[#D5E0D9]">
-      <MapContainer
+      <SafeMapContainer
         center={center}
         zoom={13}
         scrollWheelZoom={true}
@@ -73,7 +74,7 @@ export default function OfficerComplaintsMap({
             </Popup>
           </Marker>
         ))}
-      </MapContainer>
+      </SafeMapContainer>
     </div>
   );
 }

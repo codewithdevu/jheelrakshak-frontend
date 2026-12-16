@@ -1,18 +1,14 @@
 "use client";
 
 import L from "leaflet";
-import { MapContainer, Marker, Popup, TileLayer } from "react-leaflet";
+import { Marker, Popup, TileLayer } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
+import { SafeMapContainer } from "@/components/SafeMapContainer";
 import { PublicComplaint } from "@/lib/api";
-
-const STATUS_COLORS: Record<string, string> = {
-  pending: "#D97706",
-  in_progress: "#237C70",
-  resolved: "#059669",
-};
+import { PUBLIC_STATUS_COLORS, PUBLIC_STATUS_LEGEND } from "@/lib/publicMapState";
 
 function createStatusIcon(status: string) {
-  const color = STATUS_COLORS[status] || "#237C70";
+  const color = PUBLIC_STATUS_COLORS[status] || PUBLIC_STATUS_COLORS.in_progress;
   return L.divIcon({
     className: "jr-public-pin",
     html: `<div style="width:16px;height:16px;border-radius:9999px;background:${color};border:2.5px solid #FFFFFF;box-shadow:0 2px 5px rgba(0,0,0,0.3);"></div>`,
@@ -24,9 +20,11 @@ function createStatusIcon(status: string) {
 export default function PublicComplaintsMap({
   complaints,
   heightClass = "h-[520px]",
+  showLegend = true,
 }: {
   complaints: PublicComplaint[];
   heightClass?: string;
+  showLegend?: boolean;
 }) {
   const center: [number, number] =
     complaints.length > 0
@@ -37,10 +35,11 @@ export default function PublicComplaintsMap({
       : [24.5854, 73.7125];
 
   return (
-    <div
-      className={`${heightClass} w-full overflow-hidden rounded-xl border border-[#D5E0D9]`}
-    >
-      <MapContainer
+    <div>
+      <div
+        className={`${heightClass} w-full overflow-hidden rounded-xl border border-[#D5E0D9]`}
+      >
+      <SafeMapContainer
         center={center}
         zoom={13}
         scrollWheelZoom={true}
@@ -72,7 +71,28 @@ export default function PublicComplaintsMap({
             </Popup>
           </Marker>
         ))}
-      </MapContainer>
+      </SafeMapContainer>
+      </div>
+      {showLegend && (
+        <div className="mt-2.5 flex flex-wrap items-center gap-x-5 gap-y-1.5 rounded-lg border border-[#D5E0D9] bg-white px-3.5 py-2 text-xs text-[#123D32]">
+          <span className="font-semibold text-[#4A635C]">Status Legend:</span>
+          <ul
+            aria-label="Complaint status legend"
+            className="flex flex-wrap items-center gap-x-4 gap-y-1"
+          >
+            {PUBLIC_STATUS_LEGEND.map((item) => (
+              <li key={item.status} className="inline-flex items-center gap-1.5">
+                <span
+                  aria-hidden="true"
+                  className="inline-block h-3 w-3 shrink-0 rounded-full border border-white shadow-sm"
+                  style={{ backgroundColor: item.color }}
+                />
+                <span>{item.label}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </div>
   );
 }
