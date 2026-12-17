@@ -4,16 +4,18 @@ import { Suspense, useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { AlertCircle, Loader2, RefreshCw } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
+import { useLanguage } from "@/components/LanguageProvider";
 import { Button } from "@/components/ui/button";
 import { resolveAuthAccess, shouldVerifyAuthSession } from "@/lib/authGuard";
 import { UserRole } from "@/types/auth";
 
 function ProtectedRouteLoading() {
+  const { t } = useLanguage();
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#F4F5EF] text-[#123D32]">
-      <div className="flex items-center gap-2 text-sm font-medium text-[#4A635C]">
-        <Loader2 className="h-4 w-4 animate-spin text-[#237C70]" />
-        <span>Verifying session...</span>
+    <div className="flex min-h-screen items-center justify-center bg-[#F6F4EE] text-[#0F382F]">
+      <div className="flex items-center gap-2 text-sm font-medium text-[#4B615A]">
+        <Loader2 className="h-4 w-4 animate-spin text-[#1E6F64]" aria-hidden="true" />
+        <span>{t.auth.verifyingSession}</span>
       </div>
     </div>
   );
@@ -26,6 +28,7 @@ function ProtectedRouteInner({
   allowedRoles: UserRole[];
   children: React.ReactNode;
 }) {
+  const { t } = useLanguage();
   const { user, isLoading, hasServerChecked, error, refreshAuth } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
@@ -67,16 +70,18 @@ function ProtectedRouteInner({
 
   if (decision.status === "error") {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F4F5EF] px-4 text-[#123D32]">
-        <div className="max-w-md space-y-4 rounded-xl border border-[#D5E0D9] bg-white p-6 text-center shadow-sm">
-          <AlertCircle className="mx-auto h-8 w-8 text-[#B91C1C]" />
+      <div className="flex min-h-screen items-center justify-center bg-[#F6F4EE] px-4 text-[#0F382F]">
+        <div className="max-w-md space-y-4 rounded-xl border border-[#DCD8CD] bg-white p-6 text-center shadow-xs">
+          <AlertCircle className="mx-auto h-8 w-8 text-[#B42318]" aria-hidden="true" />
           <div className="space-y-1">
-            <h2 className="text-lg font-semibold">Unable to verify session</h2>
-            <p className="text-sm text-[#4A635C]">{decision.message}</p>
+            <h2 className="text-lg font-semibold">
+              {t.auth.unableToVerifySession}
+            </h2>
+            <p className="text-sm text-[#4B615A]">{decision.message}</p>
           </div>
           <Button variant="outline" size="sm" onClick={() => refreshAuth()}>
-            <RefreshCw className="h-4 w-4" />
-            Retry
+            <RefreshCw className="h-4 w-4" aria-hidden="true" />
+            {t.common.retry}
           </Button>
         </div>
       </div>

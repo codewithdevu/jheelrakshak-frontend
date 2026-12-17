@@ -1,11 +1,14 @@
 "use client";
 
+import { useLanguage } from "@/components/LanguageProvider";
 import { NotificationInbox } from "@/components/NotificationInbox";
 
 export default function OfficerNotificationsPage() {
+  const { t } = useLanguage();
+
   return (
     <NotificationInbox
-      subtitle="Real-time ward assignments and system alerts."
+      subtitle={t.officer.notificationsSubtitle}
       detailBasePath="/officer/complaints"
     />
   );

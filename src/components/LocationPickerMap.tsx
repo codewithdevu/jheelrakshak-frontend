@@ -63,7 +63,7 @@ export default function LocationPickerMap({
       : UDAIPUR_CENTER;
 
   return (
-    <div className="h-64 w-full overflow-hidden rounded-lg border border-[#D5E0D9]">
+    <div className="h-64 w-full overflow-hidden rounded-xl border border-[#DCD8CD] bg-[#EEEAE0]">
       <SafeMapContainer
         center={center}
         zoom={14}

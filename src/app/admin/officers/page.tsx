@@ -7,19 +7,26 @@ import {
   MapPin,
   RefreshCw,
   UserPlus,
+  Users,
 } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
+import { useLanguage } from "@/components/LanguageProvider";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
-import {
-  filterActiveWards,
-  validateOfficerWardAssignment,
-} from "@/lib/adminOperations";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useToast } from "@/components/ui/toast";
+import { filterActiveWards } from "@/lib/adminOperations";
 import { AdminOfficer, AdminWard, ApiError, adminApi } from "@/lib/api";
+import { validateOfficerWardAssignmentLocalized } from "@/lib/i18n/adminHelpers";
 
 export default function AdminOfficersPage() {
   const { refreshAuth } = useAuth();
+  const { locale, t } = useLanguage();
+  const { pushToast } = useToast();
+
   const [officers, setOfficers] = useState<AdminOfficer[]>([]);
   const [wards, setWards] = useState<AdminWard[]>([]);
   const [loading, setLoading] = useState(true);
@@ -27,7 +34,6 @@ export default function AdminOfficersPage() {
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  // Create officer state
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -35,7 +41,6 @@ export default function AdminOfficersPage() {
   const [creating, setCreating] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
-  // Per-officer draft ward selection & saving state
   const [wardDrafts, setWardDrafts] = useState<Record<string, string>>({});
   const [savingOfficerId, setSavingOfficerId] = useState<string | null>(null);
 
@@ -65,13 +70,11 @@ export default function AdminOfficersPage() {
         void refreshAuth();
         return;
       }
-      setLoadError(
-        err instanceof Error ? err.message : "Failed to load officers and wards"
-      );
+      setLoadError(err instanceof Error ? err.message : t.common.unavailable);
     } finally {
       setLoading(false);
     }
-  }, [refreshAuth, syncDraftsFromOfficers]);
+  }, [refreshAuth, syncDraftsFromOfficers, t.common.unavailable]);
 
   useEffect(() => {
     let active = true;
@@ -89,11 +92,7 @@ export default function AdminOfficersPage() {
           void refreshAuth();
           return;
         }
-        setLoadError(
-          err instanceof Error
-            ? err.message
-            : "Failed to load officers and wards"
-        );
+        setLoadError(err instanceof Error ? err.message : t.common.unavailable);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -101,7 +100,7 @@ export default function AdminOfficersPage() {
     return () => {
       active = false;
     };
-  }, [refreshAuth, syncDraftsFromOfficers]);
+  }, [refreshAuth, syncDraftsFromOfficers, t.common.unavailable]);
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
@@ -112,7 +111,7 @@ export default function AdminOfficersPage() {
     if (createWardId) {
       const target = activeWards.find((w) => w._id === createWardId);
       if (!target) {
-        setFormError("Please select an active ward or leave unassigned.");
+        setFormError(t.admin.errSelectActiveWardOrUnassigned);
         return;
       }
     }
@@ -130,19 +129,17 @@ export default function AdminOfficersPage() {
       setPassword("");
       setCreateWardId("");
       await loadData();
-      setActionSuccess(
-        createWardId
-          ? "Officer created and assigned to selected ward."
-          : "Officer account created successfully."
-      );
+      const msg = createWardId
+        ? t.admin.officerCreatedAssignedSuccess
+        : t.admin.officerCreatedSuccess;
+      setActionSuccess(msg);
+      pushToast({ title: msg, tone: "success" });
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
         void refreshAuth();
         return;
       }
-      setFormError(
-        err instanceof Error ? err.message : "Failed to create officer"
-      );
+      setFormError(err instanceof Error ? err.message : t.common.unavailable);
     } finally {
       setCreating(false);
     }
@@ -153,11 +150,14 @@ export default function AdminOfficersPage() {
     setActionSuccess(null);
     const nextWardId = wardDrafts[officer._id] || null;
 
-    const validation = validateOfficerWardAssignment({
-      officer,
-      wardId: nextWardId,
-      wards,
-    });
+    const validation = validateOfficerWardAssignmentLocalized(
+      {
+        officer,
+        wardId: nextWardId,
+        wards,
+      },
+      locale
+    );
     if (!validation.valid) {
       setActionError(validation.message);
       return;
@@ -169,19 +169,19 @@ export default function AdminOfficersPage() {
         assignedWard: nextWardId,
       });
       await loadData();
-      setActionSuccess(
+      const msg = (
         nextWardId
-          ? `Updated ward assignment for ${officer.name}.`
-          : `Unassigned ${officer.name} from ward.`
-      );
+          ? t.admin.officerWardUpdatedSuccess
+          : t.admin.officerWardUnassignedSuccess
+      ).replace("{officer}", officer.name);
+      setActionSuccess(msg);
+      pushToast({ title: msg, tone: "success" });
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
         void refreshAuth();
         return;
       }
-      setActionError(
-        err instanceof Error ? err.message : "Failed to update ward assignment"
-      );
+      setActionError(err instanceof Error ? err.message : t.common.unavailable);
     } finally {
       setSavingOfficerId(null);
     }
@@ -196,17 +196,20 @@ export default function AdminOfficersPage() {
         isActive: !officer.isActive,
       });
       await loadData();
-      setActionSuccess(
-        `${officer.name} is now ${!officer.isActive ? "active" : "deactivated"}.`
-      );
+      const msg = t.admin.officerStatusChangedSuccess
+        .replace("{officer}", officer.name)
+        .replace(
+          "{status}",
+          !officer.isActive ? t.admin.activeBadge : t.admin.inactiveBadge
+        );
+      setActionSuccess(msg);
+      pushToast({ title: msg, tone: "info" });
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
         void refreshAuth();
         return;
       }
-      setActionError(
-        err instanceof Error ? err.message : "Failed to update officer"
-      );
+      setActionError(err instanceof Error ? err.message : t.common.unavailable);
     } finally {
       setSavingOfficerId(null);
     }
@@ -214,48 +217,66 @@ export default function AdminOfficersPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Officer Management</h1>
-          <p className="text-sm text-[#4A635C]">
-            Create ward officer accounts, assign active wards, and manage active status.
+      <div className="flex flex-col justify-between gap-4 border-b border-[#DCD8CD] pb-5 sm:flex-row sm:items-end">
+        <div className="space-y-1">
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#B85338]">
+            {t.nav.adminSubtitle}
           </p>
+          <h1 className="font-serif text-2xl font-bold tracking-tight text-[#0F382F] sm:text-3xl">
+            {t.admin.officersTitle}
+          </h1>
+          <p className="text-sm text-[#455F59]">{t.admin.officersSubtitle}</p>
         </div>
-        <Button variant="outline" size="sm" onClick={loadData} disabled={loading}>
+
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={loadData}
+          disabled={loading}
+        >
           <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-          Refresh
+          {t.common.refresh}
         </Button>
       </div>
 
       {actionSuccess && (
-        <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">
-          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" />
+        <div
+          role="status"
+          className="flex items-center gap-2 rounded-xl border border-[#1E6F64]/35 bg-[#1E6F64]/10 p-3.5 text-sm text-[#0F382F]"
+        >
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-[#1E6F64]" />
           <span>{actionSuccess}</span>
         </div>
       )}
 
       {actionError && (
-        <div className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-[#B91C1C]">
+        <div
+          role="alert"
+          className="flex items-center gap-2 rounded-xl border border-[#B85338]/35 bg-[#B85338]/10 p-3.5 text-sm text-[#8F351F]"
+        >
           <AlertCircle className="h-4 w-4 shrink-0" />
           <span>{actionError}</span>
         </div>
       )}
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <UserPlus className="h-4 w-4 text-[#237C70]" />
-            Create Officer Account
+      <Card className="border-[#DCD8CD] bg-[#FFFDF8]">
+        <CardHeader className="border-b border-[#DCD8CD]/70 pb-4">
+          <CardTitle className="flex items-center gap-2 text-base text-[#0F382F]">
+            <UserPlus className="h-4 w-4 text-[#1E6F64]" />
+            {t.admin.createOfficerTitle}
           </CardTitle>
         </CardHeader>
-        <CardContent>
-          <form onSubmit={handleCreate} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <CardContent className="pt-5">
+          <form
+            onSubmit={handleCreate}
+            className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5"
+          >
             <Input
               id="officer-name"
               name="name"
               autoComplete="name"
-              aria-label="Officer full name"
-              placeholder="Full Name"
+              aria-label={t.admin.officerNameLabel}
+              placeholder={t.admin.officerNamePlaceholder}
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -265,8 +286,8 @@ export default function AdminOfficersPage() {
               name="email"
               type="email"
               autoComplete="email"
-              aria-label="Officer email"
-              placeholder="Email"
+              aria-label={t.admin.officerEmailLabel}
+              placeholder={t.admin.officerEmailPlaceholder}
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -276,8 +297,8 @@ export default function AdminOfficersPage() {
               name="password"
               type="password"
               autoComplete="new-password"
-              aria-label="Officer temporary password"
-              placeholder="Password (min 8)"
+              aria-label={t.admin.officerPasswordLabel}
+              placeholder={t.admin.officerPasswordPlaceholder}
               required
               minLength={8}
               value={password}
@@ -286,55 +307,71 @@ export default function AdminOfficersPage() {
             <select
               id="officer-create-ward"
               name="assignedWard"
-              aria-label="Assign active ward during officer creation"
+              aria-label={t.admin.officerCreateWardLabel}
               value={createWardId}
               onChange={(e) => setCreateWardId(e.target.value)}
-              className="h-10 rounded-lg border border-[#D5E0D9] bg-white px-3 text-sm text-[#123D32]"
+              className="h-10 rounded-xl border border-[#DCD8CD] bg-[#FFFDF8] px-3 text-sm text-[#0F382F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E6F64]"
             >
-              <option value="">Unassigned (No Ward)</option>
+              <option value="">{t.admin.unassignedNoWardOption}</option>
               {activeWards.map((w) => (
                 <option key={w._id} value={w._id}>
                   {w.code} — {w.name}
                 </option>
               ))}
             </select>
-            <Button type="submit" disabled={creating}>
-              {creating ? "Creating..." : "Create Officer"}
+            <Button type="submit" variant="terracotta" disabled={creating}>
+              {creating
+                ? t.admin.creatingOfficerButton
+                : t.admin.createOfficerButton}
             </Button>
           </form>
+
           {activeWards.length === 0 && !loading && (
-            <p className="mt-2 text-xs text-amber-800">
-              No active wards are currently available in the database. You can still create an unassigned officer now.
+            <p className="mt-2.5 text-xs text-[#6F5014]">
+              {t.admin.noActiveWardsForCreateNote}
             </p>
           )}
           {formError && (
-            <p className="mt-2 text-xs text-[#B91C1C]">{formError}</p>
+            <p role="alert" className="mt-2.5 text-xs font-medium text-[#8F351F]">
+              {formError}
+            </p>
           )}
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Registered Officers</CardTitle>
+      <Card className="border-[#DCD8CD] bg-[#FFFDF8]">
+        <CardHeader className="border-b border-[#DCD8CD]/70 pb-4">
+          <CardTitle className="text-base text-[#0F382F]">
+            {t.admin.registeredOfficersTitle}
+          </CardTitle>
         </CardHeader>
-        <CardContent>
+        <CardContent className="pt-4">
           {loading ? (
-            <p className="text-sm text-[#4A635C]">Loading officers...</p>
+            <div className="space-y-3" aria-label={t.admin.loadingOfficers}>
+              <Skeleton className="h-20 w-full rounded-xl" />
+              <Skeleton className="h-20 w-full rounded-xl" />
+            </div>
           ) : loadError ? (
-            <div className="flex flex-col items-start justify-between gap-3 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-[#B91C1C] sm:flex-row sm:items-center">
+            <div
+              role="alert"
+              className="flex flex-col items-start justify-between gap-3 rounded-xl border border-[#B85338]/35 bg-[#B85338]/10 p-4 text-sm text-[#8F351F] sm:flex-row sm:items-center"
+            >
               <span className="flex items-center gap-2">
                 <AlertCircle className="h-4 w-4 shrink-0" />
-                {loadError}
+                <span>{loadError}</span>
               </span>
               <Button variant="outline" size="sm" onClick={loadData}>
                 <RefreshCw className="h-4 w-4" />
-                Retry
+                {t.common.retry}
               </Button>
             </div>
           ) : officers.length === 0 ? (
-            <p className="text-sm text-[#4A635C]">No officers registered.</p>
+            <EmptyState
+              icon={<Users className="h-6 w-6" />}
+              title={t.admin.noOfficersRegistered}
+            />
           ) : (
-            <div className="divide-y divide-[#D5E0D9]">
+            <div className="divide-y divide-[#DCD8CD]">
               {officers.map((o) => {
                 const currentWardId = o.assignedWard?._id ?? "";
                 const draftWardId = wardDrafts[o._id] ?? currentWardId;
@@ -349,32 +386,30 @@ export default function AdminOfficersPage() {
                     key={o._id}
                     className="flex flex-col justify-between gap-4 py-4 lg:flex-row lg:items-center"
                   >
-                    <div className="space-y-1">
+                    <div className="space-y-1.5">
                       <div className="flex flex-wrap items-center gap-2">
-                        <p className="font-medium">{o.name}</p>
-                        <span
-                          className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${
-                            o.isActive
-                              ? "bg-emerald-100 text-emerald-800"
-                              : "bg-slate-200 text-slate-700"
-                          }`}
-                        >
-                          {o.isActive ? "Active" : "Inactive"}
-                        </span>
+                        <p className="font-semibold text-[#0F382F]">{o.name}</p>
+                        <Badge variant={o.isActive ? "success" : "outline"}>
+                          {o.isActive
+                            ? t.admin.activeBadge
+                            : t.admin.inactiveBadge}
+                        </Badge>
                       </div>
-                      <p className="text-xs text-[#4A635C]">{o.email}</p>
+                      <p className="text-xs text-[#455F59]">{o.email}</p>
                       <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                        <MapPin className="h-3.5 w-3.5 text-[#237C70]" />
-                        <span className="text-[#4A635C]">Assigned Ward:</span>
+                        <MapPin className="h-3.5 w-3.5 text-[#1E6F64]" />
+                        <span className="text-[#455F59]">
+                          {t.admin.assignedWardLabel}
+                        </span>
                         {o.assignedWard ? (
-                          <span className="rounded-md bg-[#DCEBE3] px-2 py-0.5 font-medium text-[#123D32]">
+                          <Badge variant="secondary">
                             {o.assignedWard.code} — {o.assignedWard.name}
-                            {currentWardInactive ? " (Inactive)" : ""}
-                          </span>
+                            {currentWardInactive
+                              ? ` (${t.admin.inactiveBadge})`
+                              : ""}
+                          </Badge>
                         ) : (
-                          <span className="rounded-md bg-amber-50 px-2 py-0.5 font-medium text-amber-800">
-                            Unassigned
-                          </span>
+                          <Badge variant="gold">{t.admin.unassignedLabel}</Badge>
                         )}
                       </div>
                     </div>
@@ -383,7 +418,7 @@ export default function AdminOfficersPage() {
                       <select
                         id={`officer-ward-${o._id}`}
                         name={`assignedWard-${o._id}`}
-                        aria-label={`Assign ward for ${o.name}`}
+                        aria-label={`${t.admin.saveWardButton}: ${o.name}`}
                         value={draftWardId}
                         disabled={!o.isActive || isSaving}
                         onChange={(e) =>
@@ -392,17 +427,18 @@ export default function AdminOfficersPage() {
                             [o._id]: e.target.value,
                           }))
                         }
-                        className="h-9 min-w-[200px] rounded-lg border border-[#D5E0D9] bg-white px-3 text-sm text-[#123D32] disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500"
+                        className="h-9 min-w-[200px] max-w-full rounded-xl border border-[#DCD8CD] bg-[#FFFDF8] px-3 text-sm text-[#0F382F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E6F64] disabled:cursor-not-allowed disabled:bg-[#EEEAE0] disabled:text-[#6A7E78]"
                       >
                         {currentWardInactive && o.assignedWard && (
                           <option value={o.assignedWard._id} disabled>
-                            {o.assignedWard.code} — {o.assignedWard.name} (Inactive)
+                            {o.assignedWard.code} — {o.assignedWard.name} (
+                            {t.admin.inactiveBadge})
                           </option>
                         )}
                         <option value="">
                           {o.isActive
-                            ? "Unassigned (No Ward)"
-                            : "Activate officer to assign"}
+                            ? t.admin.unassignedNoWardOption
+                            : t.admin.activateOfficerOption}
                         </option>
                         {activeWards.map((w) => (
                           <option key={w._id} value={w._id}>
@@ -416,7 +452,9 @@ export default function AdminOfficersPage() {
                         disabled={!o.isActive || isSaving || !hasWardChange}
                         onClick={() => handleAssignWard(o)}
                       >
-                        {isSaving ? "Saving..." : "Save Ward"}
+                        {isSaving
+                          ? t.admin.savingButton
+                          : t.admin.saveWardButton}
                       </Button>
 
                       <Button
@@ -425,7 +463,9 @@ export default function AdminOfficersPage() {
                         disabled={isSaving}
                         onClick={() => toggleActive(o)}
                       >
-                        {o.isActive ? "Deactivate" : "Activate"}
+                        {o.isActive
+                          ? t.admin.deactivateButton
+                          : t.admin.activateButton}
                       </Button>
                     </div>
                   </div>

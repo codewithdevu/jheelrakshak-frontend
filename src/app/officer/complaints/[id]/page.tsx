@@ -1,37 +1,95 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeft, Calendar, Camera, CheckCircle2, MapPin, Play } from "lucide-react";
+import {
+  AlertCircle,
+  ArrowLeft,
+  Calendar,
+  Camera,
+  CheckCircle2,
+  MapPin,
+  Play,
+  RefreshCw,
+} from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { BeforeAfterComparison } from "@/components/BeforeAfterComparison";
+import { useLanguage } from "@/components/LanguageProvider";
 import { ProcessingTimeline } from "@/components/ProcessingTimeline";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useToast } from "@/components/ui/toast";
 import { ApiError, complaintsApi } from "@/lib/api";
-import { Complaint } from "@/types/complaint";
+import {
+  translateCategory,
+  translatePriority,
+  translateStatus,
+} from "@/lib/i18n";
+import {
+  getResolutionNotesTrimmedLength,
+  MAX_RESOLUTION_NOTES_LENGTH,
+  validateResolutionNotes,
+} from "@/lib/i18n/officerHelpers";
+import type { Complaint } from "@/types/complaint";
+
+const STATUS_SEQUENCE: Complaint["status"][] = [
+  "pending",
+  "in_progress",
+  "resolved",
+];
 
 function OfficerComplaintDetailContent() {
   const params = useParams<{ id: string }>();
   const { refreshAuth } = useAuth();
+  const { locale, t } = useLanguage();
+  const { pushToast } = useToast();
+
   const [complaint, setComplaint] = useState<Complaint | null>(null);
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [afterFile, setAfterFile] = useState<File | null>(null);
   const [afterPreview, setAfterPreview] = useState<string | null>(null);
   const [resolutionNotes, setResolutionNotes] = useState("");
+  const [notesError, setNotesError] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState(false);
   const [resolving, setResolving] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
+
+  const dateLocale = locale === "hi" ? "hi-IN" : "en-IN";
+
+  const fetchDetail = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await complaintsApi.getById(params.id);
+      setComplaint(res.data.complaint);
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        void refreshAuth();
+        return;
+      }
+      setError(
+        err instanceof Error ? err.message : t.citizen.complaintNotFound
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [params.id, refreshAuth, t.citizen.complaintNotFound]);
 
   useEffect(() => {
     let active = true;
     complaintsApi
       .getById(params.id)
       .then((res) => {
-        if (active) setComplaint(res.data.complaint);
+        if (!active) return;
+        setComplaint(res.data.complaint);
+        setError(null);
       })
       .catch((err) => {
         if (!active) return;
@@ -40,7 +98,7 @@ function OfficerComplaintDetailContent() {
           return;
         }
         setError(
-          err instanceof Error ? err.message : "Failed to load complaint"
+          err instanceof Error ? err.message : t.citizen.complaintNotFound
         );
       })
       .finally(() => {
@@ -49,41 +107,42 @@ function OfficerComplaintDetailContent() {
     return () => {
       active = false;
     };
-  }, [params.id, refreshAuth]);
+  }, [params.id, refreshAuth, t.citizen.complaintNotFound]);
 
   async function handleStartWork() {
     if (!complaint) return;
     setUpdating(true);
-    setError(null);
+    setActionError(null);
     try {
       const res = await complaintsApi.updateStatus(
         complaint._id,
         "in_progress",
-        "Officer started field inspection"
+        t.officer.workStartedNote
       );
       setComplaint(res.data.complaint);
+      pushToast({ title: t.officer.workStartedToast, tone: "success" });
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
         void refreshAuth();
         return;
       }
-      setError(err instanceof Error ? err.message : "Failed to update status");
+      setActionError(err instanceof Error ? err.message : t.common.unavailable);
     } finally {
       setUpdating(false);
     }
   }
 
   function handleAfterImageChange(e: React.ChangeEvent<HTMLInputElement>) {
-    setError(null);
+    setActionError(null);
     const file = e.target.files?.[0];
     if (!file) return;
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-      setError("Invalid image format. Only JPEG, PNG, or WebP allowed.");
+      setActionError(t.citizen.invalidFormatError);
       e.target.value = "";
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
-      setError("Image file size must not exceed 5 MB.");
+      setActionError(t.citizen.maxFileSizeError);
       e.target.value = "";
       return;
     }
@@ -96,244 +155,406 @@ function OfficerComplaintDetailContent() {
   async function handleResolveSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!complaint || !afterFile || !confirmed) return;
+
+    const notesValidation = validateResolutionNotes(resolutionNotes, locale);
+    if (!notesValidation.valid) {
+      setNotesError(notesValidation.message);
+      setActionError(notesValidation.message);
+      return;
+    }
+
     setResolving(true);
     setUploadProgress(0);
-    setError(null);
+    setNotesError(null);
+    setActionError(null);
     try {
       const formData = new FormData();
       formData.append("image", afterFile);
-      formData.append("resolutionNotes", resolutionNotes);
+      formData.append("resolutionNotes", notesValidation.trimmed);
       const res = await complaintsApi.resolve(
         complaint._id,
         formData,
         (pct) => setUploadProgress(pct)
       );
       setComplaint(res.data.complaint);
+      pushToast({ title: t.officer.resolvedToast, tone: "success" });
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
         void refreshAuth();
         return;
       }
-      setError(err instanceof Error ? err.message : "Failed to resolve complaint");
+      setActionError(err instanceof Error ? err.message : t.common.unavailable);
       setUploadProgress(0);
     } finally {
       setResolving(false);
     }
   }
 
-  return (
-      <div className="space-y-6">
-        <Link href="/officer/complaints">
-          <Button variant="ghost" size="sm">
-            <ArrowLeft className="h-4 w-4" />
-            Back to Complaints
-          </Button>
-        </Link>
+  const currentStageIndex = complaint
+    ? STATUS_SEQUENCE.indexOf(complaint.status)
+    : -1;
+  const trimmedNotesLength = getResolutionNotesTrimmedLength(resolutionNotes);
 
-        {loading ? (
-          <Card>
-            <CardContent className="p-6 text-sm text-[#4A635C]">
-              Loading complaint details...
-            </CardContent>
-          </Card>
-        ) : error || !complaint ? (
-          <Card>
-            <CardContent className="p-6 text-sm text-[#B91C1C]">
-              {error || "Complaint not found"}
-            </CardContent>
-          </Card>
-        ) : (
-          <Card>
-            <CardHeader className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-              <div>
-                <span className="font-mono text-xs font-semibold text-[#237C70]">
-                  {complaint.complaintId}
-                </span>
-                <CardTitle className="mt-1">{complaint.category}</CardTitle>
+  return (
+    <div className="space-y-6">
+      <Link href="/officer/complaints" className="inline-block">
+        <Button variant="ghost" size="sm">
+          <ArrowLeft className="h-4 w-4" />
+          {t.common.backToComplaints}
+        </Button>
+      </Link>
+
+      {loading ? (
+        <Card className="border-[#DCD8CD] bg-[#FFFDF8]">
+          <CardContent
+            className="space-y-4 p-6"
+            aria-label={t.citizen.detailLoading}
+          >
+            <Skeleton className="h-6 w-40" />
+            <Skeleton className="h-8 w-64" />
+            <Skeleton className="h-24 w-full" />
+            <Skeleton className="h-64 w-full rounded-xl" />
+          </CardContent>
+        </Card>
+      ) : error || !complaint ? (
+        <Card className="border-[#DCD8CD] bg-[#FFFDF8]">
+          <CardContent className="p-6">
+            <EmptyState
+              icon={<AlertCircle className="h-6 w-6" />}
+              title={t.citizen.complaintNotFound}
+              description={error || t.citizen.complaintNotFound}
+              action={
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  <Button variant="outline" size="sm" onClick={fetchDetail}>
+                    <RefreshCw className="h-4 w-4" />
+                    {t.common.retry}
+                  </Button>
+                  <Link href="/officer/complaints">
+                    <Button variant="secondary" size="sm">
+                      {t.common.backToComplaints}
+                    </Button>
+                  </Link>
+                </div>
+              }
+            />
+          </CardContent>
+        </Card>
+      ) : (
+        <>
+          {actionError && (
+            <div
+              role="alert"
+              className="flex items-center gap-2 rounded-xl border border-[#B85338]/35 bg-[#B85338]/10 p-3.5 text-sm text-[#8F351F]"
+            >
+              <AlertCircle className="h-4 w-4 shrink-0" />
+              <span>{actionError}</span>
+            </div>
+          )}
+
+          <Card className="border-[#DCD8CD] bg-[#FFFDF8]">
+            <CardHeader className="flex flex-col justify-between gap-4 border-b border-[#DCD8CD]/70 pb-5 sm:flex-row sm:items-center">
+              <div className="space-y-1.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono text-xs font-semibold text-[#1E6F64]">
+                    {complaint.complaintId}
+                  </span>
+                  <Badge
+                    variant={
+                      complaint.priority === "critical" ||
+                      complaint.priority === "high"
+                        ? "danger"
+                        : complaint.priority === "medium"
+                          ? "warning"
+                          : "secondary"
+                    }
+                  >
+                    {translatePriority(locale, complaint.priority)}
+                  </Badge>
+                  {(complaint.isDemoZone || complaint.isDemoWardFallback) && (
+                    <Badge variant="gold">{t.statuses.demoZoneBadge}</Badge>
+                  )}
+                </div>
+                <CardTitle className="font-serif text-xl font-bold text-[#0F382F] sm:text-2xl">
+                  {translateCategory(locale, complaint.category)}
+                </CardTitle>
               </div>
-              <div className="flex items-center gap-3">
-                <span className="rounded-full bg-[#DCEBE3] px-3 py-1 text-xs font-semibold uppercase text-[#123D32]">
-                  {complaint.status.replace("_", " ")}
-                </span>
+
+              <div className="flex flex-wrap items-center gap-2.5">
+                <Badge
+                  variant={
+                    complaint.status === "resolved"
+                      ? "success"
+                      : complaint.status === "pending"
+                        ? "warning"
+                        : "secondary"
+                  }
+                >
+                  {translateStatus(locale, complaint.status)}
+                </Badge>
                 {complaint.status === "pending" && (
                   <Button
+                    variant="terracotta"
                     size="sm"
                     onClick={handleStartWork}
                     disabled={updating}
                   >
                     <Play className="h-4 w-4" />
-                    {updating ? "Updating..." : "Start Work"}
+                    {updating ? t.officer.updatingStatus : t.officer.startWork}
                   </Button>
                 )}
               </div>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <p className="text-sm leading-relaxed">{complaint.description}</p>
-              <div className="flex flex-wrap gap-4 text-xs text-[#4A635C]">
-                <span className="inline-flex items-center gap-1">
-                  <MapPin className="h-3.5 w-3.5 text-[#237C70]" />
+
+            <CardContent className="space-y-5 pt-5">
+              {/* Clear operational progression strip */}
+              <div className="grid grid-cols-3 gap-2 rounded-xl border border-[#DCD8CD] bg-[#EEEAE0]/55 p-2.5">
+                {STATUS_SEQUENCE.map((stage, idx) => {
+                  const completed = idx <= currentStageIndex;
+                  const active = idx === currentStageIndex;
+                  return (
+                    <div
+                      key={stage}
+                      className={`rounded-lg px-2.5 py-2 text-center text-xs font-semibold transition-colors ${
+                        active
+                          ? "bg-[#0F382F] text-white"
+                          : completed
+                            ? "bg-[#1E6F64]/15 text-[#0F382F]"
+                            : "text-[#6A7E78]"
+                      }`}
+                    >
+                      {idx + 1}. {translateStatus(locale, stage)}
+                    </div>
+                  );
+                })}
+              </div>
+
+              <p className="text-sm leading-relaxed text-[#0F382F]">
+                {complaint.description}
+              </p>
+
+              <div className="flex flex-wrap gap-4 text-xs text-[#455F59]">
+                <span className="inline-flex items-center gap-1.5">
+                  <MapPin className="h-3.5 w-3.5 text-[#1E6F64]" />
                   {complaint.location.coordinates[1].toFixed(6)},{" "}
                   {complaint.location.coordinates[0].toFixed(6)}
                 </span>
-                <span className="inline-flex items-center gap-1">
-                  <Calendar className="h-3.5 w-3.5 text-[#237C70]" />
-                  {new Date(complaint.createdAt).toLocaleString()}
+                <span className="inline-flex items-center gap-1.5">
+                  <Calendar className="h-3.5 w-3.5 text-[#1E6F64]" />
+                  {new Date(complaint.createdAt).toLocaleString(dateLocale)}
                 </span>
-              </div>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={complaint.beforeImage}
-                alt="Citizen evidence"
-                className="max-h-96 w-full rounded-lg border border-[#D5E0D9] object-cover"
-              />
-            </CardContent>
-          </Card>
-        )}
-
-        {complaint && complaint.status === "in_progress" && (
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-lg">
-                <CheckCircle2 className="h-5 w-5 text-[#237C70]" />
-                Upload Resolution Evidence
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <form onSubmit={handleResolveSubmit} className="space-y-4">
-                <div className="space-y-2">
-                  <label className="text-sm font-medium" htmlFor="after-photo">
-                    After-Cleanup Photograph (JPEG, PNG, WebP • Max 5 MB)
-                  </label>
-                  <label
-                    htmlFor="after-photo"
-                    className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-[#D5E0D9] bg-[#F4F5EF]/60 p-6 text-center hover:border-[#237C70]"
-                  >
-                    <Camera className="h-6 w-6 text-[#237C70]" />
-                    <span className="text-sm font-medium">
-                      {afterFile ? afterFile.name : "Select after-cleanup photo"}
-                    </span>
-                    <input
-                      id="after-photo"
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      onChange={handleAfterImageChange}
-                      className="hidden"
-                    />
-                  </label>
-                  {afterPreview && (
-                    /* eslint-disable-next-line @next/next/no-img-element */
-                    <img
-                      src={afterPreview}
-                      alt="After cleanup preview"
-                      className="max-h-64 w-full rounded-lg border border-[#D5E0D9] object-cover"
-                    />
-                  )}
-                </div>
-
-                <div className="space-y-2">
-                  <label className="text-sm font-medium" htmlFor="res-notes">
-                    Resolution Notes
-                  </label>
-                  <textarea
-                    id="res-notes"
-                    required
-                    minLength={10}
-                    maxLength={2000}
-                    rows={3}
-                    value={resolutionNotes}
-                    onChange={(e) => setResolutionNotes(e.target.value)}
-                    placeholder="Describe the cleanup or corrective action taken..."
-                    className="w-full rounded-lg border border-[#D5E0D9] bg-white px-3 py-2 text-sm text-[#123D32]"
-                  />
-                </div>
-
-                <label className="flex items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={confirmed}
-                    onChange={(e) => setConfirmed(e.target.checked)}
-                    required
-                  />
-                  <span>
-                    I confirm the issue has been resolved and the uploaded photo is accurate.
+                {complaint.wardName && (
+                  <span className="rounded-md border border-[#DCD8CD] bg-[#EEEAE0]/70 px-2 py-0.5 text-[11px] font-medium text-[#0F382F]">
+                    {t.officer.wardLabel}: {complaint.wardName}
                   </span>
-                </label>
-
-                {resolving && (
-                  <div className="h-2 w-full overflow-hidden rounded-full bg-[#DCEBE3]">
-                    <div
-                      className="h-full bg-[#237C70] transition-all"
-                      style={{ width: `${uploadProgress}%` }}
-                    />
-                  </div>
                 )}
+              </div>
 
-                <Button
-                  type="submit"
-                  disabled={resolving || !afterFile || !confirmed}
-                >
-                  {resolving ? "Submitting Resolution..." : "Mark as Resolved"}
-                </Button>
-              </form>
+              {complaint.status !== "resolved" && (
+                <div className="space-y-2">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-[#455F59]">
+                    {t.citizen.beforeEvidence}
+                  </p>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={complaint.beforeImage}
+                    alt={t.officer.citizenEvidenceAlt}
+                    className="max-h-96 w-full rounded-xl border border-[#DCD8CD] bg-[#EEEAE0] object-cover"
+                  />
+                </div>
+              )}
             </CardContent>
           </Card>
-        )}
 
-        {complaint && complaint.status === "resolved" && complaint.afterImage && (
-          <BeforeAfterComparison
-            beforeImage={complaint.beforeImage}
-            afterImage={complaint.afterImage}
-            createdAt={complaint.createdAt}
-            resolvedAt={complaint.resolvedAt}
-            resolutionNotes={complaint.resolutionNotes}
-          />
-        )}
-
-        {complaint && (
-          <>
-            <ProcessingTimeline complaint={complaint} viewerRole="officer" />
-            {complaint.statusHistory?.length > 0 && (
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-base">Status History</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-3">
-                  {complaint.statusHistory.map((entry, idx) => (
-                    <div
-                      key={idx}
-                      className="flex items-start justify-between border-l-2 border-[#237C70] pl-3 text-sm"
+          {complaint.status === "in_progress" && (
+            <Card className="border-[#DCD8CD] bg-[#FFFDF8]">
+              <CardHeader className="border-b border-[#DCD8CD]/70 pb-4">
+                <CardTitle className="flex items-center gap-2 text-lg text-[#0F382F]">
+                  <CheckCircle2 className="h-5 w-5 text-[#1E6F64]" />
+                  {t.officer.uploadResolutionTitle}
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="pt-5">
+                <form
+                  onSubmit={handleResolveSubmit}
+                  noValidate
+                  className="space-y-5"
+                >
+                  <div className="space-y-2">
+                    <label
+                      className="block text-sm font-medium text-[#0F382F]"
+                      htmlFor="after-photo"
                     >
-                      <div>
-                        <p className="font-medium capitalize">
-                          {entry.status.replace("_", " ")}
-                        </p>
-                        {entry.note && (
-                          <p className="text-xs text-[#4A635C]">{entry.note}</p>
-                        )}
+                      {t.officer.afterPhotoLabel}
+                    </label>
+                    <label
+                      htmlFor="after-photo"
+                      className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[#DCD8CD] bg-[#F6F4EE]/75 p-6 text-center transition-colors hover:border-[#1E6F64]"
+                    >
+                      <Camera className="h-6 w-6 text-[#1E6F64]" />
+                      <span className="max-w-full break-all text-sm font-medium text-[#0F382F]">
+                        {afterFile ? afterFile.name : t.officer.selectAfterPhoto}
+                      </span>
+                      <input
+                        id="after-photo"
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        onChange={handleAfterImageChange}
+                        className="hidden"
+                      />
+                    </label>
+                    {afterPreview && (
+                      <div className="overflow-hidden rounded-xl border border-[#DCD8CD] bg-[#EEEAE0]">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={afterPreview}
+                          alt={t.officer.afterPreviewAlt}
+                          className="max-h-64 w-full object-cover"
+                        />
                       </div>
-                      <span className="text-xs text-[#4A635C]">
-                        {new Date(entry.timestamp).toLocaleString()}
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <label
+                      className="block text-sm font-medium text-[#0F382F]"
+                      htmlFor="res-notes"
+                    >
+                      {t.officer.resolutionNotesLabel}
+                    </label>
+                    <textarea
+                      id="res-notes"
+                      required
+                      minLength={10}
+                      maxLength={2000}
+                      rows={3}
+                      aria-invalid={notesError ? true : undefined}
+                      value={resolutionNotes}
+                      onChange={(e) => {
+                        setResolutionNotes(e.target.value);
+                        if (notesError) setNotesError(null);
+                      }}
+                      placeholder={t.officer.resolutionNotesPlaceholder}
+                      className="w-full rounded-xl border border-[#DCD8CD] bg-[#FFFDF8] px-3.5 py-2.5 text-sm leading-relaxed text-[#0F382F] placeholder:text-[#6A7E78] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E6F64]"
+                    />
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#6A7E78]">
+                      <span>{t.officer.resolutionNotesHint}</span>
+                      <span className="tabular-nums">
+                        {trimmedNotesLength} / {MAX_RESOLUTION_NOTES_LENGTH}
                       </span>
                     </div>
-                  ))}
-                </CardContent>
-              </Card>
-            )}
-          </>
-        )}
-      </div>
+                    {notesError && (
+                      <p
+                        role="alert"
+                        className="text-xs font-medium text-[#8F351F]"
+                      >
+                        {notesError}
+                      </p>
+                    )}
+                  </div>
+
+                  <label className="flex items-start gap-2.5 text-sm text-[#0F382F]">
+                    <input
+                      type="checkbox"
+                      checked={confirmed}
+                      onChange={(e) => setConfirmed(e.target.checked)}
+                      required
+                      className="mt-1 h-4 w-4 rounded border-[#DCD8CD] accent-[#1E6F64]"
+                    />
+                    <span className="leading-relaxed">
+                      {t.officer.resolutionConfirm}
+                    </span>
+                  </label>
+
+                  {resolving && (
+                    <div className="space-y-1.5" aria-live="polite">
+                      <div className="flex justify-between text-xs text-[#455F59]">
+                        <span>{t.officer.progressLabel}</span>
+                        <span className="tabular-nums">{uploadProgress}%</span>
+                      </div>
+                      <div className="h-2 w-full overflow-hidden rounded-full bg-[#EEEAE0]">
+                        <div
+                          className="h-full bg-[#1E6F64] transition-all duration-300"
+                          style={{ width: `${uploadProgress}%` }}
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  <Button
+                    type="submit"
+                    variant="terracotta"
+                    disabled={resolving || !afterFile || !confirmed}
+                  >
+                    {resolving
+                      ? t.officer.submittingResolution
+                      : t.officer.submitResolution}
+                  </Button>
+                </form>
+              </CardContent>
+            </Card>
+          )}
+
+          {complaint.status === "resolved" && complaint.afterImage && (
+            <BeforeAfterComparison
+              beforeImage={complaint.beforeImage}
+              afterImage={complaint.afterImage}
+              createdAt={complaint.createdAt}
+              resolvedAt={complaint.resolvedAt}
+              resolutionNotes={complaint.resolutionNotes}
+            />
+          )}
+
+          <ProcessingTimeline complaint={complaint} viewerRole="officer" />
+
+          {complaint.statusHistory?.length > 0 && (
+            <Card className="border-[#DCD8CD] bg-[#FFFDF8]">
+              <CardHeader className="border-b border-[#DCD8CD]/70 pb-4">
+                <CardTitle className="text-base text-[#0F382F]">
+                  {t.citizen.statusHistoryTitle}
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3.5 pt-5">
+                {complaint.statusHistory.map((entry, idx) => (
+                  <div
+                    key={idx}
+                    className="flex flex-col justify-between gap-2 border-l-2 border-[#1E6F64] pl-3.5 text-sm sm:flex-row sm:items-start sm:gap-3"
+                  >
+                    <div>
+                      <p className="font-semibold text-[#0F382F]">
+                        {translateStatus(locale, entry.status)}
+                      </p>
+                      {entry.note && (
+                        <p className="text-xs leading-relaxed text-[#455F59]">
+                          {entry.note}
+                        </p>
+                      )}
+                    </div>
+                    <span className="shrink-0 text-xs text-[#6A7E78]">
+                      {new Date(entry.timestamp).toLocaleString(dateLocale)}
+                    </span>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+function OfficerDetailFallback() {
+  const { t } = useLanguage();
+  return (
+    <div className="min-h-screen bg-[#F6F4EE] p-8 text-sm text-[#455F59]">
+      {t.citizen.detailLoading}
+    </div>
   );
 }
 
 export default function OfficerComplaintDetailPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="min-h-screen bg-[#F4F5EF] p-8 text-sm text-[#4A635C]">
-          Loading complaint details...
-        </div>
-      }
-    >
+    <Suspense fallback={<OfficerDetailFallback />}>
       <OfficerComplaintDetailContent />
     </Suspense>
   );

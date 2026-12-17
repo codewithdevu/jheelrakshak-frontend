@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import {
   AlertCircle,
   Camera,
+  CheckCircle2,
   Crosshair,
   Loader2,
   MapPin,
@@ -13,20 +14,29 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { CitizenNav } from "@/components/CitizenNav";
+import { useLanguage } from "@/components/LanguageProvider";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useToast } from "@/components/ui/toast";
 import { ApiError, complaintsApi } from "@/lib/api";
+import { translateCategory } from "@/lib/i18n";
+import { localizeGeolocationError } from "@/lib/i18n/citizenHelpers";
 import { COMPLAINT_CATEGORIES, ComplaintCategory } from "@/types/complaint";
+
+function MapFallback() {
+  const { t } = useLanguage();
+  return (
+    <div className="flex h-64 w-full items-center justify-center rounded-xl border border-[#DCD8CD] bg-[#EEEAE0]/70 text-sm text-[#455F59]">
+      {t.common.loading}
+    </div>
+  );
+}
 
 const LocationPickerMap = dynamic(
   () => import("@/components/LocationPickerMap"),
   {
     ssr: false,
-    loading: () => (
-      <div className="flex h-64 w-full items-center justify-center rounded-lg border border-[#D5E0D9] bg-[#DCEBE3]/30 text-sm text-[#4A635C]">
-        Loading interactive map...
-      </div>
-    ),
+    loading: () => <MapFallback />,
   }
 );
 
@@ -36,6 +46,9 @@ const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 export default function ReportIssuePage() {
   const router = useRouter();
   const { refreshAuth } = useAuth();
+  const { locale, t } = useLanguage();
+  const { pushToast } = useToast();
+
   const [category, setCategory] = useState<ComplaintCategory>(
     COMPLAINT_CATEGORIES[0]
   );
@@ -57,13 +70,13 @@ export default function ReportIssuePage() {
     if (!file) return;
 
     if (!ALLOWED_TYPES.has(file.type)) {
-      setError("Invalid image format. Please select a JPEG, PNG, or WebP file.");
+      setError(t.citizen.invalidFormatError);
       e.target.value = "";
       return;
     }
 
     if (file.size > MAX_FILE_SIZE) {
-      setError("Image file size must not exceed 5 MB.");
+      setError(t.citizen.maxFileSizeError);
       e.target.value = "";
       return;
     }
@@ -77,7 +90,7 @@ export default function ReportIssuePage() {
   function handleDetectLocation() {
     setGpsError(null);
     if (!("geolocation" in navigator)) {
-      setGpsError("Geolocation is not supported by your browser. Please click on the map to pin the location.");
+      setGpsError(t.citizen.gpsUnsupportedError);
       return;
     }
 
@@ -91,21 +104,7 @@ export default function ReportIssuePage() {
       },
       (err) => {
         setGpsLoading(false);
-        if (err.code === err.PERMISSION_DENIED) {
-          setGpsError(
-            "Location permission was denied. Please enable GPS or click directly on the map to place the pin."
-          );
-        } else if (err.code === err.POSITION_UNAVAILABLE) {
-          setGpsError(
-            "Location information is unavailable. Please click on the map to pin the exact spot."
-          );
-        } else if (err.code === err.TIMEOUT) {
-          setGpsError(
-            "Location request timed out. Please try again or pin the location on the map."
-          );
-        } else {
-          setGpsError("Unable to retrieve your location.");
-        }
+        setGpsError(localizeGeolocationError(err.code, t));
       },
       {
         enableHighAccuracy: true,
@@ -119,13 +118,18 @@ export default function ReportIssuePage() {
     e.preventDefault();
     setError(null);
 
+    if (description.trim().length < 10) {
+      setError(t.citizen.shortDescriptionError);
+      return;
+    }
+
     if (!imageFile) {
-      setError("Please upload a photograph of the environmental issue.");
+      setError(t.citizen.missingPhotoError);
       return;
     }
 
     if (latitude === null || longitude === null) {
-      setError("Please capture your GPS location or pin the location on the map.");
+      setError(t.citizen.missingGpsError);
       return;
     }
 
@@ -135,7 +139,7 @@ export default function ReportIssuePage() {
     try {
       const formData = new FormData();
       formData.append("category", category);
-      formData.append("description", description);
+      formData.append("description", description.trim());
       formData.append("latitude", String(latitude));
       formData.append("longitude", String(longitude));
       formData.append("image", imageFile);
@@ -143,13 +147,18 @@ export default function ReportIssuePage() {
       const res = await complaintsApi.create(formData, (percent) => {
         setUploadProgress(percent);
       });
+      pushToast({
+        title: t.citizen.submitSuccessToast,
+        tone: "success",
+      });
       router.push(`/citizen/complaints/${res.data.complaint._id}`);
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
         void refreshAuth();
         return;
       }
-      const message = err instanceof Error ? err.message : "Submission failed";
+      const message =
+        err instanceof Error ? err.message : t.common.unavailable;
       setError(message);
       setUploadProgress(0);
     } finally {
@@ -157,102 +166,148 @@ export default function ReportIssuePage() {
     }
   }
 
+  const hasPinnedLocation = latitude !== null && longitude !== null;
+
   return (
-    <div className="min-h-screen bg-[#F4F5EF] text-[#123D32]">
+    <div className="min-h-screen bg-[#F6F4EE] text-[#0F382F]">
       <CitizenNav />
       <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-2xl">Report an Environmental Issue</CardTitle>
-            <p className="text-sm text-[#4A635C]">
-              Submit a geo-tagged complaint with photo evidence for Udaipur&apos;s lakes and public spaces.
+        <Card className="border-[#DCD8CD] bg-[#FFFDF8]">
+          <CardHeader className="border-b border-[#DCD8CD]/70 pb-5">
+            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#1E6F64]">
+              {t.meta.civicEdition}
+            </p>
+            <CardTitle className="font-serif text-2xl font-bold text-[#0F382F] sm:text-3xl">
+              {t.citizen.reportTitle}
+            </CardTitle>
+            <p className="text-sm leading-relaxed text-[#455F59]">
+              {t.citizen.reportSubtitle}
             </p>
           </CardHeader>
-          <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-6">
+
+          <CardContent className="pt-6">
+            <form onSubmit={handleSubmit} noValidate className="space-y-8">
               {error && (
-                <div className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-[#B91C1C]">
-                  <AlertCircle className="h-4 w-4 shrink-0" />
+                <div
+                  role="alert"
+                  className="flex items-start gap-2.5 rounded-xl border border-[#B85338]/35 bg-[#B85338]/10 p-3.5 text-sm text-[#8F351F]"
+                >
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                   <span>{error}</span>
                 </div>
               )}
 
-              <div className="space-y-2">
-                <label className="text-sm font-medium" htmlFor="category">
-                  Complaint Category
-                </label>
-                <select
-                  id="category"
-                  name="category"
-                  value={category}
-                  onChange={(e) =>
-                    setCategory(e.target.value as ComplaintCategory)
-                  }
-                  className="flex h-10 w-full rounded-lg border border-[#D5E0D9] bg-white px-3 py-2 text-sm text-[#123D32] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#237C70]"
-                >
-                  {COMPLAINT_CATEGORIES.map((cat) => (
-                    <option key={cat} value={cat}>
-                      {cat}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <section className="space-y-4">
+                <h2 className="border-b border-[#DCD8CD]/70 pb-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#455F59]">
+                  {t.citizen.reportStep1Label}
+                </h2>
 
-              <div className="space-y-2">
-                <label className="text-sm font-medium" htmlFor="description">
-                  Description
-                </label>
-                <textarea
-                  id="description"
-                  name="description"
-                  required
-                  minLength={10}
-                  maxLength={2000}
-                  rows={4}
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Describe the issue, nearby landmark, and severity..."
-                  className="w-full rounded-lg border border-[#D5E0D9] bg-white px-3 py-2 text-sm text-[#123D32] placeholder:text-[#4A635C]/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#237C70]"
-                />
-              </div>
+                <div className="space-y-2">
+                  <label
+                    className="block text-sm font-medium text-[#0F382F]"
+                    htmlFor="category"
+                  >
+                    {t.citizen.categoryField}
+                  </label>
+                  <select
+                    id="category"
+                    name="category"
+                    value={category}
+                    onChange={(e) =>
+                      setCategory(e.target.value as ComplaintCategory)
+                    }
+                    className="flex h-10 w-full rounded-xl border border-[#DCD8CD] bg-[#FFFDF8] px-3 py-2 text-sm text-[#0F382F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E6F64]"
+                  >
+                    {COMPLAINT_CATEGORIES.map((cat) => (
+                      <option key={cat} value={cat}>
+                        {translateCategory(locale, cat)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
-              <div className="space-y-2">
-                <span className="block text-sm font-medium">
-                  Photograph Evidence (JPEG, PNG, WebP • Max 5 MB)
-                </span>
-                <label
-                  htmlFor="photo"
-                  className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-[#D5E0D9] bg-[#F4F5EF]/60 p-6 text-center transition-colors hover:border-[#237C70]"
-                >
-                  <Camera className="h-7 w-7 text-[#237C70]" />
-                  <span className="text-sm font-medium">
-                    {imageFile ? imageFile.name : "Tap to upload or take a photo"}
-                  </span>
-                  <input
-                    id="photo"
-                    name="image"
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    onChange={handleImageChange}
-                    className="hidden"
+                <div className="space-y-2">
+                  <label
+                    className="block text-sm font-medium text-[#0F382F]"
+                    htmlFor="description"
+                  >
+                    {t.citizen.descriptionField}
+                  </label>
+                  <textarea
+                    id="description"
+                    name="description"
+                    required
+                    minLength={10}
+                    maxLength={2000}
+                    rows={4}
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    placeholder={t.citizen.descriptionPlaceholder}
+                    className="w-full rounded-xl border border-[#DCD8CD] bg-[#FFFDF8] px-3.5 py-2.5 text-sm leading-relaxed text-[#0F382F] placeholder:text-[#6A7E78] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E6F64]"
                   />
-                </label>
-                {imagePreview && (
-                  <div className="mt-3 overflow-hidden rounded-lg border border-[#D5E0D9]">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={imagePreview}
-                      alt="Complaint preview"
-                      className="max-h-64 w-full object-cover"
-                    />
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#6A7E78]">
+                    <span>{t.citizen.descriptionHint}</span>
+                    <span className="tabular-nums">
+                      {description.trim().length} / 2000
+                    </span>
                   </div>
-                )}
-              </div>
+                </div>
+              </section>
 
-              <div className="space-y-3">
+              <section className="space-y-3">
+                <h2 className="border-b border-[#DCD8CD]/70 pb-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#455F59]">
+                  {t.citizen.reportStep2Label}
+                </h2>
+
+                <div className="space-y-2">
+                  <span className="block text-sm font-medium text-[#0F382F]">
+                    {t.citizen.photoField}
+                  </span>
+                  <label
+                    htmlFor="photo"
+                    className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[#DCD8CD] bg-[#F6F4EE]/75 p-6 text-center transition-colors hover:border-[#1E6F64]"
+                  >
+                    <Camera className="h-7 w-7 text-[#1E6F64]" />
+                    <span className="max-w-full break-all text-sm font-medium text-[#0F382F]">
+                      {imageFile
+                        ? `${t.citizen.photoSelectedLabel} ${imageFile.name}`
+                        : t.citizen.photoTapHint}
+                    </span>
+                    {imageFile && (
+                      <span className="text-xs text-[#6A7E78]">
+                        {t.citizen.changePhotoHint}
+                      </span>
+                    )}
+                    <input
+                      id="photo"
+                      name="image"
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      onChange={handleImageChange}
+                      className="hidden"
+                    />
+                  </label>
+                  {imagePreview && (
+                    <div className="mt-3 overflow-hidden rounded-xl border border-[#DCD8CD] bg-[#EEEAE0]">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={imagePreview}
+                        alt={t.citizen.photoField}
+                        className="max-h-64 w-full object-cover"
+                      />
+                    </div>
+                  )}
+                </div>
+              </section>
+
+              <section className="space-y-3">
+                <h2 className="border-b border-[#DCD8CD]/70 pb-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#455F59]">
+                  {t.citizen.reportStep3Label}
+                </h2>
+
                 <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
-                  <span className="text-sm font-medium">
-                    GPS Location &amp; Map Preview
+                  <span className="text-sm font-medium text-[#0F382F]">
+                    {t.citizen.gpsField}
                   </span>
                   <Button
                     type="button"
@@ -266,12 +321,17 @@ export default function ReportIssuePage() {
                     ) : (
                       <Crosshair className="h-4 w-4" />
                     )}
-                    {gpsLoading ? "Detecting GPS..." : "Detect Current Location"}
+                    {gpsLoading
+                      ? t.citizen.detectingGps
+                      : t.citizen.detectLocation}
                   </Button>
                 </div>
 
                 {gpsError && (
-                  <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+                  <div
+                    role="alert"
+                    className="rounded-xl border border-[#B38734]/35 bg-[#B38734]/12 p-3 text-xs leading-relaxed text-[#6F5014]"
+                  >
                     {gpsError}
                   </div>
                 )}
@@ -286,30 +346,41 @@ export default function ReportIssuePage() {
                   }}
                 />
 
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#4A635C]">
-                  <span className="inline-flex items-center gap-1">
-                    <MapPin className="h-3.5 w-3.5 text-[#237C70]" />
-                    {latitude !== null && longitude !== null
-                      ? `Coordinates: ${latitude}, ${longitude}`
-                      : "Click on the map or use Detect Current Location"}
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#455F59]">
+                  <span className="inline-flex items-center gap-1.5">
+                    {hasPinnedLocation ? (
+                      <CheckCircle2 className="h-3.5 w-3.5 text-[#1E6F64]" />
+                    ) : (
+                      <MapPin className="h-3.5 w-3.5 text-[#1E6F64]" />
+                    )}
+                    {hasPinnedLocation
+                      ? `${t.common.coordinates}: ${latitude}, ${longitude}`
+                      : t.citizen.gpsHint}
                   </span>
-                  {accuracy !== null && (
-                    <span className="rounded-full bg-[#DCEBE3] px-2.5 py-0.5 font-medium text-[#123D32]">
-                      Accuracy: ±{accuracy} m
-                    </span>
-                  )}
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {hasPinnedLocation && (
+                      <span className="rounded-full border border-[#1E6F64]/25 bg-[#1E6F64]/10 px-2.5 py-0.5 font-medium text-[#0F382F]">
+                        {t.citizen.gpsSelectedStatus}
+                      </span>
+                    )}
+                    {accuracy !== null && (
+                      <span className="rounded-full border border-[#DCD8CD] bg-[#EEEAE0] px-2.5 py-0.5 font-medium text-[#0F382F]">
+                        {t.citizen.accuracyPrefix} ±{accuracy} m
+                      </span>
+                    )}
+                  </div>
                 </div>
-              </div>
+              </section>
 
               {submitting && (
-                <div className="space-y-1.5">
-                  <div className="flex justify-between text-xs text-[#4A635C]">
-                    <span>Uploading evidence &amp; submitting complaint...</span>
-                    <span>{uploadProgress}%</span>
+                <div className="space-y-1.5" aria-live="polite">
+                  <div className="flex justify-between text-xs text-[#455F59]">
+                    <span>{t.citizen.uploadingStatus}</span>
+                    <span className="tabular-nums">{uploadProgress}%</span>
                   </div>
-                  <div className="h-2 w-full overflow-hidden rounded-full bg-[#DCEBE3]">
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-[#EEEAE0]">
                     <div
-                      className="h-full bg-[#237C70] transition-all duration-300"
+                      className="h-full bg-[#1E6F64] transition-all duration-300"
                       style={{ width: `${uploadProgress}%` }}
                     />
                   </div>
@@ -318,12 +389,15 @@ export default function ReportIssuePage() {
 
               <Button
                 type="submit"
+                variant="terracotta"
                 size="lg"
                 className="w-full"
                 disabled={submitting}
               >
                 <UploadCloud className="h-4 w-4" />
-                {submitting ? "Submitting Complaint..." : "Submit Complaint"}
+                {submitting
+                  ? t.citizen.submittingComplaint
+                  : t.citizen.submitComplaint}
               </Button>
             </form>
           </CardContent>

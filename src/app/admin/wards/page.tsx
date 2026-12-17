@@ -1,15 +1,29 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { AlertCircle, CheckCircle2, RefreshCw, Users } from "lucide-react";
+import {
+  AlertCircle,
+  CheckCircle2,
+  MapPin,
+  RefreshCw,
+  Users,
+} from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
+import { useLanguage } from "@/components/LanguageProvider";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useToast } from "@/components/ui/toast";
 import { filterActiveOfficers } from "@/lib/adminOperations";
 import { AdminOfficer, AdminWard, ApiError, adminApi } from "@/lib/api";
 
 export default function AdminWardsPage() {
   const { refreshAuth } = useAuth();
+  const { t } = useLanguage();
+  const { pushToast } = useToast();
+
   const [wards, setWards] = useState<AdminWard[]>([]);
   const [officers, setOfficers] = useState<AdminOfficer[]>([]);
   const [officerDrafts, setOfficerDrafts] = useState<Record<string, string>>({});
@@ -45,13 +59,11 @@ export default function AdminWardsPage() {
         void refreshAuth();
         return;
       }
-      setLoadError(
-        err instanceof Error ? err.message : "Failed to load wards and officers"
-      );
+      setLoadError(err instanceof Error ? err.message : t.common.unavailable);
     } finally {
       setLoading(false);
     }
-  }, [refreshAuth, syncDrafts]);
+  }, [refreshAuth, syncDrafts, t.common.unavailable]);
 
   useEffect(() => {
     let active = true;
@@ -69,11 +81,7 @@ export default function AdminWardsPage() {
           void refreshAuth();
           return;
         }
-        setLoadError(
-          err instanceof Error
-            ? err.message
-            : "Failed to load wards and officers"
-        );
+        setLoadError(err instanceof Error ? err.message : t.common.unavailable);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -81,13 +89,13 @@ export default function AdminWardsPage() {
     return () => {
       active = false;
     };
-  }, [refreshAuth, syncDrafts]);
+  }, [refreshAuth, syncDrafts, t.common.unavailable]);
 
   async function handleAssignOfficer(ward: AdminWard) {
     setActionError(null);
     setSuccess(null);
     if (!ward.isActive) {
-      setActionError("Cannot assign an officer to an inactive ward.");
+      setActionError(t.admin.errInactiveWardAssign);
       return;
     }
     const nextOfficerId = officerDrafts[ward._id] || null;
@@ -95,7 +103,7 @@ export default function AdminWardsPage() {
       nextOfficerId &&
       !activeOfficers.some((o) => o._id === nextOfficerId)
     ) {
-      setActionError("Selected officer is missing or inactive.");
+      setActionError(t.admin.errOfficerMissingInactive);
       return;
     }
 
@@ -105,19 +113,19 @@ export default function AdminWardsPage() {
         assignedOfficer: nextOfficerId,
       });
       await loadWardsAndOfficers();
-      setSuccess(
+      const msg = (
         nextOfficerId
-          ? `Updated assigned officer for ${ward.name}.`
-          : `Unassigned officer from ${ward.name}.`
-      );
+          ? t.admin.updatedWardOfficerSuccess
+          : t.admin.unassignedWardOfficerSuccess
+      ).replace("{ward}", ward.name);
+      setSuccess(msg);
+      pushToast({ title: msg, tone: "success" });
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
         void refreshAuth();
         return;
       }
-      setActionError(
-        err instanceof Error ? err.message : "Failed to assign officer to ward"
-      );
+      setActionError(err instanceof Error ? err.message : t.common.unavailable);
     } finally {
       setSavingWardId(null);
     }
@@ -132,17 +140,20 @@ export default function AdminWardsPage() {
         isActive: !ward.isActive,
       });
       await loadWardsAndOfficers();
-      setSuccess(
-        `${ward.name} is now ${!ward.isActive ? "active" : "deactivated"}.`
-      );
+      const msg = t.admin.wardStatusChangedSuccess
+        .replace("{ward}", ward.name)
+        .replace(
+          "{status}",
+          !ward.isActive ? t.admin.activeBadge : t.admin.inactiveBadge
+        );
+      setSuccess(msg);
+      pushToast({ title: msg, tone: "info" });
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
         void refreshAuth();
         return;
       }
-      setActionError(
-        err instanceof Error ? err.message : "Failed to update ward"
-      );
+      setActionError(err instanceof Error ? err.message : t.common.unavailable);
     } finally {
       setSavingWardId(null);
     }
@@ -150,13 +161,17 @@ export default function AdminWardsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Ward Management</h1>
-          <p className="text-sm text-[#4A635C]">
-            Manage municipal ward polygons, active status, and assigned ward officers.
+      <div className="flex flex-col justify-between gap-4 border-b border-[#DCD8CD] pb-5 sm:flex-row sm:items-end">
+        <div className="space-y-1">
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#B85338]">
+            {t.nav.adminSubtitle}
           </p>
+          <h1 className="font-serif text-2xl font-bold tracking-tight text-[#0F382F] sm:text-3xl">
+            {t.admin.wardsTitle}
+          </h1>
+          <p className="text-sm text-[#455F59]">{t.admin.wardsSubtitle}</p>
         </div>
+
         <Button
           variant="outline"
           size="sm"
@@ -164,56 +179,72 @@ export default function AdminWardsPage() {
           disabled={loading}
         >
           <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-          Refresh
+          {t.common.refresh}
         </Button>
       </div>
 
       {success && (
-        <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">
-          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" />
+        <div
+          role="status"
+          className="flex items-center gap-2 rounded-xl border border-[#1E6F64]/35 bg-[#1E6F64]/10 p-3.5 text-sm text-[#0F382F]"
+        >
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-[#1E6F64]" />
           <span>{success}</span>
         </div>
       )}
 
       {actionError && (
-        <div className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-[#B91C1C]">
+        <div
+          role="alert"
+          className="flex items-center gap-2 rounded-xl border border-[#B85338]/35 bg-[#B85338]/10 p-3.5 text-sm text-[#8F351F]"
+        >
           <AlertCircle className="h-4 w-4 shrink-0" />
           <span>{actionError}</span>
         </div>
       )}
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Configured Wards</CardTitle>
+      <Card className="border-[#DCD8CD] bg-[#FFFDF8]">
+        <CardHeader className="border-b border-[#DCD8CD]/70 pb-4">
+          <CardTitle className="text-base text-[#0F382F]">
+            {t.admin.configuredWardsTitle}
+          </CardTitle>
         </CardHeader>
-        <CardContent>
+        <CardContent className="pt-4">
           {loading ? (
-            <p className="text-sm text-[#4A635C]">Loading wards...</p>
+            <div className="space-y-3" aria-label={t.admin.loadingWards}>
+              <Skeleton className="h-20 w-full rounded-xl" />
+              <Skeleton className="h-20 w-full rounded-xl" />
+            </div>
           ) : loadError ? (
-            <div className="flex flex-col items-start justify-between gap-3 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-[#B91C1C] sm:flex-row sm:items-center">
+            <div
+              role="alert"
+              className="flex flex-col items-start justify-between gap-3 rounded-xl border border-[#B85338]/35 bg-[#B85338]/10 p-4 text-sm text-[#8F351F] sm:flex-row sm:items-center"
+            >
               <span className="flex items-center gap-2">
                 <AlertCircle className="h-4 w-4 shrink-0" />
-                {loadError}
+                <span>{loadError}</span>
               </span>
               <Button variant="outline" size="sm" onClick={loadWardsAndOfficers}>
                 <RefreshCw className="h-4 w-4" />
-                Retry
+                {t.common.retry}
               </Button>
             </div>
           ) : wards.length === 0 ? (
-            <p className="text-sm text-[#4A635C]">
-              No wards seeded in database yet. Illustrative demo polygons are active as fallback.
-            </p>
+            <EmptyState
+              icon={<MapPin className="h-6 w-6" />}
+              title={t.admin.noWardsSeeded}
+            />
           ) : (
-            <div className="divide-y divide-[#D5E0D9]">
+            <div className="divide-y divide-[#DCD8CD]">
               {wards.map((w) => {
                 const currentOfficerId = w.assignedOfficer?._id ?? "";
-                const draftOfficerId =
-                  officerDrafts[w._id] ?? currentOfficerId;
+                const draftOfficerId = officerDrafts[w._id] ?? currentOfficerId;
                 const currentOfficerInactive =
                   Boolean(w.assignedOfficer) &&
                   (w.assignedOfficer?.isActive === false ||
-                    !activeOfficers.some((o) => o._id === w.assignedOfficer?._id));
+                    !activeOfficers.some(
+                      (o) => o._id === w.assignedOfficer?._id
+                    ));
                 const isSaving = savingWardId === w._id;
                 const hasChange = draftOfficerId !== currentOfficerId;
 
@@ -222,33 +253,35 @@ export default function AdminWardsPage() {
                     key={w._id}
                     className="flex flex-col justify-between gap-4 py-4 lg:flex-row lg:items-center"
                   >
-                    <div className="space-y-1">
+                    <div className="space-y-1.5">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono text-xs font-semibold text-[#237C70]">
+                        <span className="font-mono text-xs font-semibold text-[#1E6F64]">
                           {w.code}
                         </span>
-                        <span className="font-medium">{w.name}</span>
-                        <span className="rounded-full bg-[#DCEBE3] px-2 py-0.5 text-[10px] font-semibold uppercase">
-                          {w.isDemo ? "Demo Boundary" : "Official"}
+                        <span className="font-semibold text-[#0F382F]">
+                          {w.name}
                         </span>
-                        <span
-                          className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${
-                            w.isActive
-                              ? "bg-emerald-100 text-emerald-800"
-                              : "bg-slate-200 text-slate-700"
-                          }`}
-                        >
-                          {w.isActive ? "Active" : "Inactive"}
-                        </span>
+                        <Badge variant={w.isDemo ? "gold" : "secondary"}>
+                          {w.isDemo
+                            ? t.admin.demoBoundaryBadge
+                            : t.admin.officialBadge}
+                        </Badge>
+                        <Badge variant={w.isActive ? "success" : "outline"}>
+                          {w.isActive
+                            ? t.admin.activeBadge
+                            : t.admin.inactiveBadge}
+                        </Badge>
                       </div>
-                      <p className="flex items-center gap-1.5 text-xs text-[#4A635C]">
-                        <Users className="h-3.5 w-3.5 text-[#237C70]" />
+                      <p className="flex flex-wrap items-center gap-1.5 text-xs text-[#455F59]">
+                        <Users className="h-3.5 w-3.5 text-[#1E6F64]" />
                         <span>
-                          Assigned Officer:{" "}
-                          <strong className="text-[#123D32]">
-                            {w.assignedOfficer?.name || "Unassigned"}
+                          {t.admin.assignedOfficerLabel}{" "}
+                          <strong className="text-[#0F382F]">
+                            {w.assignedOfficer?.name || t.admin.unassignedLabel}
                           </strong>
-                          {currentOfficerInactive ? " (Inactive)" : ""}
+                          {currentOfficerInactive
+                            ? ` (${t.admin.inactiveBadge})`
+                            : ""}
                         </span>
                       </p>
                     </div>
@@ -257,7 +290,7 @@ export default function AdminWardsPage() {
                       <select
                         id={`ward-officer-${w._id}`}
                         name={`assignedOfficer-${w._id}`}
-                        aria-label={`Assign active officer for ${w.name}`}
+                        aria-label={`${t.admin.assignOfficerButton}: ${w.name}`}
                         value={draftOfficerId}
                         disabled={!w.isActive || isSaving}
                         onChange={(e) =>
@@ -266,17 +299,17 @@ export default function AdminWardsPage() {
                             [w._id]: e.target.value,
                           }))
                         }
-                        className="h-9 min-w-[200px] rounded-lg border border-[#D5E0D9] bg-white px-3 text-sm text-[#123D32] disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500"
+                        className="h-9 min-w-[200px] max-w-full rounded-xl border border-[#DCD8CD] bg-[#FFFDF8] px-3 text-sm text-[#0F382F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E6F64] disabled:cursor-not-allowed disabled:bg-[#EEEAE0] disabled:text-[#6A7E78]"
                       >
                         {currentOfficerInactive && w.assignedOfficer && (
                           <option value={w.assignedOfficer._id} disabled>
-                            {w.assignedOfficer.name} (Inactive)
+                            {w.assignedOfficer.name} ({t.admin.inactiveBadge})
                           </option>
                         )}
                         <option value="">
                           {w.isActive
-                            ? "Unassigned (No Officer)"
-                            : "Activate ward to assign"}
+                            ? t.admin.unassignedNoOfficerOption
+                            : t.admin.activateWardOption}
                         </option>
                         {activeOfficers.map((o) => (
                           <option key={o._id} value={o._id}>
@@ -290,7 +323,9 @@ export default function AdminWardsPage() {
                         disabled={!w.isActive || isSaving || !hasChange}
                         onClick={() => handleAssignOfficer(w)}
                       >
-                        {isSaving ? "Saving..." : "Assign Officer"}
+                        {isSaving
+                          ? t.admin.savingButton
+                          : t.admin.assignOfficerButton}
                       </Button>
 
                       <Button
@@ -299,7 +334,9 @@ export default function AdminWardsPage() {
                         disabled={isSaving}
                         onClick={() => toggleActive(w)}
                       >
-                        {w.isActive ? "Deactivate" : "Activate"}
+                        {w.isActive
+                          ? t.admin.deactivateButton
+                          : t.admin.activateButton}
                       </Button>
                     </div>
                   </div>

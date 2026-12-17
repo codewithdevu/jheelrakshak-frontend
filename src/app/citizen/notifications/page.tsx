@@ -1,15 +1,18 @@
 "use client";
 
 import { CitizenNav } from "@/components/CitizenNav";
+import { useLanguage } from "@/components/LanguageProvider";
 import { NotificationInbox } from "@/components/NotificationInbox";
 
 export default function CitizenNotificationsPage() {
+  const { t } = useLanguage();
+
   return (
-    <div className="min-h-screen bg-[#F4F5EF] text-[#123D32]">
+    <div className="min-h-screen bg-[#F6F4EE] text-[#0F382F]">
       <CitizenNav />
       <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
         <NotificationInbox
-          subtitle="Real-time updates, assignments, and resolution alerts for your reports."
+          subtitle={t.citizen.notificationsSubtitle}
           detailBasePath="/citizen/complaints"
         />
       </main>
