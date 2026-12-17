@@ -13,6 +13,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { authApi } from "@/lib/api";
 import { getRoleDashboardPath } from "@/lib/authGuard";
+import { setAuthTokens } from "@/lib/tokenStorage";
 
 function LoginForm() {
   const router = useRouter();
@@ -31,6 +32,10 @@ function LoginForm() {
       const res = await authApi.login({ email, password });
       setEmail("");
       setPassword("");
+      setAuthTokens({
+        accessToken: res.data.accessToken,
+        refreshToken: res.data.refreshToken,
+      });
       setUser(res.data.user);
       router.replace(getRoleDashboardPath(res.data.user.role));
     } catch (err) {

@@ -1,6 +1,21 @@
-import { AuthResponse, AuthUser } from "@/types/auth";
-import { Complaint, ComplaintSummary } from "@/types/complaint";
-import { AppNotification, OfficerSummary } from "@/types/notification";
+import type { AuthResponse, AuthUser } from "../types/auth.ts";
+import type { Complaint, ComplaintSummary } from "../types/complaint.ts";
+import type { AppNotification, OfficerSummary } from "../types/notification.ts";
+import {
+  type BroadcastChannelLike,
+  CrossTabLockBusyError,
+  notifyCrossTabAuthEvent,
+  waitForConcurrentTokenRotation,
+  type WebLocksLike,
+  withCrossTabRefreshLock,
+} from "./crossTabAuth.ts";
+import {
+  clearAuthTokens,
+  getAccessToken,
+  getRefreshToken,
+  setAuthTokens,
+  type TokenStorage,
+} from "./tokenStorage.ts";
 
 export class ApiError extends Error {
   public readonly status: number;
@@ -14,35 +29,502 @@ export class ApiError extends Error {
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
 
+const AUTH_NO_REFRESH_PATHS = new Set([
+  "/auth/login",
+  "/auth/register",
+  "/auth/refresh",
+  "/auth/logout",
+]);
+
+const PUBLIC_NO_BEARER_PATHS = new Set([
+  "/auth/login",
+  "/auth/register",
+  "/auth/refresh",
+]);
+
+export function shouldAttachBearer(endpoint: string): boolean {
+  const path = endpoint.split("?")[0];
+  if (path.startsWith("/public/")) return false;
+  return !PUBLIC_NO_BEARER_PATHS.has(path);
+}
+
+export function shouldSkipAuthRefresh(endpoint: string): boolean {
+  const path = endpoint.split("?")[0];
+  if (path.startsWith("/public/")) return true;
+  return AUTH_NO_REFRESH_PATHS.has(path);
+}
+
+export interface RevocationOutcome {
+  serverRevoked: boolean;
+  attempts: number;
+  status?: number;
+  error?: string;
+}
+
+export interface ApiClientDeps {
+  apiUrl?: string;
+  fetchFn?: typeof fetch;
+  storage?: TokenStorage | null;
+  locks?: WebLocksLike | null;
+  mutexTtlMs?: number;
+  mutexWaitTimeoutMs?: number;
+  mutexPollMs?: number;
+  verifyDelayMs?: number;
+  concurrentWaitMs?: number;
+  logoutRetryCount?: number;
+  logoutRetryDelayMs?: number;
+  now?: () => number;
+  sleep?: (ms: number) => Promise<void>;
+  broadcastChannelFactory?: (() => BroadcastChannelLike | null) | null;
+  onAuthFailure?: (detail?: { revocationOutcome?: RevocationOutcome }) => void;
+  onRevocationFailure?: (outcome: RevocationOutcome) => void;
+}
+
+export interface RefreshOptions extends ApiClientDeps {
+  failedAccessToken?: string | null;
+}
+
+export type RequestExecutionDeps = ApiClientDeps;
+
+export interface XhrLike {
+  open(method: string, url: string): void;
+  setRequestHeader(name: string, value: string): void;
+  send(body: Document | XMLHttpRequestBodyInit | null): void;
+  upload: { onprogress: ((event: ProgressEvent) => void) | null };
+  onload: ((ev?: ProgressEvent) => void) | null;
+  onerror: ((ev?: ProgressEvent) => void) | null;
+  status: number;
+  responseText: string;
+}
+
+let globalAuthFailureHandler: (() => void) | null = null;
+
+export function registerAuthFailureHandler(handler: (() => void) | null): void {
+  globalAuthFailureHandler = handler;
+}
+
+export function createApiClient(baseDeps: ApiClientDeps = {}) {
+  let refreshInFlight: Promise<string | null> | null = null;
+
+  const notifyAuthFailure = (
+    deps: ApiClientDeps = {},
+    revocationOutcome?: RevocationOutcome
+  ) => {
+    const storage = deps.storage !== undefined ? deps.storage : baseDeps.storage;
+    clearAuthTokens(storage);
+    notifyCrossTabAuthEvent(
+      { type: "logged_out" },
+      deps.broadcastChannelFactory ?? baseDeps.broadcastChannelFactory
+    );
+    if (revocationOutcome && !revocationOutcome.serverRevoked) {
+      try {
+        (deps.onRevocationFailure ?? baseDeps.onRevocationFailure)?.(
+          revocationOutcome
+        );
+      } catch {
+        // Prevent callback exceptions from breaking cleanup
+      }
+    }
+    try {
+      (deps.onAuthFailure ?? baseDeps.onAuthFailure ?? globalAuthFailureHandler)?.(
+        revocationOutcome ? { revocationOutcome } : undefined
+      );
+    } catch {
+      // Prevent callback exceptions from breaking cleanup
+    }
+  };
+
+  const revokePredecessorSessionOnLogout = async (params: {
+    fetchImpl: typeof fetch;
+    baseUrl: string;
+    refreshToken: string;
+    bearerToken?: string | null;
+    retryCount: number;
+    retryDelayMs: number;
+    sleepFn: (ms: number) => Promise<void>;
+  }): Promise<RevocationOutcome> => {
+    const maxAttempts = Math.max(1, 1 + params.retryCount);
+    let lastStatus: number | undefined;
+    let lastError = "Failed to revoke compromised session on server";
+
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      try {
+        const headers: Record<string, string> = {
+          "Content-Type": "application/json",
+        };
+        if (params.bearerToken) {
+          headers.Authorization = `Bearer ${params.bearerToken}`;
+        }
+
+        const res = await params.fetchImpl(`${params.baseUrl}/auth/logout`, {
+          method: "POST",
+          headers,
+          body: JSON.stringify({ refreshToken: params.refreshToken }),
+        });
+
+        lastStatus = res.status;
+        if (res.ok) {
+          return { serverRevoked: true, attempts: attempt, status: res.status };
+        }
+
+        lastError = `Server revocation failed (${res.status})`;
+        if (res.status < 500 || attempt === maxAttempts) {
+          return {
+            serverRevoked: false,
+            attempts: attempt,
+            status: res.status,
+            error: lastError,
+          };
+        }
+      } catch (err) {
+        lastError =
+          err instanceof Error && err.message
+            ? err.message
+            : "Network error during logout revocation";
+        if (attempt === maxAttempts) {
+          return {
+            serverRevoked: false,
+            attempts: attempt,
+            ...(lastStatus !== undefined ? { status: lastStatus } : {}),
+            error: lastError,
+          };
+        }
+      }
+
+      if (params.retryDelayMs > 0) {
+        await params.sleepFn(params.retryDelayMs);
+      }
+    }
+
+    return {
+      serverRevoked: false,
+      attempts: maxAttempts,
+      ...(lastStatus !== undefined ? { status: lastStatus } : {}),
+      error: lastError,
+    };
+  };
+
+  /**
+   * Coordinates refresh both in-tab (refreshInFlight) and across browser tabs
+   * (Web Locks + localStorage fallback mutex + REFRESH_ALREADY_ROTATED grace).
+   */
+  const refreshAccessTokenOnce = (
+    options: RefreshOptions = {}
+  ): Promise<string | null> => {
+    if (refreshInFlight) {
+      return refreshInFlight;
+    }
+
+    const fetchImpl = options.fetchFn ?? baseDeps.fetchFn ?? fetch;
+    const storage =
+      options.storage !== undefined ? options.storage : baseDeps.storage;
+    const baseUrl = options.apiUrl ?? baseDeps.apiUrl ?? API_URL;
+    const channelFactory =
+      options.broadcastChannelFactory ?? baseDeps.broadcastChannelFactory;
+    const failedAccessToken =
+      options.failedAccessToken !== undefined
+        ? options.failedAccessToken
+        : getAccessToken(storage);
+
+    const runLockedRefresh = async (): Promise<string | null> => {
+      const latestAccess = getAccessToken(storage);
+      // Another tab already completed rotation while we waited for the lock
+      if (latestAccess && failedAccessToken && latestAccess !== failedAccessToken) {
+        return latestAccess;
+      }
+
+      const currentRefreshToken = getRefreshToken(storage);
+      if (!currentRefreshToken) {
+        notifyAuthFailure({ ...options, storage, broadcastChannelFactory: channelFactory });
+        return null;
+      }
+
+      try {
+        const res = await fetchImpl(`${baseUrl}/auth/refresh`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ refreshToken: currentRefreshToken }),
+        });
+
+        const text = await res.text();
+        let data: {
+          code?: string;
+          data?: { accessToken?: string; refreshToken?: string };
+        } = {};
+        if (text) {
+          try {
+            data = JSON.parse(text) as typeof data;
+          } catch {
+            data = {};
+          }
+        }
+
+        if (res.status === 409 && data?.code === "REFRESH_ALREADY_ROTATED") {
+          const updatedAccess = await waitForConcurrentTokenRotation({
+            failedAccessToken,
+            storage,
+            waitMs: options.concurrentWaitMs ?? baseDeps.concurrentWaitMs,
+            pollMs: options.mutexPollMs ?? baseDeps.mutexPollMs,
+            now: options.now ?? baseDeps.now,
+            sleep: options.sleep ?? baseDeps.sleep,
+            broadcastChannelFactory: channelFactory,
+          });
+          if (updatedAccess) {
+            return updatedAccess;
+          }
+
+          // No sibling tab rotated RT1: likely remote compromise -> revoke family before clearing
+          const sleepFn =
+            options.sleep ??
+            baseDeps.sleep ??
+            ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+          const revocationOutcome = await revokePredecessorSessionOnLogout({
+            fetchImpl,
+            baseUrl,
+            refreshToken: currentRefreshToken,
+            bearerToken: failedAccessToken,
+            retryCount: options.logoutRetryCount ?? baseDeps.logoutRetryCount ?? 1,
+            retryDelayMs:
+              options.logoutRetryDelayMs ?? baseDeps.logoutRetryDelayMs ?? 50,
+            sleepFn,
+          });
+          notifyAuthFailure(
+            { ...options, storage, broadcastChannelFactory: channelFactory },
+            revocationOutcome
+          );
+          return null;
+        }
+
+        const nextAccessToken = data?.data?.accessToken;
+        const nextRefreshToken = data?.data?.refreshToken;
+
+        if (!res.ok || !nextAccessToken || !nextRefreshToken) {
+          if (res.status === 400 || res.status === 401 || res.status === 403 || res.ok) {
+            notifyAuthFailure({ ...options, storage, broadcastChannelFactory: channelFactory });
+          }
+          return null;
+        }
+
+        setAuthTokens(
+          { accessToken: nextAccessToken, refreshToken: nextRefreshToken },
+          storage
+        );
+        notifyCrossTabAuthEvent({ type: "tokens_updated" }, channelFactory);
+        return nextAccessToken;
+      } catch {
+        return null;
+      }
+    };
+
+    refreshInFlight = withCrossTabRefreshLock(runLockedRefresh, {
+      locks: options.locks !== undefined ? options.locks : baseDeps.locks,
+      storage,
+      mutexTtlMs: options.mutexTtlMs ?? baseDeps.mutexTtlMs,
+      mutexWaitTimeoutMs:
+        options.mutexWaitTimeoutMs ?? baseDeps.mutexWaitTimeoutMs,
+      mutexPollMs: options.mutexPollMs ?? baseDeps.mutexPollMs,
+      verifyDelayMs: options.verifyDelayMs ?? baseDeps.verifyDelayMs,
+      now: options.now ?? baseDeps.now,
+      sleep: options.sleep ?? baseDeps.sleep,
+      broadcastChannelFactory: channelFactory,
+    })
+      .catch((err) => {
+        if (err instanceof CrossTabLockBusyError) {
+          const latestAccess = getAccessToken(storage);
+          if (
+            latestAccess &&
+            failedAccessToken &&
+            latestAccess !== failedAccessToken
+          ) {
+            return latestAccess;
+          }
+          return null;
+        }
+        return null;
+      })
+      .finally(() => {
+        refreshInFlight = null;
+      });
+
+    return refreshInFlight;
+  };
+
+  const executeRequest = async <T>(
+    endpoint: string,
+    options: RequestInit = {},
+    deps: RequestExecutionDeps = {},
+    hasRetried = false
+  ): Promise<T> => {
+    const fetchImpl = deps.fetchFn ?? baseDeps.fetchFn ?? fetch;
+    const baseUrl = deps.apiUrl ?? baseDeps.apiUrl ?? API_URL;
+    const storage =
+      deps.storage !== undefined ? deps.storage : baseDeps.storage;
+
+    const headers: Record<string, string> = {
+      ...(options.body instanceof FormData
+        ? {}
+        : { "Content-Type": "application/json" }),
+      ...((options.headers as Record<string, string> | undefined) || {}),
+    };
+
+    let attachedToken: string | null = null;
+    if (shouldAttachBearer(endpoint)) {
+      const accessToken = getAccessToken(storage);
+      if (accessToken && !headers.Authorization) {
+        headers.Authorization = `Bearer ${accessToken}`;
+        attachedToken = accessToken;
+      }
+    }
+
+    const res = await fetchImpl(`${baseUrl}${endpoint}`, {
+      ...options,
+      headers,
+    });
+
+    if (
+      res.status === 401 &&
+      !hasRetried &&
+      !shouldSkipAuthRefresh(endpoint) &&
+      getRefreshToken(storage)
+    ) {
+      const newAccessToken = await refreshAccessTokenOnce({
+        ...deps,
+        fetchFn: fetchImpl,
+        storage,
+        apiUrl: baseUrl,
+        failedAccessToken: attachedToken,
+      });
+      if (newAccessToken) {
+        const retryHeaders = {
+          ...((options.headers as Record<string, string> | undefined) || {}),
+          Authorization: `Bearer ${newAccessToken}`,
+        };
+        return executeRequest<T>(
+          endpoint,
+          { ...options, headers: retryHeaders },
+          deps,
+          true
+        );
+      }
+    }
+
+    const text = await res.text();
+    let data: { message?: string } = {};
+    if (text) {
+      try {
+        data = JSON.parse(text) as { message?: string };
+      } catch {
+        throw new ApiError(
+          res.ok ? "Invalid server response" : `Request failed (${res.status})`,
+          res.status
+        );
+      }
+    }
+
+    if (!res.ok) {
+      if (res.status === 401 && hasRetried && !shouldSkipAuthRefresh(endpoint)) {
+        notifyAuthFailure({ ...deps, storage });
+      }
+      throw new ApiError(data.message || `Request failed (${res.status})`, res.status);
+    }
+    return data as T;
+  };
+
+  const uploadWithAuth = <T>(
+    params: {
+      endpoint: string;
+      formData: FormData;
+      onProgress?: (percent: number) => void;
+    },
+    deps: {
+      createXhr?: () => XhrLike;
+      storage?: TokenStorage | null;
+      apiUrl?: string;
+      refreshFn?: (failedToken: string | null) => Promise<string | null>;
+    } = {},
+    hasRetried = false
+  ): Promise<T> => {
+    const baseUrl = deps.apiUrl ?? baseDeps.apiUrl ?? API_URL;
+    const storage =
+      deps.storage !== undefined ? deps.storage : baseDeps.storage;
+    const refreshFn =
+      deps.refreshFn ??
+      ((failedToken: string | null) =>
+        refreshAccessTokenOnce({
+          storage,
+          apiUrl: baseUrl,
+          failedAccessToken: failedToken,
+        }));
+
+    return new Promise<T>((resolve, reject) => {
+      const xhr: XhrLike = deps.createXhr
+        ? deps.createXhr()
+        : (new XMLHttpRequest() as unknown as XhrLike);
+      xhr.open("POST", `${baseUrl}${params.endpoint}`);
+
+      const token = getAccessToken(storage);
+      if (token) {
+        xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+      }
+
+      xhr.upload.onprogress = (event) => {
+        if (event.lengthComputable && params.onProgress) {
+          params.onProgress(Math.round((event.loaded / event.total) * 100));
+        }
+      };
+
+      xhr.onload = async () => {
+        if (xhr.status === 401 && !hasRetried && getRefreshToken(storage)) {
+          const nextToken = await refreshFn(token);
+          if (nextToken) {
+            uploadWithAuth<T>(params, deps, true).then(resolve, reject);
+            return;
+          }
+        }
+
+        try {
+          const data = xhr.responseText ? JSON.parse(xhr.responseText) : {};
+          if (xhr.status >= 200 && xhr.status < 300) {
+            resolve(data as T);
+          } else {
+            if (xhr.status === 401 && hasRetried) {
+              notifyAuthFailure({ storage });
+            }
+            reject(
+              new ApiError(
+                data.message || `Request failed (${xhr.status})`,
+                xhr.status
+              )
+            );
+          }
+        } catch {
+          reject(new ApiError(`Request failed (${xhr.status})`, xhr.status));
+        }
+      };
+
+      xhr.onerror = () => reject(new Error("Network error during upload"));
+      xhr.send(params.formData);
+    });
+  };
+
+  return {
+    refreshAccessTokenOnce,
+    executeRequest,
+    uploadWithAuth,
+  };
+}
+
+const defaultApiClient = createApiClient();
+
+export const refreshAccessTokenOnce = defaultApiClient.refreshAccessTokenOnce;
+export const executeRequest = defaultApiClient.executeRequest;
+export const uploadWithAuth = defaultApiClient.uploadWithAuth;
+
 async function request<T>(
   endpoint: string,
   options: RequestInit = {}
 ): Promise<T> {
-  const res = await fetch(`${API_URL}${endpoint}`, {
-    ...options,
-    credentials: "include",
-    headers: {
-      ...(options.body instanceof FormData ? {} : { "Content-Type": "application/json" }),
-      ...(options.headers || {}),
-    },
-  });
-
-  const text = await res.text();
-  let data: { message?: string } = {};
-  if (text) {
-    try {
-      data = JSON.parse(text) as { message?: string };
-    } catch {
-      throw new ApiError(
-        res.ok ? "Invalid server response" : `Request failed (${res.status})`,
-        res.status
-      );
-    }
-  }
-  if (!res.ok) {
-    throw new ApiError(data.message || `Request failed (${res.status})`, res.status);
-  }
-  return data as T;
+  return executeRequest<T>(endpoint, options);
 }
 
 export const authApi = {
@@ -58,8 +540,20 @@ export const authApi = {
       body: JSON.stringify(payload),
     }),
 
-  logout: () =>
+  refresh: (refreshToken: string) =>
+    request<AuthResponse>("/auth/refresh", {
+      method: "POST",
+      body: JSON.stringify({ refreshToken }),
+    }),
+
+  logout: (refreshToken?: string | null) =>
     request<{ success: boolean; message: string }>("/auth/logout", {
+      method: "POST",
+      body: JSON.stringify(refreshToken ? { refreshToken } : {}),
+    }),
+
+  logoutAll: () =>
+    request<{ success: boolean; message: string }>("/auth/logout-all", {
       method: "POST",
     }),
 
@@ -69,41 +563,14 @@ export const authApi = {
 
 export const complaintsApi = {
   create: (formData: FormData, onProgress?: (percent: number) => void) =>
-    new Promise<{
+    uploadWithAuth<{
       success: boolean;
       message: string;
       data: { complaint: Complaint };
-    }>((resolve, reject) => {
-      const xhr = new XMLHttpRequest();
-      xhr.open("POST", `${API_URL}/complaints`);
-      xhr.withCredentials = true;
-
-      xhr.upload.onprogress = (event) => {
-        if (event.lengthComputable && onProgress) {
-          onProgress(Math.round((event.loaded / event.total) * 100));
-        }
-      };
-
-      xhr.onload = () => {
-        try {
-          const data = xhr.responseText ? JSON.parse(xhr.responseText) : {};
-          if (xhr.status >= 200 && xhr.status < 300) {
-            resolve(data);
-          } else {
-            reject(
-              new ApiError(
-                data.message || `Request failed (${xhr.status})`,
-                xhr.status
-              )
-            );
-          }
-        } catch {
-          reject(new ApiError(`Request failed (${xhr.status})`, xhr.status));
-        }
-      };
-
-      xhr.onerror = () => reject(new Error("Network error during upload"));
-      xhr.send(formData);
+    }>({
+      endpoint: "/complaints",
+      formData,
+      onProgress,
     }),
 
   getMy: () =>
@@ -149,41 +616,14 @@ export const complaintsApi = {
     formData: FormData,
     onProgress?: (percent: number) => void
   ) =>
-    new Promise<{
+    uploadWithAuth<{
       success: boolean;
       message: string;
       data: { complaint: Complaint };
-    }>((resolve, reject) => {
-      const xhr = new XMLHttpRequest();
-      xhr.open("POST", `${API_URL}/complaints/${id}/resolve`);
-      xhr.withCredentials = true;
-
-      xhr.upload.onprogress = (event) => {
-        if (event.lengthComputable && onProgress) {
-          onProgress(Math.round((event.loaded / event.total) * 100));
-        }
-      };
-
-      xhr.onload = () => {
-        try {
-          const data = xhr.responseText ? JSON.parse(xhr.responseText) : {};
-          if (xhr.status >= 200 && xhr.status < 300) {
-            resolve(data);
-          } else {
-            reject(
-              new ApiError(
-                data.message || `Request failed (${xhr.status})`,
-                xhr.status
-              )
-            );
-          }
-        } catch {
-          reject(new ApiError(`Request failed (${xhr.status})`, xhr.status));
-        }
-      };
-
-      xhr.onerror = () => reject(new Error("Network error during upload"));
-      xhr.send(formData);
+    }>({
+      endpoint: `/complaints/${id}/resolve`,
+      formData,
+      onProgress,
     }),
 };
 

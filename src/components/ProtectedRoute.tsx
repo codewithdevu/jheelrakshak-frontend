@@ -7,6 +7,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { useLanguage } from "@/components/LanguageProvider";
 import { Button } from "@/components/ui/button";
 import { resolveAuthAccess, shouldVerifyAuthSession } from "@/lib/authGuard";
+import { hasStoredAuthTokens } from "@/lib/tokenStorage";
 import { UserRole } from "@/types/auth";
 
 function ProtectedRouteLoading() {
@@ -38,7 +39,7 @@ function ProtectedRouteInner({
     !error &&
     shouldVerifyAuthSession({
       pathname,
-      hasSessionHint: false,
+      hasSessionHint: hasStoredAuthTokens(),
       hasServerChecked,
     });
 

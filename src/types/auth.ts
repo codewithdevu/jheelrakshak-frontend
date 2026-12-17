@@ -14,5 +14,7 @@ export interface AuthResponse {
   message: string;
   data: {
     user: AuthUser;
+    accessToken: string;
+    refreshToken: string;
   };
 }

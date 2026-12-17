@@ -7,15 +7,20 @@ import React, {
   useEffect,
   useState,
 } from "react";
-import { authApi } from "@/lib/api";
+import { authApi, registerAuthFailureHandler } from "@/lib/api";
 import {
   createSessionRefresher,
   performLogout,
   readSessionHint,
   shouldVerifyAuthSession,
-  writeSessionHint,
 } from "@/lib/authGuard";
+import {
+  createBroadcastChannel,
+  notifyCrossTabAuthEvent,
+  shouldClearSessionFromStorageEvent,
+} from "@/lib/crossTabAuth";
 import { disconnectSocket } from "@/lib/socket";
+import { clearAuthTokens, getRefreshToken } from "@/lib/tokenStorage";
 import { AuthUser } from "@/types/auth";
 
 interface AuthContextValue {
@@ -40,14 +45,60 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [error, setError] = useState<string | null>(null);
 
   const [refresher] = useState(() =>
-    createSessionRefresher(() => authApi.me())
+    createSessionRefresher(
+      () => authApi.me(),
+      () => clearAuthTokens()
+    )
   );
 
+  // Clears React + socket state only (no API or storage writes) to avoid recursive storage loops
+  const resetReactAuthState = useCallback(() => {
+    disconnectSocket();
+    setHasServerChecked(true);
+    setUserState(null);
+    setError(null);
+    setIsLoading(false);
+    setAuthGeneration((prev) => prev + 1);
+  }, []);
+
+  const clearLocalSession = useCallback(() => {
+    clearAuthTokens();
+    notifyCrossTabAuthEvent({ type: "logged_out" });
+    resetReactAuthState();
+  }, [resetReactAuthState]);
+
+  useEffect(() => {
+    registerAuthFailureHandler(clearLocalSession);
+
+    const handleStorage = (event: StorageEvent) => {
+      if (shouldClearSessionFromStorageEvent(event.key)) {
+        resetReactAuthState();
+      }
+    };
+    window.addEventListener("storage", handleStorage);
+
+    const channel = createBroadcastChannel();
+    const handleBroadcast = (event: { data?: unknown }) => {
+      const type = (event?.data as { type?: string } | undefined)?.type;
+      if (type === "logged_out") {
+        resetReactAuthState();
+      }
+    };
+    channel?.addEventListener?.("message", handleBroadcast);
+
+    return () => {
+      registerAuthFailureHandler(null);
+      window.removeEventListener("storage", handleStorage);
+      channel?.removeEventListener?.("message", handleBroadcast);
+      channel?.close?.();
+    };
+  }, [clearLocalSession, resetReactAuthState]);
+
   const setUser = useCallback((nextUser: AuthUser | null) => {
-    writeSessionHint(Boolean(nextUser));
     if (nextUser) {
       setHasServerChecked(true);
     } else {
+      clearAuthTokens();
       setAuthGeneration((prev) => prev + 1);
     }
     setUserState(nextUser);
@@ -58,10 +109,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setIsLoading(true);
     setError(null);
     const result = await refresher();
-    if (result.user) {
-      writeSessionHint(true);
-    } else if (!result.error) {
-      writeSessionHint(false);
+    if (!result.user && !result.error) {
+      clearAuthTokens();
     }
     setHasServerChecked(true);
     if (!result.user) {
@@ -84,16 +133,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (!needServerCheck) {
         await Promise.resolve();
         if (!active) return;
+        setHasServerChecked(true);
         setIsLoading(false);
         return;
       }
 
       const result = await refresher();
       if (!active) return;
-      if (result.user) {
-        writeSessionHint(true);
-      } else if (!result.error) {
-        writeSessionHint(false);
+      if (!result.user && !result.error) {
+        clearAuthTokens();
       }
       setHasServerChecked(true);
       setUserState(result.user);
@@ -108,19 +156,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [refresher]);
 
   const logout = useCallback(async () => {
+    const refreshToken = getRefreshToken();
     await performLogout({
-      apiLogout: () => authApi.logout(),
+      apiLogout: () => authApi.logout(refreshToken),
       disconnectSocket,
-      clearAuthState: () => {
-        writeSessionHint(false);
-        setHasServerChecked(true);
-        setUserState(null);
-        setError(null);
-        setIsLoading(false);
-        setAuthGeneration((prev) => prev + 1);
-      },
+      clearAuthState: clearLocalSession,
     });
-  }, []);
+  }, [clearLocalSession]);
 
   return (
     <AuthContext.Provider

@@ -1,4 +1,10 @@
 import type { AuthUser, UserRole } from "../types/auth.ts";
+import {
+  clearAuthTokens,
+  hasStoredAuthTokens,
+  LEGACY_SESSION_HINT_KEY,
+  type TokenStorage,
+} from "./tokenStorage.ts";
 
 export function getRoleDashboardPath(role: UserRole): string {
   if (role === "officer") return "/officer/dashboard";
@@ -70,7 +76,7 @@ export function resolveGuestOnlyAccess(params: {
   return { status: "allow" };
 }
 
-export const SESSION_HINT_STORAGE_KEY = "jr_has_session";
+export const SESSION_HINT_STORAGE_KEY = LEGACY_SESSION_HINT_KEY;
 
 export function isProtectedRoutePath(pathname: string | null | undefined): boolean {
   if (!pathname) return false;
@@ -86,46 +92,22 @@ export function shouldVerifyAuthSession(params: {
   hasSessionHint: boolean;
   hasServerChecked: boolean;
 }): boolean {
-  if (params.hasSessionHint) {
+  if (params.hasSessionHint && !params.hasServerChecked) {
     return true;
   }
-  return isProtectedRoutePath(params.pathname) && !params.hasServerChecked;
+  return false;
 }
 
-export function readSessionHint(storage?: Pick<Storage, "getItem"> | null): boolean {
-  const target =
-    storage !== undefined
-      ? storage
-      : typeof window !== "undefined"
-        ? window.localStorage
-        : null;
-  if (!target) return false;
-  try {
-    return target.getItem(SESSION_HINT_STORAGE_KEY) === "1";
-  } catch {
-    return false;
-  }
+export function readSessionHint(storage?: TokenStorage | null): boolean {
+  return hasStoredAuthTokens(storage);
 }
 
 export function writeSessionHint(
   active: boolean,
-  storage?: Pick<Storage, "setItem" | "removeItem"> | null
+  storage?: TokenStorage | null
 ): void {
-  const target =
-    storage !== undefined
-      ? storage
-      : typeof window !== "undefined"
-        ? window.localStorage
-        : null;
-  if (!target) return;
-  try {
-    if (active) {
-      target.setItem(SESSION_HINT_STORAGE_KEY, "1");
-    } else {
-      target.removeItem(SESSION_HINT_STORAGE_KEY);
-    }
-  } catch {
-    // Ignore storage access failures in restricted environments
+  if (!active) {
+    clearAuthTokens(storage);
   }
 }
 
@@ -153,14 +135,15 @@ export async function restoreAuthSession(
 }
 
 export function createSessionRefresher(
-  fetchMe: () => Promise<{ data: { user: AuthUser } }>
+  fetchMe: () => Promise<{ data: { user: AuthUser } }>,
+  onUnauthenticated?: () => void
 ): () => Promise<{ user: AuthUser | null; error: string | null }> {
   let inFlight: Promise<{ user: AuthUser | null; error: string | null }> | null =
     null;
 
   return () => {
     if (!inFlight) {
-      inFlight = restoreAuthSession(fetchMe).finally(() => {
+      inFlight = restoreAuthSession(fetchMe, onUnauthenticated).finally(() => {
         inFlight = null;
       });
     }

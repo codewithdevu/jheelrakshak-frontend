@@ -319,11 +319,20 @@ test("11. shouldVerifyAuthSession skips public/guest /api/auth/me without sessio
     }),
     true
   );
-  // Protected routes always verify once with server even without hint (cookie-only sessions)
+  // Protected routes skip /api/auth/me when no Bearer tokens are stored
   assert.equal(
     shouldVerifyAuthSession({
       pathname: "/citizen/dashboard",
       hasSessionHint: false,
+      hasServerChecked: false,
+    }),
+    false
+  );
+  // Protected routes with stored tokens verify once until checked
+  assert.equal(
+    shouldVerifyAuthSession({
+      pathname: "/citizen/dashboard",
+      hasSessionHint: true,
       hasServerChecked: false,
     }),
     true
@@ -331,7 +340,7 @@ test("11. shouldVerifyAuthSession skips public/guest /api/auth/me without sessio
   assert.equal(
     shouldVerifyAuthSession({
       pathname: "/citizen/dashboard",
-      hasSessionHint: false,
+      hasSessionHint: true,
       hasServerChecked: true,
     }),
     false
@@ -380,11 +389,13 @@ test("13. readSessionHint and writeSessionHint clear hint on logout", () => {
   };
 
   assert.equal(readSessionHint(mockStorage), false);
-  writeSessionHint(true, mockStorage);
-  assert.equal(store.get(SESSION_HINT_STORAGE_KEY), "1");
+  store.set("jr_access_token", "acc-token");
+  store.set("jr_refresh_token", "ref-token");
   assert.equal(readSessionHint(mockStorage), true);
 
   writeSessionHint(false, mockStorage);
+  assert.equal(store.has("jr_access_token"), false);
+  assert.equal(store.has("jr_refresh_token"), false);
   assert.equal(store.has(SESSION_HINT_STORAGE_KEY), false);
   assert.equal(readSessionHint(mockStorage), false);
 });
