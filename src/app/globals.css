@@ -122,4 +122,52 @@ h1, h2, h3, h4, .font-display {
     animation: none !important;
     transform: none !important;
   }
+
+  .jr-drawer-sheet,
+  dialog.jr-drawer::backdrop {
+    transition: none !important;
+  }
+}
+
+dialog.jr-drawer {
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  background: transparent;
+  overflow: visible;
+}
+
+dialog.jr-drawer::backdrop {
+  background: rgba(15, 56, 47, 0.42);
+  backdrop-filter: blur(2px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog.jr-drawer[open] .jr-drawer-sheet {
+    transition:
+      transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 180ms ease-out;
+  }
+
+  @starting-style {
+    dialog.jr-drawer[open] .jr-drawer-sheet {
+      transform: translateX(-100%);
+      opacity: 0.9;
+    }
+  }
+
+  dialog.jr-drawer[open]::backdrop {
+    transition: opacity 200ms ease-out;
+  }
+
+  @starting-style {
+    dialog.jr-drawer[open]::backdrop {
+      opacity: 0;
+    }
+  }
 }

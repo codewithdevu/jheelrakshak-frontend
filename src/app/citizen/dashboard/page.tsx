@@ -14,7 +14,6 @@ import {
 } from "lucide-react";
 import { AnimatedCounter } from "@/components/AnimatedCounter";
 import { useAuth } from "@/components/AuthProvider";
-import { CitizenNav } from "@/components/CitizenNav";
 import { ComplaintStatusBadges } from "@/components/ComplaintStatusBadge";
 import { useLanguage } from "@/components/LanguageProvider";
 import { Button } from "@/components/ui/button";
@@ -131,9 +130,7 @@ export default function CitizenDashboardPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#F6F4EE] text-[#0F382F]">
-      <CitizenNav />
-      <main className="mx-auto max-w-6xl space-y-8 px-4 py-8 sm:px-6">
+    <div className="mx-auto w-full max-w-7xl space-y-8">
         <div className="flex flex-col justify-between gap-4 border-b border-[#DCD8CD] pb-6 sm:flex-row sm:items-end">
           <div className="space-y-1.5">
             <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#1E6F64]">
@@ -177,7 +174,7 @@ export default function CitizenDashboardPage() {
           </div>
         )}
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {metrics.map((metric) => {
             const Icon = metric.icon;
             return (
@@ -185,11 +182,11 @@ export default function CitizenDashboardPage() {
                 key={metric.label}
                 className={`border-[#DCD8CD] border-t-2 ${metric.accentClass} bg-[#FFFDF8]`}
               >
-                <CardHeader className="flex flex-row items-center justify-between pb-2">
-                  <CardTitle className="text-xs font-semibold uppercase tracking-wider text-[#455F59]">
+                <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2">
+                  <CardTitle className="min-w-0 text-xs font-semibold uppercase tracking-wider text-[#455F59]">
                     {metric.label}
                   </CardTitle>
-                  <Icon className={`h-4 w-4 ${metric.iconClass}`} />
+                  <Icon className={`h-4 w-4 shrink-0 ${metric.iconClass}`} />
                 </CardHeader>
                 <CardContent>
                   {loading ? (
@@ -274,7 +271,6 @@ export default function CitizenDashboardPage() {
             )}
           </CardContent>
         </Card>
-      </main>
     </div>
   );
 }

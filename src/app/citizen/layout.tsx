@@ -1,5 +1,6 @@
 "use client";
 
+import { CitizenLayout } from "@/components/CitizenLayout";
 import { NotificationProvider } from "@/components/NotificationProvider";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 
@@ -17,7 +18,7 @@ export default function CitizenSectionLayout({
   return (
     <ProtectedRoute allowedRoles={["citizen"]}>
       <NotificationProvider socketEvents={CITIZEN_NOTIFICATION_EVENTS}>
-        {children}
+        <CitizenLayout>{children}</CitizenLayout>
       </NotificationProvider>
     </ProtectedRoute>
   );

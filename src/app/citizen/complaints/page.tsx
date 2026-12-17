@@ -4,7 +4,6 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { AlertCircle, FileText, PlusCircle, RefreshCw } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
-import { CitizenNav } from "@/components/CitizenNav";
 import { ComplaintStatusBadges } from "@/components/ComplaintStatusBadge";
 import { useLanguage } from "@/components/LanguageProvider";
 import { Button } from "@/components/ui/button";
@@ -85,9 +84,7 @@ export default function CitizenComplaintsListPage() {
   const filteredComplaints = filterCitizenComplaints(complaints, statusFilter);
 
   return (
-    <div className="min-h-screen bg-[#F6F4EE] text-[#0F382F]">
-      <CitizenNav />
-      <main className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
+    <div className="mx-auto w-full max-w-7xl space-y-6">
         <div className="flex flex-col justify-between gap-4 border-b border-[#DCD8CD] pb-5 sm:flex-row sm:items-end">
           <div className="space-y-1">
             <h1 className="font-serif text-2xl font-bold tracking-tight text-[#0F382F] sm:text-3xl">
@@ -231,7 +228,6 @@ export default function CitizenComplaintsListPage() {
             )}
           </CardContent>
         </Card>
-      </main>
     </div>
   );
 }

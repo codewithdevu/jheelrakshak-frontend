@@ -12,7 +12,6 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { BeforeAfterComparison } from "@/components/BeforeAfterComparison";
-import { CitizenNav } from "@/components/CitizenNav";
 import { ComplaintStatusBadges } from "@/components/ComplaintStatusBadge";
 import { useLanguage } from "@/components/LanguageProvider";
 import { ProcessingTimeline } from "@/components/ProcessingTimeline";
@@ -98,9 +97,7 @@ function ComplaintDetailContent() {
   }, [params.id, refreshAuth, t.citizen.complaintNotFound]);
 
   return (
-    <div className="min-h-screen bg-[#F6F4EE] text-[#0F382F]">
-      <CitizenNav />
-      <main className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:px-6">
+    <div className="mx-auto w-full max-w-5xl space-y-6">
         <Link href="/citizen/dashboard" className="inline-block">
           <Button variant="ghost" size="sm">
             <ArrowLeft className="h-4 w-4" />
@@ -266,7 +263,6 @@ function ComplaintDetailContent() {
             </Card>
           </div>
         )}
-      </main>
     </div>
   );
 }

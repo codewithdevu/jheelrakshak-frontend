@@ -13,7 +13,6 @@ import {
   UploadCloud,
 } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
-import { CitizenNav } from "@/components/CitizenNav";
 import { useLanguage } from "@/components/LanguageProvider";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -169,10 +168,8 @@ export default function ReportIssuePage() {
   const hasPinnedLocation = latitude !== null && longitude !== null;
 
   return (
-    <div className="min-h-screen bg-[#F6F4EE] text-[#0F382F]">
-      <CitizenNav />
-      <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
-        <Card className="border-[#DCD8CD] bg-[#FFFDF8]">
+    <div className="mx-auto w-full max-w-3xl">
+      <Card className="border-[#DCD8CD] bg-[#FFFDF8]">
           <CardHeader className="border-b border-[#DCD8CD]/70 pb-5">
             <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#1E6F64]">
               {t.meta.civicEdition}
@@ -402,7 +399,6 @@ export default function ReportIssuePage() {
             </form>
           </CardContent>
         </Card>
-      </main>
     </div>
   );
 }

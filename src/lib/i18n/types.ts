@@ -45,6 +45,11 @@ export interface TranslationDictionary {
     wards: string;
     officers: string;
     citizenRole: string;
+    citizenPortal: string;
+    openMenu: string;
+    closeMenu: string;
+    expandSidebar: string;
+    collapseSidebar: string;
     officerRole: string;
     adminRole: string;
     officerSubtitle: string;
