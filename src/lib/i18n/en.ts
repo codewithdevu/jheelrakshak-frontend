@@ -114,6 +114,20 @@ export const enDictionary: TranslationDictionary = {
     shortPasswordError: "Password must be at least 8 characters long.",
     loginFailedFallback: "Unable to sign in. Please verify your credentials.",
     registerFailedFallback: "Unable to create your citizen account.",
+    workflowTitle: "How JheelRakshak Works",
+    workflowFlowSummary: "Citizen → Admin → Officer → Citizen",
+    workflowStep1Title: "Citizen Reports",
+    workflowStep1Desc:
+      "Submit a lake-related complaint with category, description, GPS location, and photo.",
+    workflowStep2Title: "Admin Reviews",
+    workflowStep2Desc:
+      "Admins review cases requiring manual review and assign them to an active ward officer.",
+    workflowStep3Title: "Officer Takes Action",
+    workflowStep3Desc:
+      "Assigned officers start work, update status, record notes, and upload resolution evidence.",
+    workflowStep4Title: "Citizen Tracks Progress",
+    workflowStep4Desc:
+      "Track live complaint status, receive notifications, and view resolution details and evidence.",
   },
   publicMap: {
     title: "Public Lake Protection Map",

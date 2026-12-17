@@ -114,6 +114,20 @@ export const hiDictionary: TranslationDictionary = {
     shortPasswordError: "पासवर्ड कम से कम 8 अक्षरों का होना चाहिए।",
     loginFailedFallback: "साइन इन करने में असमर्थ। कृपया अपने विवरण की जाँच करें।",
     registerFailedFallback: "नागरिक खाता बनाने में असमर्थ।",
+    workflowTitle: "झीलरक्षक कैसे काम करता है",
+    workflowFlowSummary: "नागरिक → प्रशासक → अधिकारी → नागरिक",
+    workflowStep1Title: "नागरिक शिकायत दर्ज करता है",
+    workflowStep1Desc:
+      "श्रेणी, विवरण, GPS स्थान और सहायक फ़ोटो के साथ झील संबंधी शिकायत दर्ज करें।",
+    workflowStep2Title: "प्रशासक समीक्षा करता है",
+    workflowStep2Desc:
+      "मैनुअल समीक्षा वाली शिकायतों की जाँच कर उन्हें उपयुक्त वार्ड अधिकारी को सौंपा जाता है।",
+    workflowStep3Title: "अधिकारी कार्रवाई करता है",
+    workflowStep3Desc:
+      "अधिकारी सौंपी गई शिकायतों पर कार्य शुरू कर स्थिति, समाधान विवरण और प्रमाण अपलोड करते हैं।",
+    workflowStep4Title: "नागरिक प्रगति ट्रैक करता है",
+    workflowStep4Desc:
+      "नागरिक स्थिति अपडेट, सूचनाएँ और समाधान विवरण व प्रमाण देख सकते हैं।",
   },
   publicMap: {
     title: "सार्वजनिक झील संरक्षण मानचित्र",

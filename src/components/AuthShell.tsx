@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { CheckCircle2, Droplets } from "lucide-react";
+import { Droplets } from "lucide-react";
+import { AuthWorkflow } from "@/components/AuthWorkflow";
 import { useLanguage } from "@/components/LanguageProvider";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 
@@ -33,31 +34,25 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
         </div>
       </header>
 
-      <main className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-8 sm:px-6 lg:grid-cols-12 lg:py-14">
-        <aside className="hidden space-y-6 rounded-2xl border border-[#0F382F] bg-[#0F382F] p-8 text-white lg:col-span-5 lg:block xl:p-10">
-          <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#DCEBE3]">
+      <main className="mx-auto grid max-w-6xl items-center gap-6 px-4 py-6 sm:px-6 lg:grid-cols-12 lg:gap-8 lg:py-12">
+        <aside className="order-2 min-w-0 space-y-5 rounded-2xl border border-[#0F382F] bg-[#0F382F] p-5 text-white sm:p-7 lg:order-1 lg:col-span-6 xl:p-8">
+          <span className="inline-flex max-w-full flex-wrap items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#DCEBE3]">
             {t.landing.eyebrow}
           </span>
-          <h2 className="font-display text-2xl font-semibold leading-snug text-white">
+          <h2 className="font-display text-xl font-semibold leading-snug text-white sm:text-2xl">
             {t.auth.brandLead}
           </h2>
-          <ul className="space-y-3.5 text-sm text-[#DCEBE3]">
-            {[t.auth.feature1, t.auth.feature2, t.auth.feature3].map((item, idx) => (
-              <li key={idx} className="flex items-start gap-2.5">
-                <CheckCircle2
-                  className="mt-0.5 h-4 w-4 shrink-0 text-[#B38734]"
-                  aria-hidden="true"
-                />
-                <span>{item}</span>
-              </li>
-            ))}
-          </ul>
-          <p className="border-t border-white/15 pt-4 text-xs text-[#DCEBE3]/80">
+
+          <AuthWorkflow />
+
+          <p className="border-t border-white/15 pt-3.5 text-xs text-[#DCEBE3]/80">
             {t.meta.civicEdition}
           </p>
         </aside>
 
-        <div className="mx-auto w-full max-w-md lg:col-span-7">{children}</div>
+        <div className="order-1 mx-auto w-full min-w-0 max-w-md lg:order-2 lg:col-span-6">
+          {children}
+        </div>
       </main>
     </div>
   );

@@ -14,9 +14,12 @@ test("1. Production CSP omits unsafe-eval and wildcards while allowing required 
   });
 
   assert.equal(csp.includes("'unsafe-eval'"), false);
+  assert.equal(csp.includes("'wasm-unsafe-eval'"), false);
   assert.equal(csp.includes("img-src *"), false);
   assert.equal(csp.includes("connect-src *"), false);
   assert.ok(csp.includes("default-src 'self'"));
+  assert.ok(csp.includes("script-src-attr 'none'"));
+  assert.ok(csp.includes("frame-src 'none'"));
   assert.ok(csp.includes("https://res.cloudinary.com"));
   assert.ok(csp.includes("https://*.tile.openstreetmap.org"));
   assert.ok(

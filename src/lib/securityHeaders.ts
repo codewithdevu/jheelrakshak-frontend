@@ -69,15 +69,20 @@ export function buildCspPolicy(options: CspOptions = {}): string {
   const connectSrc = buildConnectSources({ ...options, isDev }).join(" ");
   const scriptSrc = isDev
     ? "'self' 'unsafe-inline' 'unsafe-eval'"
-    : "'self' 'unsafe-inline' 'wasm-unsafe-eval'";
+    : "'self' 'unsafe-inline'";
 
   const directives = [
     "default-src 'self'",
     `script-src ${scriptSrc}`,
+    "script-src-attr 'none'",
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https://res.cloudinary.com https://*.tile.openstreetmap.org",
     "font-src 'self' data:",
     `connect-src ${connectSrc}`,
+    "worker-src 'self' blob:",
+    "media-src 'self'",
+    "manifest-src 'self'",
+    "frame-src 'none'",
     "frame-ancestors 'none'",
     "object-src 'none'",
     "base-uri 'self'",

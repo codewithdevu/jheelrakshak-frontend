@@ -112,6 +112,16 @@ export interface TranslationDictionary {
     shortPasswordError: string;
     loginFailedFallback: string;
     registerFailedFallback: string;
+    workflowTitle: string;
+    workflowFlowSummary: string;
+    workflowStep1Title: string;
+    workflowStep1Desc: string;
+    workflowStep2Title: string;
+    workflowStep2Desc: string;
+    workflowStep3Title: string;
+    workflowStep3Desc: string;
+    workflowStep4Title: string;
+    workflowStep4Desc: string;
   };
   publicMap: {
     title: string;
