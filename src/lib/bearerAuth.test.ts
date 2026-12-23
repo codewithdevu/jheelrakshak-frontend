@@ -1,9 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  ApiError,
   createApiClient,
   executeRequest,
   registerAuthFailureHandler,
+  shouldAttachBearer,
+  shouldSkipAuthRefresh,
   uploadWithAuth,
   type XhrLike,
 } from "./api.ts";
@@ -887,4 +890,90 @@ test("13. Mutex wait exceeds TTL (11s > 10s) and holds Tab B across a slow 9-sec
     schedulerActive = false;
     await runScheduler;
   }
+});
+
+test("14. Public Google and password reset endpoints omit Bearer header, skip refresh, and propagate ApiError.code", async () => {
+  assert.equal(shouldAttachBearer("/auth/login"), false);
+  assert.equal(shouldAttachBearer("/auth/register"), false);
+  assert.equal(shouldAttachBearer("/auth/google"), false);
+  assert.equal(shouldAttachBearer("/auth/forgot-password"), false);
+  assert.equal(shouldAttachBearer("/auth/reset-password"), false);
+  assert.equal(shouldAttachBearer("/auth/refresh"), false);
+  assert.equal(shouldSkipAuthRefresh("/auth/google"), true);
+  assert.equal(shouldSkipAuthRefresh("/auth/forgot-password"), true);
+  assert.equal(shouldSkipAuthRefresh("/auth/reset-password"), true);
+
+  const storage = makeMemoryStorage();
+  setAuthTokens(
+    { accessToken: "stale-access", refreshToken: "stale-refresh" },
+    storage
+  );
+
+  const calls: Array<{ url: string; authHeader: string | null }> = [];
+  const client = createApiClient({
+    apiUrl: "http://localhost:5000/api",
+    storage,
+    fetchFn: async (input, init) => {
+      const headers = new Headers(init?.headers);
+      calls.push({ url: String(input), authHeader: headers.get("Authorization") });
+      return new Response(
+        JSON.stringify({
+          success: false,
+          message: "Google Sign-In is available for citizen accounts only.",
+          code: "GOOGLE_ROLE_NOT_ALLOWED",
+        }),
+        { status: 403, headers: { "Content-Type": "application/json" } }
+      );
+    },
+  });
+
+  await assert.rejects(
+    () =>
+      client.executeRequest("/auth/google", {
+        method: "POST",
+        body: JSON.stringify({ credential: "mock-google-id-token" }),
+      }),
+    (err: unknown) =>
+      err instanceof ApiError &&
+      err.status === 403 &&
+      err.code === "GOOGLE_ROLE_NOT_ALLOWED"
+  );
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].authHeader, null);
+
+  // 401 on public auth endpoints never triggers refresh-token retry or wipes valid tokens
+  const auth401Calls: string[] = [];
+  let authFailed = false;
+  const resetClient = createApiClient({
+    apiUrl: "http://localhost:5000/api",
+    storage,
+    onAuthFailure: () => {
+      authFailed = true;
+    },
+    fetchFn: async (input) => {
+      auth401Calls.push(String(input));
+      return new Response(
+        JSON.stringify({
+          success: false,
+          message: "Invalid or expired password reset token",
+          code: "INVALID_RESET_TOKEN",
+        }),
+        { status: 401, headers: { "Content-Type": "application/json" } }
+      );
+    },
+  });
+
+  await assert.rejects(
+    () =>
+      resetClient.executeRequest("/auth/reset-password", {
+        method: "POST",
+        body: JSON.stringify({ token: "bad", password: "NewPassword123!" }),
+      }),
+    (err: unknown) =>
+      err instanceof ApiError &&
+      err.status === 401 &&
+      err.code === "INVALID_RESET_TOKEN"
+  );
+  assert.equal(auth401Calls.length, 1);
+  assert.equal(authFailed, false);
 });

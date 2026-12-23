@@ -32,6 +32,7 @@ interface AuthContextValue {
   error: string | null;
   setUser: (user: AuthUser | null) => void;
   refreshAuth: () => Promise<void>;
+  clearLocalSession: () => void;
   logout: () => Promise<void>;
 }
 
@@ -175,6 +176,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         error,
         setUser,
         refreshAuth,
+        clearLocalSession,
         logout,
       }}
     >

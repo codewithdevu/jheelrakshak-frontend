@@ -18,15 +18,18 @@ test("1. Production CSP omits unsafe-eval and wildcards while allowing required 
   assert.equal(csp.includes("img-src *"), false);
   assert.equal(csp.includes("connect-src *"), false);
   assert.ok(csp.includes("default-src 'self'"));
+  assert.ok(csp.includes("script-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/client"));
   assert.ok(csp.includes("script-src-attr 'none'"));
-  assert.ok(csp.includes("frame-src 'none'"));
+  assert.ok(csp.includes("style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style"));
+  assert.ok(csp.includes("frame-src https://accounts.google.com/gsi/"));
   assert.ok(csp.includes("https://res.cloudinary.com"));
   assert.ok(csp.includes("https://*.tile.openstreetmap.org"));
   assert.ok(
     csp.includes(
-      "connect-src 'self' https://api.jheelrakshak.example wss://api.jheelrakshak.example"
+      "connect-src 'self' https://api.jheelrakshak.example https://accounts.google.com/gsi/ wss://api.jheelrakshak.example"
     )
   );
+  assert.equal(csp.includes("https://accounts.google.com/*"), false);
   assert.ok(csp.includes("frame-ancestors 'none'"));
   assert.ok(csp.includes("object-src 'none'"));
   assert.ok(csp.includes("base-uri 'self'"));
@@ -40,7 +43,11 @@ test("2. Development CSP separates dev policy with unsafe-eval and local HMR web
     socketUrl: "http://localhost:5001",
   });
 
-  assert.ok(csp.includes("script-src 'self' 'unsafe-inline' 'unsafe-eval'"));
+  assert.ok(
+    csp.includes(
+      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://accounts.google.com/gsi/client"
+    )
+  );
   assert.ok(csp.includes("http://localhost:5001"));
   assert.ok(csp.includes("ws://localhost:5001"));
   assert.ok(csp.includes("ws://localhost:3000"));

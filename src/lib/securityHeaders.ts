@@ -37,6 +37,10 @@ export function toWebSocketOrigin(origin: string): string | null {
   return null;
 }
 
+const GOOGLE_IDENTITY_ORIGIN = "https://accounts.google.com/gsi/";
+const GOOGLE_IDENTITY_SCRIPT = "https://accounts.google.com/gsi/client";
+const GOOGLE_IDENTITY_STYLE = "https://accounts.google.com/gsi/style";
+
 export function buildConnectSources(options: CspOptions = {}): string[] {
   const isDev = options.isDev ?? process.env.NODE_ENV !== "production";
   const apiOrigin =
@@ -46,7 +50,12 @@ export function buildConnectSources(options: CspOptions = {}): string[] {
     extractOrigin(options.socketUrl ?? process.env.NEXT_PUBLIC_SOCKET_URL) ??
     "http://localhost:5000";
 
-  const sources = new Set<string>(["'self'", apiOrigin, socketOrigin]);
+  const sources = new Set<string>([
+    "'self'",
+    apiOrigin,
+    socketOrigin,
+    GOOGLE_IDENTITY_ORIGIN,
+  ]);
 
   const wsOrigin = toWebSocketOrigin(socketOrigin);
   if (wsOrigin) {
@@ -68,21 +77,21 @@ export function buildCspPolicy(options: CspOptions = {}): string {
   const isDev = options.isDev ?? process.env.NODE_ENV !== "production";
   const connectSrc = buildConnectSources({ ...options, isDev }).join(" ");
   const scriptSrc = isDev
-    ? "'self' 'unsafe-inline' 'unsafe-eval'"
-    : "'self' 'unsafe-inline'";
+    ? `'self' 'unsafe-inline' 'unsafe-eval' ${GOOGLE_IDENTITY_SCRIPT}`
+    : `'self' 'unsafe-inline' ${GOOGLE_IDENTITY_SCRIPT}`;
 
   const directives = [
     "default-src 'self'",
     `script-src ${scriptSrc}`,
     "script-src-attr 'none'",
-    "style-src 'self' 'unsafe-inline'",
+    `style-src 'self' 'unsafe-inline' ${GOOGLE_IDENTITY_STYLE}`,
     "img-src 'self' data: blob: https://res.cloudinary.com https://*.tile.openstreetmap.org",
     "font-src 'self' data:",
     `connect-src ${connectSrc}`,
     "worker-src 'self' blob:",
     "media-src 'self'",
     "manifest-src 'self'",
-    "frame-src 'none'",
+    `frame-src ${GOOGLE_IDENTITY_ORIGIN}`,
     "frame-ancestors 'none'",
     "object-src 'none'",
     "base-uri 'self'",

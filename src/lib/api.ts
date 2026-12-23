@@ -19,10 +19,12 @@ import {
 
 export class ApiError extends Error {
   public readonly status: number;
+  public readonly code?: string;
 
-  constructor(message: string, status: number) {
+  constructor(message: string, status: number, code?: string) {
     super(message);
     this.status = status;
+    this.code = code;
     this.name = "ApiError";
   }
 }
@@ -32,6 +34,9 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
 const AUTH_NO_REFRESH_PATHS = new Set([
   "/auth/login",
   "/auth/register",
+  "/auth/google",
+  "/auth/forgot-password",
+  "/auth/reset-password",
   "/auth/refresh",
   "/auth/logout",
 ]);
@@ -39,6 +44,9 @@ const AUTH_NO_REFRESH_PATHS = new Set([
 const PUBLIC_NO_BEARER_PATHS = new Set([
   "/auth/login",
   "/auth/register",
+  "/auth/google",
+  "/auth/forgot-password",
+  "/auth/reset-password",
   "/auth/refresh",
 ]);
 
@@ -409,10 +417,10 @@ export function createApiClient(baseDeps: ApiClientDeps = {}) {
     }
 
     const text = await res.text();
-    let data: { message?: string } = {};
+    let data: { message?: string; code?: string } = {};
     if (text) {
       try {
-        data = JSON.parse(text) as { message?: string };
+        data = JSON.parse(text) as { message?: string; code?: string };
       } catch {
         throw new ApiError(
           res.ok ? "Invalid server response" : `Request failed (${res.status})`,
@@ -425,7 +433,11 @@ export function createApiClient(baseDeps: ApiClientDeps = {}) {
       if (res.status === 401 && hasRetried && !shouldSkipAuthRefresh(endpoint)) {
         notifyAuthFailure({ ...deps, storage });
       }
-      throw new ApiError(data.message || `Request failed (${res.status})`, res.status);
+      throw new ApiError(
+        data.message || `Request failed (${res.status})`,
+        res.status,
+        typeof data.code === "string" ? data.code : undefined
+      );
     }
     return data as T;
   };
@@ -536,6 +548,24 @@ export const authApi = {
 
   login: (payload: { email: string; password: string }) =>
     request<AuthResponse>("/auth/login", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  googleLogin: (payload: { credential: string }) =>
+    request<AuthResponse>("/auth/google", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  forgotPassword: (payload: { email: string }) =>
+    request<{ success: boolean; message: string }>("/auth/forgot-password", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  resetPassword: (payload: { token: string; password: string }) =>
+    request<{ success: boolean; message: string }>("/auth/reset-password", {
       method: "POST",
       body: JSON.stringify(payload),
     }),
