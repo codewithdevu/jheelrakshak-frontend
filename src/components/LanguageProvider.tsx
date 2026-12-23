@@ -74,14 +74,19 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     getServerLocaleSnapshot
   );
 
+  const dictionary = useMemo(() => getDictionary(locale), [locale]);
+
   useEffect(() => {
     document.documentElement.lang = locale;
-  }, [locale]);
+    document.title = `${dictionary.meta.brand} | ${dictionary.meta.tagline}`;
+  }, [locale, dictionary]);
 
   const setLocale = useCallback((nextLocale: Locale) => {
     writeStoredLocale(nextLocale);
     if (typeof document !== "undefined") {
+      const nextDict = getDictionary(nextLocale);
       document.documentElement.lang = nextLocale;
+      document.title = `${nextDict.meta.brand} | ${nextDict.meta.tagline}`;
     }
     notifyLocaleListeners();
   }, []);
@@ -95,9 +100,9 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
       locale,
       setLocale,
       toggleLocale,
-      t: getDictionary(locale),
+      t: dictionary,
     }),
-    [locale, setLocale, toggleLocale]
+    [locale, setLocale, toggleLocale, dictionary]
   );
 
   return (

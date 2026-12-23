@@ -45,6 +45,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      data-scroll-behavior="smooth"
       className={`${fraunces.variable} ${plusJakarta.variable} ${notoDevanagari.variable}`}
     >
       <body className="min-h-screen bg-[#F6F4EE] text-[#0F382F] antialiased">

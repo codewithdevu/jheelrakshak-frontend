@@ -133,6 +133,58 @@ export const enDictionary: TranslationDictionary = {
     workflowStep4Title: "Citizen Tracks Progress",
     workflowStep4Desc:
       "Track live complaint status, receive notifications, and view resolution details and evidence.",
+    showPassword: "Show password",
+    hidePassword: "Hide password",
+    forgotPasswordLink: "Forgot password?",
+    orContinueWith: "or continue with",
+    googleLoading: "Loading Google Sign-In...",
+    googleSigningIn: "Signing in with Google...",
+    googleNotConfigured:
+      "Google Sign-In is unavailable until NEXT_PUBLIC_GOOGLE_CLIENT_ID is configured locally.",
+    googleLoadError:
+      "Unable to load Google Sign-In right now. Please use email and password instead.",
+    googleFailedFallback: "Unable to complete Google Sign-In. Please try again.",
+    googleCitizenOnlyError:
+      "Google Sign-In is available for citizen accounts only. Officers and Admins must sign in with email and password.",
+    googleProviderUnavailableError:
+      "Google Sign-In is not configured on the server yet.",
+    googleIdentityConflictError:
+      "This Google identity is already connected to another account.",
+    forgotTitle: "Reset your password",
+    forgotSubtitle:
+      "Enter your registered email address and we will send you a secure reset link if an account exists.",
+    forgotSubmitButton: "Send Reset Link",
+    forgotSubmittingButton: "Sending link...",
+    forgotSuccessFallback:
+      "If an account exists for that email address, a password reset link has been sent.",
+    forgotRateLimitError:
+      "Too many password reset requests. Please wait a few minutes and try again.",
+    forgotServiceUnavailableError:
+      "Password reset email delivery is currently unavailable. Please try again later.",
+    forgotBackToLogin: "Back to Sign In",
+    resetTitle: "Choose a new password",
+    resetSubtitle: "Enter a strong password (minimum 8 characters) for your account.",
+    resetNewPasswordLabel: "New Password",
+    resetConfirmPasswordLabel: "Confirm New Password",
+    resetConfirmPlaceholder: "Re-enter your new password",
+    resetSubmitButton: "Update Password",
+    resetSubmittingButton: "Updating password...",
+    resetPasswordsMismatchError: "Passwords do not match.",
+    resetMissingTokenTitle: "Invalid or missing reset link",
+    resetMissingTokenDesc:
+      "This password reset link is missing or incomplete. Please request a new reset link.",
+    resetInvalidTokenError:
+      "This password reset link is invalid or has expired. Please request a new one.",
+    resetRequestNewLink: "Request a New Reset Link",
+    resetSuccessTitle: "Password updated",
+    resetSuccessDesc:
+      "Your password has been reset and existing sessions were signed out. Please sign in with your new password.",
+    resetGoToLogin: "Proceed to Sign In",
+    resetRateLimitError:
+      "Too many reset attempts. Please wait a few minutes and try again.",
+    resetFailedFallback: "Unable to reset your password. Please try again.",
+    genericForgotNote:
+      "For your security, we do not disclose whether an email address is registered.",
   },
   publicMap: {
     title: "Public Lake Protection Map",

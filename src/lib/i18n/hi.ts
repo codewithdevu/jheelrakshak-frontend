@@ -133,6 +133,58 @@ export const hiDictionary: TranslationDictionary = {
     workflowStep4Title: "नागरिक प्रगति ट्रैक करता है",
     workflowStep4Desc:
       "नागरिक स्थिति अपडेट, सूचनाएँ और समाधान विवरण व प्रमाण देख सकते हैं।",
+    showPassword: "पासवर्ड दिखाएँ",
+    hidePassword: "पासवर्ड छिपाएँ",
+    forgotPasswordLink: "पासवर्ड भूल गए?",
+    orContinueWith: "या इसके साथ जारी रखें",
+    googleLoading: "Google साइन-इन लोड हो रहा है...",
+    googleSigningIn: "Google से साइन इन हो रहा है...",
+    googleNotConfigured:
+      "स्थानीय स्तर पर NEXT_PUBLIC_GOOGLE_CLIENT_ID कॉन्फ़िगर होने तक Google साइन-इन उपलब्ध नहीं है।",
+    googleLoadError:
+      "अभी Google साइन-इन लोड नहीं हो पा रहा है। कृपया ईमेल और पासवर्ड का उपयोग करें।",
+    googleFailedFallback: "Google साइन-इन पूरा करने में असमर्थ। कृपया पुनः प्रयास करें।",
+    googleCitizenOnlyError:
+      "Google साइन-इन केवल नागरिक खातों के लिए उपलब्ध है। अधिकारी और प्रशासक ईमेल व पासवर्ड से साइन इन करें।",
+    googleProviderUnavailableError:
+      "सर्वर पर Google साइन-इन अभी कॉन्फ़िगर नहीं है।",
+    googleIdentityConflictError:
+      "यह Google पहचान पहले से किसी अन्य खाते से जुड़ी हुई है।",
+    forgotTitle: "अपना पासवर्ड रीसेट करें",
+    forgotSubtitle:
+      "अपना पंजीकृत ईमेल पता दर्ज करें। यदि खाता मौजूद है, तो हम आपको एक सुरक्षित रीसेट लिंक भेजेंगे।",
+    forgotSubmitButton: "रीसेट लिंक भेजें",
+    forgotSubmittingButton: "लिंक भेजा जा रहा है...",
+    forgotSuccessFallback:
+      "यदि उस ईमेल पते से कोई खाता मौजूद है, तो पासवर्ड रीसेट लिंक भेज दिया गया है।",
+    forgotRateLimitError:
+      "बहुत अधिक पासवर्ड रीसेट अनुरोध। कृपया कुछ मिनट प्रतीक्षा करें और पुनः प्रयास करें।",
+    forgotServiceUnavailableError:
+      "पासवर्ड रीसेट ईमेल सेवा अभी उपलब्ध नहीं है। कृपया बाद में पुनः प्रयास करें।",
+    forgotBackToLogin: "साइन इन पर वापस जाएँ",
+    resetTitle: "नया पासवर्ड चुनें",
+    resetSubtitle: "अपने खाते के लिए एक मज़बूत पासवर्ड (न्यूनतम 8 अक्षर) दर्ज करें।",
+    resetNewPasswordLabel: "नया पासवर्ड",
+    resetConfirmPasswordLabel: "नए पासवर्ड की पुष्टि करें",
+    resetConfirmPlaceholder: "अपना नया पासवर्ड दोबारा दर्ज करें",
+    resetSubmitButton: "पासवर्ड अपडेट करें",
+    resetSubmittingButton: "पासवर्ड अपडेट हो रहा है...",
+    resetPasswordsMismatchError: "दोनों पासवर्ड मेल नहीं खाते।",
+    resetMissingTokenTitle: "अमान्य या अधूरा रीसेट लिंक",
+    resetMissingTokenDesc:
+      "यह पासवर्ड रीसेट लिंक अधूरा या गायब है। कृपया नया रीसेट लिंक अनुरोध करें।",
+    resetInvalidTokenError:
+      "यह पासवर्ड रीसेट लिंक अमान्य है या इसकी समय-सीमा समाप्त हो गई है। कृपया नया लिंक अनुरोध करें।",
+    resetRequestNewLink: "नया रीसेट लिंक मँगाएँ",
+    resetSuccessTitle: "पासवर्ड अपडेट हो गया",
+    resetSuccessDesc:
+      "आपका पासवर्ड रीसेट कर दिया गया है और मौजूदा सत्र समाप्त कर दिए गए हैं। कृपया नए पासवर्ड से साइन इन करें।",
+    resetGoToLogin: "साइन इन पर जाएँ",
+    resetRateLimitError:
+      "बहुत अधिक रीसेट प्रयास। कृपया कुछ मिनट प्रतीक्षा करें और पुनः प्रयास करें।",
+    resetFailedFallback: "आपका पासवर्ड रीसेट करने में असमर्थ। कृपया पुनः प्रयास करें।",
+    genericForgotNote:
+      "आपकी सुरक्षा के लिए हम यह नहीं बताते कि कोई ईमेल पता पंजीकृत है या नहीं।",
   },
   publicMap: {
     title: "सार्वजनिक झील संरक्षण मानचित्र",

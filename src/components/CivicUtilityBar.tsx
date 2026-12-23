@@ -5,7 +5,14 @@ import { usePathname } from "next/navigation";
 import { useLanguage } from "@/components/LanguageProvider";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 
-const INTEGRATED_PUBLIC_ROUTES = new Set(["/", "/map", "/login", "/register"]);
+const INTEGRATED_PUBLIC_ROUTES = new Set([
+  "/",
+  "/map",
+  "/login",
+  "/register",
+  "/forgot-password",
+  "/reset-password",
+]);
 
 function CivicUtilityBarInner() {
   const pathname = usePathname();
