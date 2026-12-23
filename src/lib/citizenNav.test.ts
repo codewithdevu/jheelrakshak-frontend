@@ -24,7 +24,8 @@ test("isCitizenNavItemActive matches exact routes and complaint detail subpaths"
     isCitizenNavItemActive("/citizen/notifications", "/citizen/notifications"),
     true
   );
-  assert.equal(isCitizenNavItemActive("/map", "/map"), true);
+  assert.equal(isCitizenNavItemActive("/citizen/map", "/citizen/map"), true);
+  assert.equal(isCitizenNavItemActive("/citizen/map", "/map"), false);
   assert.equal(isCitizenNavItemActive("/citizen/report", "/citizen/report"), true);
   assert.equal(isCitizenNavItemActive("/citizen/dashboard", null), false);
 });

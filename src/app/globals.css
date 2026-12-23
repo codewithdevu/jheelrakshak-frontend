@@ -296,8 +296,68 @@ h1, h2, h3, h4, .font-display {
   }
 }
 
-.jr-auth-heading {
+.jr-auth-heading,
+.jr-sans {
   font-family: var(--font-sans);
+}
+
+/* Lakeglass Geospatial Explorer (Mapbox / Felt-inspired subtle tile tint & controls) */
+.jr-map-explorer .leaflet-tile-pane {
+  filter: saturate(0.75) contrast(0.95);
+}
+
+.jr-map-explorer .leaflet-control-zoom {
+  border: 0 !important;
+  box-shadow: none !important;
+  margin-right: 16px !important;
+  margin-bottom: 12px !important;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.jr-map-explorer .leaflet-control-zoom a {
+  width: 34px !important;
+  height: 34px !important;
+  line-height: 32px !important;
+  border-radius: 10px !important;
+  background: rgba(255, 255, 255, 0.88) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(18, 60, 58, 0.12) !important;
+  color: #123C3A !important;
+  font-size: 16px !important;
+  font-weight: 500 !important;
+  box-shadow: 0 4px 12px -4px rgba(18, 60, 58, 0.18);
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.jr-map-explorer .leaflet-control-zoom a:hover {
+  background: #FFFFFF !important;
+  border-color: rgba(24, 124, 104, 0.4) !important;
+}
+
+.jr-map-explorer .leaflet-control-attribution {
+  background: rgba(255, 255, 255, 0.78) !important;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-radius: 8px 0 0 0;
+  color: #52636A !important;
+  font-size: 10px !important;
+  padding: 2px 8px !important;
+}
+
+.jr-map-explorer .leaflet-control-attribution a {
+  color: #187C68 !important;
+}
+
+.jr-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.jr-no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 .jr-auth-card-in {

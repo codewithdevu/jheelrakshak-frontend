@@ -6,11 +6,11 @@ import { translateStatus } from "@/lib/i18n";
 import type { Complaint } from "@/types/complaint";
 
 const EDITORIAL_STAGE_CLASSES: Record<string, string> = {
-  queued: "border border-[#DCD8CD] bg-[#EEEAE0] text-[#354B46]",
-  processing: "border border-[#B38734]/35 bg-[#B38734]/12 text-[#6F5014]",
-  manual_review: "border border-[#B85338]/30 bg-[#B85338]/12 text-[#8F351F]",
-  assigned: "border border-[#1E6F64]/30 bg-[#1E6F64]/12 text-[#0F382F]",
-  resolved: "border border-[#1E6F64]/35 bg-[#0F382F]/10 text-[#0F382F]",
+  queued: "border border-[#123C3A]/12 bg-[#F7F8F3] text-[#52636A]",
+  processing: "border border-[#187C68]/20 bg-[#8DDDD0]/20 text-[#123C3A]",
+  manual_review: "border border-amber-200/90 bg-amber-50/90 text-amber-800",
+  assigned: "border border-[#187C68]/25 bg-[#8DDDD0]/25 text-[#123C3A]",
+  resolved: "border border-[#187C68]/30 bg-[#187C68]/12 text-[#123C3A]",
 };
 
 export function ComplaintStatusBadges({
@@ -27,25 +27,25 @@ export function ComplaintStatusBadges({
 
   return (
     <div className="space-y-1.5">
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-1.5">
         <span
-          className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${stageClass}`}
+          className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${stageClass}`}
         >
           {translateStatus(locale, statusInfo.stage)}
         </span>
         {statusInfo.isInProgress && statusInfo.stage !== "resolved" && (
-          <span className="rounded-full border border-[#0F382F]/20 bg-[#0F382F]/10 px-2.5 py-0.5 text-[11px] font-medium text-[#0F382F]">
+          <span className="rounded-full border border-[#123C3A]/15 bg-[#123C3A]/8 px-2.5 py-0.5 text-[11px] font-medium text-[#123C3A]">
             {translateStatus(locale, "in_progress")}
           </span>
         )}
         {statusInfo.isDemoRouting && (
-          <span className="rounded-full border border-[#B38734]/40 bg-[#B38734]/15 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#6F5014]">
+          <span className="rounded-full border border-amber-200 bg-amber-50/80 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-800">
             {t.statuses.demoZoneBadge}
           </span>
         )}
       </div>
       {showReason && statusInfo.manualReviewReason && (
-        <p className="text-xs leading-relaxed text-[#8F351F]">
+        <p className="text-xs leading-relaxed text-[#52636A]">
           {t.citizen.reviewNotePrefix} {statusInfo.manualReviewReason}
         </p>
       )}

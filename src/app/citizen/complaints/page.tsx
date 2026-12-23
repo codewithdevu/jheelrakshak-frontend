@@ -1,14 +1,21 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { AlertCircle, FileText, PlusCircle, RefreshCw } from "lucide-react";
+import {
+  AlertCircle,
+  ArrowRight,
+  Calendar,
+  ChevronDown,
+  Droplets,
+  FileText,
+  MapPin,
+  Plus,
+  RefreshCw,
+  Search,
+} from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
-import { ComplaintStatusBadges } from "@/components/ComplaintStatusBadge";
 import { useLanguage } from "@/components/LanguageProvider";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError, complaintsApi } from "@/lib/api";
 import {
@@ -20,7 +27,7 @@ import {
   type CitizenStatusFilter,
   filterCitizenComplaints,
 } from "@/lib/i18n/citizenHelpers";
-import type { Complaint } from "@/types/complaint";
+import { COMPLAINT_CATEGORIES, type Complaint } from "@/types/complaint";
 
 const STATUS_FILTERS: CitizenStatusFilter[] = [
   "all",
@@ -29,15 +36,78 @@ const STATUS_FILTERS: CitizenStatusFilter[] = [
   "resolved",
 ];
 
+function getProgressStep(complaint: Complaint): 1 | 2 | 3 | 4 {
+  if (complaint.status === "resolved") return 4;
+  if (complaint.status === "in_progress") return 3;
+  if (
+    complaint.assignmentStatus === "assigned" &&
+    Boolean(complaint.assignedOfficer)
+  ) {
+    return 2;
+  }
+  return 1;
+}
+
+function getStatusPillClass(status: Complaint["status"]): string {
+  if (status === "resolved") {
+    return "border border-[#187C68]/25 bg-[#187C68]/12 text-[#123C3A]";
+  }
+  if (status === "in_progress") {
+    return "border border-[#187C68]/20 bg-[#8DDDD0]/25 text-[#123C3A]";
+  }
+  return "border border-amber-200/90 bg-amber-50/90 text-amber-800";
+}
+
+function ComplaintThumbnail({
+  src,
+  alt,
+}: {
+  src?: string;
+  alt: string;
+}) {
+  const [failed, setFailed] = useState(false);
+
+  if (!src || failed) {
+    return (
+      <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-[#8DDDD0]/20 text-[#123C3A]">
+        <FileText
+          className="h-[18px] w-[18px] shrink-0"
+          strokeWidth={1.75}
+          aria-hidden="true"
+        />
+      </div>
+    );
+  }
+
+  return (
+    /* eslint-disable-next-line @next/next/no-img-element */
+    <img
+      src={src}
+      alt={alt}
+      onError={() => setFailed(true)}
+      className="h-16 w-16 shrink-0 rounded-xl object-cover ring-1 ring-[#123C3A]/10"
+    />
+  );
+}
+
 export default function CitizenComplaintsListPage() {
   const { refreshAuth } = useAuth();
   const { locale, t } = useLanguage();
   const [complaints, setComplaints] = useState<Complaint[]>([]);
   const [statusFilter, setStatusFilter] = useState<CitizenStatusFilter>("all");
+  const [categoryFilter, setCategoryFilter] = useState<string>("all");
+  const [searchQuery, setSearchQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const dateLocale = locale === "hi" ? "hi-IN" : "en-IN";
+
+  const progressLabels = [
+    t.citizen.progressSubmitted,
+    t.citizen.progressAssigned,
+    t.citizen.progressInProgress,
+    t.citizen.progressResolved,
+  ];
 
   const fetchComplaints = useCallback(async () => {
     try {
@@ -81,153 +151,342 @@ export default function CitizenComplaintsListPage() {
     };
   }, [refreshAuth, t.common.unavailable]);
 
-  const filteredComplaints = filterCitizenComplaints(complaints, statusFilter);
+  const filteredComplaints = useMemo(() => {
+    const byStatus = filterCitizenComplaints(complaints, statusFilter);
+    const q = searchQuery.trim().toLowerCase();
+
+    return byStatus.filter((c) => {
+      if (categoryFilter !== "all" && c.category !== categoryFilter) {
+        return false;
+      }
+      if (!q) return true;
+      const categoryLabel = translateCategory(locale, c.category).toLowerCase();
+      return (
+        c.complaintId.toLowerCase().includes(q) ||
+        categoryLabel.includes(q) ||
+        c.description.toLowerCase().includes(q) ||
+        (c.wardName || "").toLowerCase().includes(q)
+      );
+    });
+  }, [categoryFilter, complaints, locale, searchQuery, statusFilter]);
+
+  const hasActiveFilters =
+    statusFilter !== "all" ||
+    categoryFilter !== "all" ||
+    searchQuery.trim().length > 0;
+
+  function clearFilters() {
+    setStatusFilter("all");
+    setCategoryFilter("all");
+    setSearchQuery("");
+  }
+
+  function getStatusLabel(status: Complaint["status"]): string {
+    if (status === "resolved") return t.landing.statsResolved;
+    if (status === "in_progress") return t.landing.statsInProgress;
+    return t.landing.statsPending;
+  }
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-6">
-        <div className="flex flex-col justify-between gap-4 border-b border-[#DCD8CD] pb-5 sm:flex-row sm:items-end">
-          <div className="space-y-1">
-            <h1 className="font-serif text-2xl font-bold tracking-tight text-[#0F382F] sm:text-3xl">
-              {t.citizen.myComplaintsTitle}
-            </h1>
-            <p className="text-sm text-[#455F59]">
-              {t.citizen.myComplaintsSubtitle}
-            </p>
-          </div>
-          <Link href="/citizen/report" className="shrink-0">
-            <Button variant="terracotta" size="sm">
-              <PlusCircle className="h-4 w-4" />
-              {t.nav.reportIssue}
-            </Button>
-          </Link>
+    <div className="mx-auto w-full max-w-[1280px] space-y-5">
+      {/* Clean sans-serif page header (single "+ Report an Issue" CTA sits in seamless top bar) */}
+      <header className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+        <div className="space-y-1">
+          <h1 className="jr-sans text-2xl font-semibold tracking-tight text-[#123C3A] sm:text-[28px]">
+            {t.citizen.myComplaintsTitle}
+          </h1>
+          <p className="text-sm text-[#52636A]">
+            {t.citizen.myComplaintsSubtitle}
+          </p>
         </div>
 
-        <Card className="border-[#DCD8CD] bg-[#FFFDF8]">
-          <CardHeader className="flex flex-col justify-between gap-3 border-b border-[#DCD8CD]/70 pb-4 sm:flex-row sm:items-center">
-            <div className="flex items-center gap-2.5">
-              <CardTitle className="text-base text-[#0F382F]">
-                {t.citizen.submissionsTitle}
-              </CardTitle>
-              {!loading && !error && (
-                <span className="rounded-full border border-[#DCD8CD] bg-[#EEEAE0] px-2.5 py-0.5 text-xs font-medium text-[#354B46]">
-                  {formatLocalizedReportCount(locale, filteredComplaints.length)}
-                </span>
-              )}
-            </div>
+        {!loading && !error && (
+          <span className="inline-flex h-8 w-fit shrink-0 items-center rounded-full border border-[#123C3A]/10 bg-white/80 px-3.5 text-xs font-medium text-[#123C3A] tabular-nums backdrop-blur-md">
+            {formatLocalizedReportCount(locale, filteredComplaints.length)}
+          </span>
+        )}
+      </header>
 
-            <div className="flex flex-wrap items-center gap-1.5">
-              {STATUS_FILTERS.map((key) => {
-                const active = statusFilter === key;
-                const label =
-                  key === "all"
-                    ? t.citizen.filterAll
-                    : translateStatus(locale, key);
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => setStatusFilter(key)}
-                    className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-                      active
-                        ? "bg-[#0F382F] text-[#F6F4EE]"
-                        : "border border-[#DCD8CD] bg-[#FFFDF8] text-[#455F59] hover:border-[#1E6F64]/45 hover:text-[#0F382F]"
-                    }`}
-                  >
-                    {label}
-                  </button>
-                );
-              })}
-            </div>
-          </CardHeader>
+      {/* Filter & Search Glass Bar */}
+      <section
+        aria-label={t.citizen.submissionsTitle}
+        className="flex flex-wrap items-center gap-3 rounded-2xl border border-[#123C3A]/10 bg-white/80 p-3 backdrop-blur-md shadow-[0_6px_22px_-14px_rgba(18,60,58,0.12)]"
+      >
+        {/* Left: rounded search input */}
+        <div className="relative flex min-w-[220px] flex-1 items-center sm:max-w-xs">
+          <Search
+            className="pointer-events-none absolute left-3 h-[18px] w-[18px] shrink-0 text-[#52636A]"
+            strokeWidth={1.75}
+            aria-hidden="true"
+          />
+          <input
+            id="complaints-search"
+            name="complaintsSearch"
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder={t.citizen.searchComplaintsPlaceholder}
+            aria-label={t.citizen.searchComplaintsPlaceholder}
+            className="h-10 w-full rounded-full border border-[#123C3A]/10 bg-[#F7F8F3]/80 pl-10 pr-4 text-xs text-[#123C3A] placeholder:text-[#52636A]/75 transition-colors focus-visible:border-[#187C68] focus-visible:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]/20"
+          />
+        </div>
 
-          <CardContent className="pt-4">
-            {loading ? (
-              <div className="space-y-3" aria-label={t.citizen.loadingReports}>
-                <Skeleton className="h-20 w-full rounded-xl" />
-                <Skeleton className="h-20 w-full rounded-xl" />
-                <Skeleton className="h-20 w-full rounded-xl" />
-              </div>
-            ) : error ? (
-              <div
-                role="alert"
-                className="flex flex-col items-start justify-between gap-3 rounded-xl border border-[#B85338]/35 bg-[#B85338]/10 p-4 text-sm text-[#8F351F] sm:flex-row sm:items-center"
+        {/* Middle: Status Pill Tabs */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          {STATUS_FILTERS.map((key) => {
+            const active = statusFilter === key;
+            const label =
+              key === "all"
+                ? t.citizen.filterAll
+                : translateStatus(locale, key);
+            return (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setStatusFilter(key)}
+                className={`h-9 cursor-pointer rounded-full px-3.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] ${
+                  active
+                    ? "bg-[#123C3A] text-white shadow-[0_6px_14px_-8px_rgba(18,60,58,0.55)]"
+                    : "text-[#52636A] hover:bg-[#8DDDD0]/15 hover:text-[#123C3A]"
+                }`}
               >
-                <span className="flex items-center gap-2">
-                  <AlertCircle className="h-4 w-4 shrink-0" />
-                  <span>{error}</span>
-                </span>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    setLoading(true);
-                    void fetchComplaints();
-                  }}
-                >
-                  <RefreshCw className="h-4 w-4" />
-                  {t.common.retry}
-                </Button>
-              </div>
-            ) : filteredComplaints.length === 0 ? (
-              <EmptyState
-                icon={<FileText className="h-6 w-6" />}
-                title={t.citizen.noComplaintsFound}
-                description={
-                  complaints.length === 0
-                    ? t.citizen.emptyReports
-                    : t.citizen.myComplaintsSubtitle
-                }
-                action={
-                  statusFilter !== "all" && complaints.length > 0 ? (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setStatusFilter("all")}
-                    >
-                      {t.common.clearFilters}
-                    </Button>
-                  ) : (
-                    <Link href="/citizen/report">
-                      <Button variant="terracotta" size="sm">
-                        <PlusCircle className="h-4 w-4" />
-                        {t.citizen.reportFirstIssue}
-                      </Button>
-                    </Link>
-                  )
-                }
+                {label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Right: Category filter dropdown */}
+        <div className="relative ml-auto inline-flex w-full items-center sm:w-auto">
+          <select
+            id="complaints-category"
+            name="complaintsCategory"
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+            aria-label={t.citizen.allCategories}
+            className="h-10 w-full appearance-none rounded-full border border-[#123C3A]/10 bg-[#F7F8F3]/80 pl-4 pr-9 text-xs font-medium text-[#123C3A] transition-colors focus-visible:border-[#187C68] focus-visible:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]/20 sm:w-48"
+          >
+            <option value="all">{t.citizen.allCategories}</option>
+            {COMPLAINT_CATEGORIES.map((cat) => (
+              <option key={cat} value={cat}>
+                {translateCategory(locale, cat)}
+              </option>
+            ))}
+          </select>
+          <ChevronDown
+            className="pointer-events-none absolute right-3 h-[18px] w-[18px] shrink-0 text-[#52636A]"
+            strokeWidth={1.75}
+            aria-hidden="true"
+          />
+        </div>
+      </section>
+
+      {/* Main Content */}
+      {loading ? (
+        <div className="space-y-3" aria-label={t.citizen.loadingReports}>
+          <Skeleton className="h-28 w-full rounded-2xl" />
+          <Skeleton className="h-28 w-full rounded-2xl" />
+          <Skeleton className="h-28 w-full rounded-2xl" />
+        </div>
+      ) : error ? (
+        <div
+          role="alert"
+          className="flex flex-col items-start justify-between gap-3 rounded-2xl border border-red-200/90 bg-red-50/85 p-4 text-sm text-[#991B1B] sm:flex-row sm:items-center"
+        >
+          <span className="flex items-center gap-2">
+            <AlertCircle
+              className="h-[18px] w-[18px] shrink-0"
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
+            <span>{error}</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              setLoading(true);
+              void fetchComplaints();
+            }}
+            className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-red-200 bg-white px-4 text-xs font-medium text-[#991B1B] transition-colors hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]"
+          >
+            <RefreshCw
+              className="h-[18px] w-[18px] shrink-0"
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
+            <span>{t.common.retry}</span>
+          </button>
+        </div>
+      ) : filteredComplaints.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-[#123C3A]/15 bg-white/60 px-6 py-12 text-center backdrop-blur-md sm:py-14">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#8DDDD0]/20 text-[#123C3A] ring-4 ring-white/80">
+            <Droplets
+              className="h-[18px] w-[18px] shrink-0"
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
+          </div>
+          <h2 className="jr-sans mt-4 text-base font-semibold text-[#123C3A]">
+            {complaints.length === 0
+              ? t.citizen.emptyReports
+              : t.citizen.noComplaintsFound}
+          </h2>
+          <p className="mx-auto mt-1.5 max-w-md text-sm leading-relaxed text-[#52636A]">
+            {complaints.length === 0
+              ? t.citizen.emptyReportsHint
+              : t.citizen.noMatchingReports}
+          </p>
+          {hasActiveFilters && complaints.length > 0 ? (
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="mt-6 inline-flex h-10 cursor-pointer items-center justify-center rounded-full border border-[#123C3A]/15 bg-white px-5 text-xs font-semibold text-[#123C3A] transition-colors hover:border-[#187C68]/40 hover:bg-[#F7F8F3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]"
+            >
+              {t.common.clearFilters}
+            </button>
+          ) : (
+            <Link
+              href="/citizen/report"
+              className="mt-6 inline-flex h-11 items-center justify-center gap-2 rounded-full bg-[#123C3A] px-6 text-sm font-medium text-white shadow-[0_10px_22px_-12px_rgba(18,60,58,0.58)] transition-colors hover:bg-[#187C68] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] focus-visible:ring-offset-2"
+            >
+              <Plus
+                className="h-[18px] w-[18px] shrink-0"
+                strokeWidth={1.75}
+                aria-hidden="true"
               />
-            ) : (
-              <div className="divide-y divide-[#DCD8CD]">
-                {filteredComplaints.map((c) => (
-                  <Link
-                    key={c._id}
-                    href={`/citizen/complaints/${c._id}`}
-                    className="flex flex-col justify-between gap-3 rounded-lg py-4 transition-colors hover:bg-[#EEEAE0]/60 sm:flex-row sm:items-center sm:px-3"
-                  >
-                    <div className="min-w-0 space-y-1">
-                      <span className="font-mono text-xs font-semibold text-[#1E6F64]">
-                        {c.complaintId}
-                      </span>
-                      <p className="font-semibold text-[#0F382F]">
-                        {translateCategory(locale, c.category)}
-                      </p>
-                      <p className="line-clamp-1 text-xs text-[#455F59]">
-                        {c.description}
-                      </p>
+              <span>{t.citizen.reportFirstIssue}</span>
+            </Link>
+          )}
+        </div>
+      ) : (
+        <div className="space-y-3.5">
+          {filteredComplaints.map((c) => {
+            const currentStep = getProgressStep(c);
+            const categoryLabel = translateCategory(locale, c.category);
+            return (
+              <article
+                key={c._id}
+                className="group rounded-2xl border border-[#123C3A]/8 bg-white/85 p-5 backdrop-blur-md transition-all hover:border-[#187C68]/30 hover:shadow-[0_12px_28px_-16px_rgba(18,60,58,0.18)]"
+              >
+                <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:gap-5">
+                  {/* Left: Evidence thumbnail */}
+                  <ComplaintThumbnail
+                    src={c.beforeImage}
+                    alt={`${categoryLabel} (${c.complaintId})`}
+                  />
+
+                  {/* Center: Meta + compact horizontal stepper */}
+                  <div className="min-w-0 flex-1 space-y-2.5">
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                        <h2 className="jr-sans text-base font-semibold tracking-tight text-[#123C3A]">
+                          {categoryLabel}
+                        </h2>
+                        <span className="font-mono text-xs font-medium text-[#187C68] tabular-nums">
+                          {c.complaintId}
+                        </span>
+                        {(c.isDemoZone || c.isDemoWardFallback) && (
+                          <span className="rounded-full border border-amber-200/90 bg-amber-50/90 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-800">
+                            {t.statuses.demoZoneBadge}
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#52636A]">
+                        <span className="inline-flex items-center gap-1.5">
+                          <MapPin
+                            className="h-[18px] w-[18px] shrink-0 text-[#187C68]"
+                            strokeWidth={1.75}
+                            aria-hidden="true"
+                          />
+                          <span className="truncate">
+                            {c.wardName || t.citizen.locationUnassigned}
+                          </span>
+                        </span>
+                        <span className="inline-flex items-center gap-1.5 tabular-nums">
+                          <Calendar
+                            className="h-[18px] w-[18px] shrink-0 text-[#52636A]"
+                            strokeWidth={1.75}
+                            aria-hidden="true"
+                          />
+                          <span>
+                            {new Date(c.createdAt).toLocaleDateString(
+                              dateLocale
+                            )}
+                          </span>
+                        </span>
+                      </div>
                     </div>
-                    <div className="flex shrink-0 flex-col items-start gap-2 text-xs sm:items-end">
-                      <ComplaintStatusBadges complaint={c} showReason />
-                      <span className="text-[#6A7E78]">
-                        {new Date(c.createdAt).toLocaleDateString(dateLocale)}
-                      </span>
+
+                    {/* Compact 4-step progress stepper */}
+                    <div
+                      aria-label={`${progressLabels[currentStep - 1]} (${currentStep}/4)`}
+                      className="grid max-w-lg grid-cols-4 gap-2"
+                    >
+                      {progressLabels.map((stepLabel, idx) => {
+                        const stepNum = idx + 1;
+                        const done = stepNum <= currentStep;
+                        const isCurrent = stepNum === currentStep;
+                        return (
+                          <div key={stepLabel} className="min-w-0 space-y-1">
+                            <div
+                              aria-hidden="true"
+                              className={`h-1.5 w-full rounded-full ${
+                                done ? "bg-[#187C68]" : "bg-[#123C3A]/10"
+                              }`}
+                            />
+                            <p
+                              className={`truncate text-[10px] sm:text-[11px] ${
+                                isCurrent
+                                  ? "font-semibold text-[#123C3A]"
+                                  : done
+                                    ? "font-medium text-[#187C68]"
+                                    : "text-[#52636A]/70"
+                              }`}
+                            >
+                              {stepLabel}
+                            </p>
+                          </div>
+                        );
+                      })}
                     </div>
-                  </Link>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
+
+                    {c.manualReviewReason && (
+                      <p className="text-xs text-[#52636A]">
+                        {t.citizen.reviewNotePrefix} {c.manualReviewReason}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Right: Status pill + View Details button */}
+                  <div className="flex shrink-0 flex-row items-center justify-between gap-3 border-t border-[#123C3A]/8 pt-3 lg:flex-col lg:items-end lg:justify-center lg:border-t-0 lg:pt-0">
+                    <span
+                      className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-medium ${getStatusPillClass(
+                        c.status
+                      )}`}
+                    >
+                      {getStatusLabel(c.status)}
+                    </span>
+
+                    <Link
+                      href={`/citizen/complaints/${c._id}`}
+                      className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#123C3A]/12 bg-white px-4 text-xs font-medium text-[#123C3A] transition-colors hover:border-[#187C68]/40 hover:bg-[#F7F8F3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]"
+                    >
+                      <span>{t.citizen.viewDetails}</span>
+                      <ArrowRight
+                        className="h-[18px] w-[18px] shrink-0 transition-transform group-hover:translate-x-0.5"
+                        strokeWidth={1.75}
+                        aria-hidden="true"
+                      />
+                    </Link>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
