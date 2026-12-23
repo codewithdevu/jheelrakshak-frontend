@@ -1,159 +1,485 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   BarChart3,
+  ChevronsUpDown,
   ClipboardCheck,
   Droplets,
   LogOut,
   MapPin,
   Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
   Users,
   X,
 } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { useLanguage } from "@/components/LanguageProvider";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+
+const ADMIN_SIDEBAR_STORAGE_KEY = "jr_admin_sidebar_collapsed";
+const adminSidebarListeners = new Set<() => void>();
+
+function readAdminSidebarCollapsed(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return window.localStorage.getItem(ADMIN_SIDEBAR_STORAGE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function subscribeAdminSidebar(listener: () => void): () => void {
+  adminSidebarListeners.add(listener);
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === ADMIN_SIDEBAR_STORAGE_KEY || event.key === null) {
+      listener();
+    }
+  };
+  if (typeof window !== "undefined") {
+    window.addEventListener("storage", onStorage);
+  }
+  return () => {
+    adminSidebarListeners.delete(listener);
+    if (typeof window !== "undefined") {
+      window.removeEventListener("storage", onStorage);
+    }
+  };
+}
+
+function writeAdminSidebarCollapsed(collapsed: boolean): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(ADMIN_SIDEBAR_STORAGE_KEY, collapsed ? "1" : "0");
+    adminSidebarListeners.forEach((listener) => listener());
+  } catch {
+    // Ignore storage errors in restricted environments
+  }
+}
+
+function getUserInitials(name?: string | null): string {
+  if (!name) return "AD";
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "AD";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
 
 export function AdminLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { user, logout } = useAuth();
   const { t } = useLanguage();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const sidebarCollapsed = useSyncExternalStore(
+    subscribeAdminSidebar,
+    () => readAdminSidebarCollapsed(),
+    () => false
+  );
+  const [openDrawerPathname, setOpenDrawerPathname] = useState<string | null>(
+    null
+  );
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const drawerRef = useRef<HTMLDialogElement | null>(null);
+  const profileMenuRef = useRef<HTMLDivElement | null>(null);
+
+  const mobileMenuOpen = Boolean(
+    openDrawerPathname && pathname && openDrawerPathname === pathname
+  );
+
+  useEffect(() => {
+    const dialog = drawerRef.current;
+    if (!dialog) return;
+
+    if (mobileMenuOpen) {
+      if (!dialog.open && typeof dialog.showModal === "function") {
+        dialog.showModal();
+      }
+    } else if (dialog.open) {
+      dialog.close();
+    }
+  }, [mobileMenuOpen]);
+
+  useEffect(() => {
+    if (
+      typeof window === "undefined" ||
+      typeof window.matchMedia !== "function"
+    ) {
+      return;
+    }
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const onChange = (event: MediaQueryListEvent) => {
+      if (event.matches) {
+        setOpenDrawerPathname(null);
+      }
+    };
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+
+  useEffect(() => {
+    if (!profileMenuOpen) return;
+    function onPointerDown(event: MouseEvent) {
+      if (
+        profileMenuRef.current &&
+        !profileMenuRef.current.contains(event.target as Node)
+      ) {
+        setProfileMenuOpen(false);
+      }
+    }
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setProfileMenuOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [profileMenuOpen]);
 
   const navItems = [
     { href: "/admin/dashboard", label: t.nav.analytics, icon: BarChart3 },
-    { href: "/admin/manual-review", label: t.nav.manualReview, icon: ClipboardCheck },
+    {
+      href: "/admin/manual-review",
+      label: t.nav.manualReview,
+      icon: ClipboardCheck,
+    },
     { href: "/admin/wards", label: t.nav.wards, icon: MapPin },
     { href: "/admin/officers", label: t.nav.officers, icon: Users },
   ];
 
+  function toggleSidebar() {
+    setProfileMenuOpen(false);
+    writeAdminSidebarCollapsed(!sidebarCollapsed);
+  }
+
+  function closeMobileDrawer() {
+    setOpenDrawerPathname(null);
+  }
+
+  function toggleMobileDrawer() {
+    setOpenDrawerPathname((prev) => (prev === pathname ? null : pathname));
+  }
+
   async function handleLogout() {
-    setMobileMenuOpen(false);
+    setProfileMenuOpen(false);
+    closeMobileDrawer();
     await logout();
     router.push("/login");
   }
 
+  const userInitials = getUserInitials(user?.name);
+  const adminName = user?.name?.trim() || t.nav.adminRole;
+  const headerGreeting =
+    pathname === "/admin/dashboard"
+      ? t.citizen.welcomeGreeting.replace("{name}", adminName)
+      : null;
+
   return (
-    <div className="min-h-screen bg-[#F6F4EE] text-[#0F382F] lg:flex">
-      {/* Desktop Sidebar */}
-      <aside className="hidden border-r border-[#DCD8CD] bg-[#FFFDF8] lg:flex lg:w-64 lg:shrink-0 lg:flex-col lg:justify-between">
-        <div>
-          <div className="border-b border-[#DCD8CD] border-t-2 border-t-[#B85338] px-5 py-4">
-            <Link
-              href="/admin/dashboard"
-              className="flex items-center gap-2.5 font-display text-lg font-semibold tracking-tight text-[#0F382F]"
-            >
-              <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#DCD8CD] bg-[#F6F4EE] text-[#B85338]">
-                <Droplets className="h-4 w-4" aria-hidden="true" />
-              </span>
-              <span className="truncate">{t.meta.brand}</span>
-            </Link>
-            <div className="mt-2.5 flex items-center justify-between gap-2">
-              <Badge variant="terracotta">{t.nav.adminRole}</Badge>
-              {user?.name && (
-                <span className="truncate text-xs text-[#455F59]">
-                  {user.name}
-                </span>
-              )}
-            </div>
-          </div>
-
-          <nav aria-label="Admin portal" className="space-y-1 p-4">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const active = pathname === item.href;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
-                    active
-                      ? "bg-[#0F382F] text-white"
-                      : "text-[#455F59] hover:bg-[#EEEAE0] hover:text-[#0F382F]"
-                  }`}
-                >
-                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span className="truncate">{item.label}</span>
-                </Link>
-              );
-            })}
-          </nav>
-        </div>
-
-        <div className="border-t border-[#DCD8CD] p-4">
-          <Button
-            variant="outline"
-            size="sm"
-            className="w-full"
-            onClick={handleLogout}
+    <div className="min-h-screen overflow-x-clip bg-[#F7F8F3] text-[#123C3A] bg-[radial-gradient(circle_at_10%_10%,rgba(141,221,208,0.18),transparent_40%),radial-gradient(circle_at_88%_14%,rgba(24,124,104,0.08),transparent_38%),radial-gradient(circle_at_70%_92%,rgba(141,221,208,0.14),transparent_44%)] lg:flex">
+      {/* Full-height frosted Lakeglass sidebar (sticky top-0, w-[250px]) */}
+      <aside
+        aria-label="Admin portal"
+        className={`hidden border-r border-[#123C3A]/8 bg-white/75 backdrop-blur-md transition-[width] duration-200 ease-out motion-reduce:transition-none lg:sticky lg:top-0 lg:flex lg:h-screen lg:shrink-0 lg:flex-col lg:justify-between ${
+          sidebarCollapsed ? "lg:w-[72px]" : "lg:w-[250px]"
+        }`}
+      >
+        <div className="flex min-h-0 flex-1 flex-col">
+          {/* Sidebar top row aligned horizontally with top header bar (h-[64px]) */}
+          <div
+            className={`flex h-[64px] shrink-0 items-center ${
+              sidebarCollapsed
+                ? "justify-center px-2"
+                : "justify-between gap-1.5 px-3"
+            }`}
           >
-            <LogOut className="h-4 w-4" aria-hidden="true" />
-            <span>{t.common.logout}</span>
-          </Button>
-        </div>
-      </aside>
-
-      <div className="min-w-0 flex-1">
-        <header className="sticky top-0 z-30 border-b border-[#DCD8CD] bg-[#FFFDF8]/95 backdrop-blur-sm">
-          <div className="flex items-center justify-between gap-2 px-3 py-3 sm:px-6 lg:px-8">
-            <div className="flex min-w-0 items-center gap-2.5">
+            {!sidebarCollapsed && (
               <Link
                 href="/admin/dashboard"
-                className="flex shrink-0 items-center gap-2 font-display text-base font-semibold text-[#0F382F] lg:hidden"
+                className="flex min-w-0 items-center gap-2 font-sans text-[15px] font-semibold tracking-tight text-[#123C3A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]"
               >
-                <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#DCD8CD] bg-[#F6F4EE] text-[#B85338]">
-                  <Droplets className="h-4 w-4" aria-hidden="true" />
+                <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#8DDDD0]/25 text-[#123C3A]">
+                  <Droplets
+                    className="h-[18px] w-[18px] shrink-0"
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
                 </span>
                 <span className="whitespace-nowrap">{t.meta.brand}</span>
               </Link>
-              <Badge variant="terracotta" className="hidden sm:inline-flex lg:hidden">
-                {t.nav.adminRole}
-              </Badge>
-              <p className="hidden text-xs font-semibold uppercase tracking-[0.12em] text-[#455F59] lg:block">
-                {t.nav.adminSubtitle}
-              </p>
+            )}
+
+            <button
+              type="button"
+              onClick={toggleSidebar}
+              aria-expanded={!sidebarCollapsed}
+              aria-label={
+                sidebarCollapsed ? t.nav.expandSidebar : t.nav.collapseSidebar
+              }
+              title={
+                sidebarCollapsed ? t.nav.expandSidebar : t.nav.collapseSidebar
+              }
+              className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-[#52636A] transition-colors hover:bg-[#123C3A]/5 hover:text-[#123C3A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]"
+            >
+              {sidebarCollapsed ? (
+                <PanelLeftOpen
+                  className="h-[18px] w-[18px] shrink-0"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+              ) : (
+                <PanelLeftClose
+                  className="h-[18px] w-[18px] shrink-0"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+              )}
+            </button>
+          </div>
+
+          <nav
+            aria-label="Admin portal"
+            className="flex-1 overflow-y-auto px-3 py-4"
+          >
+            <div className="space-y-1">
+              {navItems.map((item) => {
+                const Icon = item.icon;
+                const active = pathname === item.href;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    aria-current={active ? "page" : undefined}
+                    aria-label={sidebarCollapsed ? item.label : undefined}
+                    title={sidebarCollapsed ? item.label : undefined}
+                    className={`relative flex items-center rounded-full text-sm transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] ${
+                      sidebarCollapsed
+                        ? "mx-auto h-10 w-10 justify-center p-0"
+                        : "h-10 gap-2.5 px-3.5"
+                    } ${
+                      active
+                        ? "bg-[#123C3A] font-medium text-white shadow-[0_8px_18px_-10px_rgba(18,60,58,0.55)]"
+                        : "font-normal text-[#52636A] hover:bg-white/60 hover:text-[#123C3A]"
+                    }`}
+                  >
+                    <Icon
+                      className="h-[18px] w-[18px] shrink-0"
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
+                    {!sidebarCollapsed && (
+                      <span className="truncate">{item.label}</span>
+                    )}
+                  </Link>
+                );
+              })}
+            </div>
+          </nav>
+        </div>
+
+        {/* Bottom pinned Admin profile chip + upward menu */}
+        <div
+          ref={profileMenuRef}
+          className="relative mt-auto border-t border-[#123C3A]/8 p-3"
+        >
+          {profileMenuOpen && (
+            <div
+              role="menu"
+              className={`absolute bottom-[calc(100%+8px)] z-40 rounded-2xl border border-[#123C3A]/10 bg-white/95 p-3 shadow-[0_18px_40px_-16px_rgba(18,60,58,0.28)] backdrop-blur-md ${
+                sidebarCollapsed ? "left-3 w-56" : "left-3 right-3"
+              }`}
+            >
+              <div className="mb-2.5 flex items-center justify-between gap-2 border-b border-[#123C3A]/8 pb-2.5">
+                <span className="text-xs font-medium text-[#52636A]">
+                  {t.meta.languageLabel}
+                </span>
+                <LanguageSwitcher
+                  compact
+                  pill
+                  className="border-[#123C3A]/10 bg-[#F7F8F3] shadow-none"
+                />
+              </div>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={handleLogout}
+                className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-[#52636A] transition-colors hover:bg-[#F7F8F3] hover:text-[#123C3A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]"
+              >
+                <LogOut
+                  className="h-[18px] w-[18px] shrink-0"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+                <span>{t.common.logout}</span>
+              </button>
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setProfileMenuOpen((prev) => !prev)}
+            aria-expanded={profileMenuOpen}
+            aria-haspopup="menu"
+            title={user?.name || t.nav.adminRole}
+            className={`flex w-full cursor-pointer items-center rounded-2xl transition-colors hover:bg-white/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] ${
+              sidebarCollapsed ? "justify-center p-1" : "gap-2.5 p-2 text-left"
+            }`}
+          >
+            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#8DDDD0]/30 text-xs font-semibold text-[#123C3A] ring-1 ring-white">
+              {userInitials}
+            </span>
+            {!sidebarCollapsed && (
+              <>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-xs font-semibold text-[#123C3A]">
+                    {user?.name || t.nav.adminRole}
+                  </p>
+                  {user?.email && (
+                    <p className="truncate text-[11px] text-[#52636A]">
+                      {user.email}
+                    </p>
+                  )}
+                </div>
+                <ChevronsUpDown
+                  className="h-[18px] w-[18px] shrink-0 text-[#52636A]"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+              </>
+            )}
+          </button>
+        </div>
+      </aside>
+
+      {/* Right column: clean minimal top header + main canvas */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-30 h-[64px] shrink-0 border-b border-[#123C3A]/8 bg-[#F7F8F3]/85 backdrop-blur-md lg:static lg:bg-transparent lg:backdrop-blur-none">
+          <div className="flex h-full items-center justify-between gap-2 px-4 sm:px-6 lg:px-8">
+            <div className="flex min-w-0 items-center gap-2">
+              <div className="flex min-w-0 items-center gap-2 lg:hidden">
+                <Link
+                  href="/admin/dashboard"
+                  className="flex min-w-0 items-center gap-2 font-sans text-[15px] font-semibold tracking-tight text-[#123C3A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]"
+                >
+                  <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#8DDDD0]/25 text-[#123C3A]">
+                    <Droplets
+                      className="h-[18px] w-[18px] shrink-0"
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
+                  </span>
+                  <span className="truncate whitespace-nowrap">
+                    {t.meta.brand}
+                  </span>
+                </Link>
+              </div>
+
+              {headerGreeting && (
+                <p className="hidden truncate font-sans text-lg font-semibold tracking-tight text-[#123C3A] lg:block xl:text-xl">
+                  {headerGreeting}
+                </p>
+              )}
             </div>
 
-            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-              <LanguageSwitcher compact />
+            <div className="flex shrink-0 items-center gap-2">
+              <span className="inline-flex h-7 shrink-0 items-center whitespace-nowrap rounded-full border border-[#187C68]/20 bg-[#8DDDD0]/20 px-2.5 text-[11px] font-semibold text-[#123C3A]">
+                {t.nav.adminRole}
+              </span>
 
               <button
                 type="button"
                 aria-expanded={mobileMenuOpen}
-                aria-controls="admin-mobile-nav"
-                aria-label={mobileMenuOpen ? t.common.close : "Menu"}
-                onClick={() => setMobileMenuOpen((open) => !open)}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#DCD8CD] bg-white text-[#0F382F] transition-colors hover:bg-[#EEEAE0] lg:hidden"
+                aria-controls="admin-mobile-drawer"
+                aria-label={mobileMenuOpen ? t.nav.closeMenu : t.nav.openMenu}
+                onClick={toggleMobileDrawer}
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-[#123C3A] transition-colors hover:bg-[#123C3A]/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] lg:hidden"
               >
                 {mobileMenuOpen ? (
-                  <X className="h-4 w-4" aria-hidden="true" />
+                  <X
+                    className="h-[18px] w-[18px] shrink-0"
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
                 ) : (
-                  <Menu className="h-4 w-4" aria-hidden="true" />
+                  <Menu
+                    className="h-[18px] w-[18px] shrink-0"
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
                 )}
               </button>
             </div>
           </div>
+        </header>
 
-          {mobileMenuOpen && (
-            <nav
-              id="admin-mobile-nav"
-              aria-label="Admin mobile navigation"
-              className="jr-fade-in border-t border-[#DCD8CD] bg-white px-4 py-3 lg:hidden"
-            >
-              <div className="mx-auto flex max-w-6xl flex-col gap-1.5">
-                {user?.name && (
-                  <p className="border-b border-[#DCD8CD]/70 pb-2 text-xs text-[#455F59]">
-                    <span className="font-semibold text-[#0F382F]">{user.name}</span>
-                    {" • "}
-                    <span>{t.nav.adminRole}</span>
-                  </p>
-                )}
+        <main className="mx-auto w-full max-w-[1280px] min-w-0 flex-1 px-4 pb-6 pt-4 sm:px-6 sm:pb-8 lg:px-8">
+          {children}
+        </main>
+      </div>
+
+      {/* Mobile slide-in frosted drawer */}
+      <dialog
+        ref={drawerRef}
+        id="admin-mobile-drawer"
+        aria-label="Admin mobile navigation"
+        onCancel={(event) => {
+          if (event.cancelable) {
+            event.preventDefault();
+          }
+          closeMobileDrawer();
+        }}
+        onClose={() => {
+          if (!drawerRef.current?.open) {
+            setOpenDrawerPathname(null);
+          }
+        }}
+        onClick={(event) => {
+          if (event.target === drawerRef.current) {
+            closeMobileDrawer();
+          }
+        }}
+        className="jr-drawer lg:hidden"
+      >
+        <div className="jr-drawer-sheet flex h-dvh w-[min(20rem,85vw)] max-w-full flex-col justify-between overflow-x-hidden overflow-y-auto border-r border-[#123C3A]/10 bg-[#F7F8F3] text-[#123C3A] shadow-xl">
+          <div className="flex flex-col">
+            <div className="flex h-[64px] items-center justify-between gap-2 border-b border-[#123C3A]/8 bg-white/80 px-4">
+              <div className="flex min-w-0 items-center gap-2">
+                <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#8DDDD0]/25 text-[#123C3A]">
+                  <Droplets
+                    className="h-[18px] w-[18px] shrink-0"
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
+                </span>
+                <span className="truncate font-sans text-[15px] font-semibold leading-tight text-[#123C3A]">
+                  {t.meta.brand}
+                </span>
+                <span className="inline-flex h-5 shrink-0 items-center rounded-full border border-[#187C68]/20 bg-[#8DDDD0]/20 px-2 text-[10px] font-semibold text-[#123C3A]">
+                  {t.nav.adminRole}
+                </span>
+              </div>
+              <button
+                type="button"
+                autoFocus
+                onClick={closeMobileDrawer}
+                aria-label={t.nav.closeMenu}
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#52636A] transition-colors hover:bg-[#123C3A]/5 hover:text-[#123C3A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]"
+              >
+                <X
+                  className="h-[18px] w-[18px] shrink-0"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+              </button>
+            </div>
+
+            <nav aria-label="Admin mobile navigation" className="px-4 py-4">
+              <div className="space-y-1">
                 {navItems.map((item) => {
                   const Icon = item.icon;
                   const active = pathname === item.href;
@@ -161,34 +487,70 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
                     <Link
                       key={item.href}
                       href={item.href}
-                      onClick={() => setMobileMenuOpen(false)}
-                      className={`flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium ${
+                      aria-current={active ? "page" : undefined}
+                      onClick={closeMobileDrawer}
+                      className={`flex items-center gap-2.5 rounded-full px-3.5 py-2.5 text-sm transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] ${
                         active
-                          ? "bg-[#0F382F] text-white"
-                          : "text-[#455F59] hover:bg-[#EEEAE0] hover:text-[#0F382F]"
+                          ? "bg-[#123C3A] font-medium text-white shadow-[0_8px_18px_-10px_rgba(18,60,58,0.55)]"
+                          : "text-[#52636A] hover:bg-white/60 hover:text-[#123C3A]"
                       }`}
                     >
-                      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      <span>{item.label}</span>
+                      <Icon
+                        className="h-[18px] w-[18px] shrink-0"
+                        strokeWidth={1.75}
+                        aria-hidden="true"
+                      />
+                      <span className="truncate">{item.label}</span>
                     </Link>
                   );
                 })}
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="mt-1 w-full"
-                  onClick={handleLogout}
-                >
-                  <LogOut className="h-4 w-4" aria-hidden="true" />
-                  <span>{t.common.logout}</span>
-                </Button>
               </div>
             </nav>
-          )}
-        </header>
+          </div>
 
-        <main className="mx-auto max-w-6xl p-4 sm:p-6 lg:p-8">{children}</main>
-      </div>
+          <div className="space-y-3 border-t border-[#123C3A]/8 bg-white/80 p-4">
+            <div className="flex items-center gap-2.5">
+              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#8DDDD0]/30 text-xs font-semibold text-[#123C3A]">
+                {userInitials}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-xs font-semibold text-[#123C3A]">
+                  {user?.name || t.nav.adminRole}
+                </p>
+                {user?.email && (
+                  <p className="truncate text-[11px] text-[#52636A]">
+                    {user.email}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-[#52636A]">
+                {t.meta.languageLabel}
+              </span>
+              <LanguageSwitcher
+                compact
+                pill
+                className="border-[#123C3A]/10 bg-[#F7F8F3] shadow-none"
+              />
+            </div>
+
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-[#52636A] transition-colors hover:bg-[#F7F8F3] hover:text-[#123C3A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]"
+            >
+              <LogOut
+                className="h-[18px] w-[18px] shrink-0"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+              <span>{t.common.logout}</span>
+            </button>
+          </div>
+        </div>
+      </dialog>
     </div>
   );
 }

@@ -1,8 +1,9 @@
 "use client";
 
+import { useEffect } from "react";
 import L from "leaflet";
 import Link from "next/link";
-import { Marker, Popup, TileLayer } from "react-leaflet";
+import { Marker, Popup, TileLayer, ZoomControl, useMap } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import { useLanguage } from "@/components/LanguageProvider";
 import { SafeMapContainer } from "@/components/SafeMapContainer";
@@ -17,38 +18,110 @@ export const OFFICER_PRIORITY_COLORS: Record<string, string> = {
   critical: "#991B1B",
   high: "#B91C1C",
   medium: "#D97706",
-  low: "#237C70",
+  low: "#187C68",
 };
 
-function createPriorityIcon(priority: string) {
-  const color = OFFICER_PRIORITY_COLORS[priority] || "#237C70";
+function createPriorityIcon(priority: string, isSelected = false) {
+  const color = OFFICER_PRIORITY_COLORS[priority] || "#187C68";
+  const size = isSelected ? 22 : 17;
+  const halo = isSelected
+    ? "0 0 0 5px rgba(24,124,104,0.28), 0 4px 12px rgba(18,60,58,0.38)"
+    : "0 2px 8px rgba(18,60,58,0.32)";
+
   return L.divIcon({
     className: "jr-officer-pin",
-    html: `<div style="width:18px;height:18px;border-radius:9999px;background:${color};border:3px solid #FFFFFF;box-shadow:0 2px 6px rgba(0,0,0,0.35);"></div>`,
-    iconSize: [18, 18],
-    iconAnchor: [9, 9],
+    html: `<div style="width:${size}px;height:${size}px;border-radius:9999px;background:${color};border:2.5px solid #FFFFFF;box-shadow:${halo};transition:transform 150ms ease;"></div>`,
+    iconSize: [size, size],
+    iconAnchor: [size / 2, size / 2],
   });
+}
+
+function createUserLocationIcon() {
+  return L.divIcon({
+    className: "jr-user-pin",
+    html: `<div style="width:14px;height:14px;border-radius:9999px;background:#187C68;border:2.5px solid #FFFFFF;box-shadow:0 0 0 6px rgba(141,221,208,0.45),0 2px 6px rgba(18,60,58,0.35);"></div>`,
+    iconSize: [14, 14],
+    iconAnchor: [7, 7],
+  });
+}
+
+function MapViewportController({
+  target,
+}: {
+  target?: { center: [number, number]; zoom: number; nonce: number } | null;
+}) {
+  const map = useMap();
+
+  useEffect(() => {
+    const container = map.getContainer();
+    let frameId: number | null = null;
+    const syncSize = () => {
+      if (frameId !== null) window.cancelAnimationFrame(frameId);
+      frameId = window.requestAnimationFrame(() => {
+        map.invalidateSize({ animate: false });
+      });
+    };
+
+    syncSize();
+    const timer = window.setTimeout(syncSize, 260);
+    const observer =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(syncSize)
+        : null;
+    observer?.observe(container);
+
+    return () => {
+      if (frameId !== null) window.cancelAnimationFrame(frameId);
+      window.clearTimeout(timer);
+      observer?.disconnect();
+    };
+  }, [map]);
+
+  useEffect(() => {
+    if (!target) return;
+    map.invalidateSize({ animate: false });
+    map.flyTo(target.center, target.zoom, { duration: 0.7 });
+  }, [map, target]);
+
+  return null;
 }
 
 export default function OfficerComplaintsMap({
   complaints,
+  explorerMode = false,
+  selectedId = null,
+  onSelectComplaint,
+  flyToTarget = null,
+  userLocation = null,
 }: {
   complaints: Complaint[];
+  explorerMode?: boolean;
+  selectedId?: string | null;
+  onSelectComplaint?: (complaint: Complaint) => void;
+  flyToTarget?: { center: [number, number]; zoom: number; nonce: number } | null;
+  userLocation?: [number, number] | null;
 }) {
   const { locale, t } = useLanguage();
   const center: [number, number] =
-    complaints.length > 0
+    complaints.length > 0 && !explorerMode
       ? [
           complaints[0].location.coordinates[1],
           complaints[0].location.coordinates[0],
         ]
-      : [24.5854, 73.7125];
+      : [24.5854, 73.7025];
 
   return (
-    <div className="h-[400px] w-full overflow-hidden rounded-xl border border-[#DCD8CD] bg-[#EEEAE0] sm:h-[520px]">
+    <div
+      className={
+        explorerMode
+          ? "jr-map-explorer h-full w-full overflow-hidden bg-[#EBF2EF]"
+          : "jr-map-explorer h-[400px] w-full overflow-hidden rounded-2xl border border-[#123C3A]/10 bg-[#EBF2EF] shadow-[0_12px_36px_-18px_rgba(18,60,58,0.18)] sm:h-[520px]"
+      }
+    >
       <SafeMapContainer
         center={center}
         zoom={13}
+        zoomControl={!explorerMode}
         scrollWheelZoom={true}
         className="h-full w-full"
       >
@@ -56,41 +129,60 @@ export default function OfficerComplaintsMap({
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
-        {complaints.map((c) => (
-          <Marker
-            key={c._id}
-            position={[c.location.coordinates[1], c.location.coordinates[0]]}
-            icon={createPriorityIcon(c.priority)}
-          >
-            <Popup>
-              <div className="space-y-1.5 text-xs text-[#0F382F]">
-                <p className="font-mono font-semibold text-[#1E6F64]">
-                  {c.complaintId}
-                </p>
-                <p className="font-semibold">
-                  {translateCategory(locale, c.category)}
-                </p>
-                <p className="text-[#455F59]">
-                  {t.officer.popupStatusLabel}:{" "}
-                  <span className="font-medium text-[#0F382F]">
-                    {translateStatus(locale, c.status)}
-                  </span>
-                  {" • "}
-                  {t.officer.popupPriorityLabel}:{" "}
-                  <span className="font-medium text-[#0F382F]">
-                    {translatePriority(locale, c.priority)}
-                  </span>
-                </p>
-                <Link
-                  href={`/officer/complaints/${c._id}`}
-                  className="inline-block pt-0.5 font-semibold text-[#1E6F64] underline hover:text-[#0F382F]"
-                >
-                  {t.common.viewDetails} →
-                </Link>
-              </div>
-            </Popup>
-          </Marker>
-        ))}
+        {explorerMode && <ZoomControl position="bottomright" />}
+        {explorerMode && <MapViewportController target={flyToTarget} />}
+
+        {userLocation && (
+          <Marker position={userLocation} icon={createUserLocationIcon()} />
+        )}
+
+        {complaints.map((c) => {
+          const isSelected = selectedId === c._id;
+          return (
+            <Marker
+              key={c._id}
+              position={[c.location.coordinates[1], c.location.coordinates[0]]}
+              icon={createPriorityIcon(c.priority, isSelected)}
+              eventHandlers={
+                onSelectComplaint
+                  ? {
+                      click: () => onSelectComplaint(c),
+                    }
+                  : undefined
+              }
+            >
+              {!explorerMode && (
+                <Popup>
+                  <div className="space-y-1.5 text-xs text-[#123C3A]">
+                    <p className="font-mono font-semibold text-[#187C68] tabular-nums">
+                      {c.complaintId}
+                    </p>
+                    <p className="font-semibold">
+                      {translateCategory(locale, c.category)}
+                    </p>
+                    <p className="text-[#52636A]">
+                      {t.officer.popupStatusLabel}:{" "}
+                      <span className="font-medium text-[#123C3A]">
+                        {translateStatus(locale, c.status)}
+                      </span>
+                      {" • "}
+                      {t.officer.popupPriorityLabel}:{" "}
+                      <span className="font-medium text-[#123C3A]">
+                        {translatePriority(locale, c.priority)}
+                      </span>
+                    </p>
+                    <Link
+                      href={`/officer/complaints/${c._id}`}
+                      className="inline-block pt-0.5 font-semibold text-[#187C68] underline hover:text-[#123C3A]"
+                    >
+                      {t.common.viewDetails} →
+                    </Link>
+                  </div>
+                </Popup>
+              )}
+            </Marker>
+          );
+        })}
       </SafeMapContainer>
     </div>
   );

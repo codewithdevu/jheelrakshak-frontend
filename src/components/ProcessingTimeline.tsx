@@ -2,7 +2,6 @@
 
 import { CheckCircle2, Clock, Info } from "lucide-react";
 import { useLanguage } from "@/components/LanguageProvider";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { buildSafeProcessingTimeline } from "@/lib/complaintStatus";
 import { localizeTimelineEntry } from "@/lib/i18n/citizenHelpers";
 import type { Complaint } from "@/types/complaint";
@@ -10,9 +9,11 @@ import type { Complaint } from "@/types/complaint";
 export function ProcessingTimeline({
   complaint,
   viewerRole,
+  embedded = false,
 }: {
   complaint: Complaint;
   viewerRole: "citizen" | "officer";
+  embedded?: boolean;
 }) {
   const { locale, t } = useLanguage();
   const entries = buildSafeProcessingTimeline(complaint, viewerRole);
@@ -22,45 +23,61 @@ export function ProcessingTimeline({
 
   const dateLocale = locale === "hi" ? "hi-IN" : "en-IN";
 
-  return (
-    <Card className="border-[#DCD8CD] bg-[#FFFDF8]">
-      <CardHeader className="border-b border-[#DCD8CD]/70 pb-4">
-        <CardTitle className="text-base text-[#0F382F]">
-          {t.citizen.processingTimelineTitle}
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-3.5 pt-5">
-        {entries.map((entry, idx) => {
-          const localized = localizeTimelineEntry(entry, complaint, locale);
-          return (
-            <div
-              key={`${entry.step}-${idx}`}
-              className="flex flex-col justify-between gap-2 border-l-2 border-[#DCD8CD] pl-3.5 text-sm sm:flex-row sm:items-start sm:gap-3"
-            >
-              <div className="flex items-start gap-2.5">
-                {entry.status === "success" ? (
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#1E6F64]" />
-                ) : entry.status === "skipped" ? (
-                  <Clock className="mt-0.5 h-4 w-4 shrink-0 text-[#B38734]" />
-                ) : (
-                  <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#455F59]" />
-                )}
-                <div>
-                  <p className="font-semibold text-[#0F382F]">
-                    {localized.label}
-                  </p>
-                  <p className="text-xs leading-relaxed text-[#455F59]">
-                    {localized.summary}
-                  </p>
-                </div>
-              </div>
-              <span className="shrink-0 text-xs text-[#6A7E78]">
+  const list = (
+    <div className="space-y-4">
+      {entries.map((entry, idx) => {
+        const localized = localizeTimelineEntry(entry, complaint, locale);
+        return (
+          <div
+            key={`${entry.step}-${idx}`}
+            className="flex items-start gap-2.5 border-l-2 border-[#123C3A]/12 pl-3.5 text-sm"
+          >
+            {entry.status === "success" ? (
+              <CheckCircle2
+                className="mt-0.5 h-[18px] w-[18px] shrink-0 text-[#187C68]"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+            ) : entry.status === "skipped" ? (
+              <Clock
+                className="mt-0.5 h-[18px] w-[18px] shrink-0 text-amber-700"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+            ) : (
+              <Info
+                className="mt-0.5 h-[18px] w-[18px] shrink-0 text-[#52636A]"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+            )}
+            <div className="min-w-0 space-y-0.5">
+              <p className="font-medium text-[#123C3A]">{localized.label}</p>
+              <p className="text-xs leading-relaxed text-[#52636A]">
+                {localized.summary}
+              </p>
+              <p className="text-[11px] text-[#52636A]/80 tabular-nums">
                 {new Date(entry.timestamp).toLocaleString(dateLocale)}
-              </span>
+              </p>
             </div>
-          );
-        })}
-      </CardContent>
-    </Card>
+          </div>
+        );
+      })}
+    </div>
+  );
+
+  if (embedded) {
+    return list;
+  }
+
+  return (
+    <section className="rounded-2xl border border-[#123C3A]/10 bg-white/85 p-6 backdrop-blur-md shadow-[0_6px_22px_-14px_rgba(18,60,58,0.12)]">
+      <div className="mb-4 border-b border-[#123C3A]/8 pb-4">
+        <h2 className="jr-sans text-base font-semibold tracking-tight text-[#123C3A]">
+          {t.citizen.processingTimelineTitle}
+        </h2>
+      </div>
+      {list}
+    </section>
   );
 }

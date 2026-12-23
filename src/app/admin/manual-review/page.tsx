@@ -7,6 +7,7 @@ import {
   AlertTriangle,
   Calendar,
   CheckCircle2,
+  ChevronDown,
   ClipboardCheck,
   MapPin,
   RefreshCw,
@@ -15,11 +16,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { useLanguage } from "@/components/LanguageProvider";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import {
@@ -48,14 +45,11 @@ interface RowSelection {
   note: string;
 }
 
-const PRIORITY_BADGE_VARIANT: Record<
-  Complaint["priority"],
-  "danger" | "warning" | "outline"
-> = {
-  critical: "danger",
-  high: "danger",
-  medium: "warning",
-  low: "outline",
+const PRIORITY_PILL_CLASSES: Record<Complaint["priority"], string> = {
+  critical: "border border-red-200/90 bg-red-50/90 text-[#991B1B]",
+  high: "border border-red-200/90 bg-red-50/90 text-[#991B1B]",
+  medium: "border border-amber-200/90 bg-amber-50/90 text-amber-800",
+  low: "border border-[#123C3A]/12 bg-[#F7F8F3] text-[#52636A]",
 };
 
 export default function AdminManualReviewPage() {
@@ -324,43 +318,49 @@ export default function AdminManualReviewPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 border-b border-[#DCD8CD] pb-5 sm:flex-row sm:items-end">
+      {/* Clean Lakeglass Page Header */}
+      <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div className="space-y-1">
-          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#B85338]">
-            {t.nav.adminSubtitle}
-          </p>
           <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="font-serif text-2xl font-bold tracking-tight text-[#0F382F] sm:text-3xl">
+            <h1 className="jr-sans text-2xl font-semibold tracking-tight text-[#123C3A] sm:text-[28px]">
               {t.admin.manualReviewTitle}
             </h1>
-            <Badge variant="gold">
+            <span className="inline-flex h-6 items-center rounded-full border border-amber-200/90 bg-amber-50/90 px-2.5 text-[11px] font-semibold text-amber-800 tabular-nums">
               {loading
                 ? "—"
                 : `${complaints.length} ${t.admin.pendingCountSuffix}`}
-            </Badge>
+            </span>
           </div>
-          <p className="text-sm text-[#455F59]">
+          <p className="text-sm text-[#52636A]">
             {t.admin.manualReviewSubtitle}
           </p>
         </div>
 
-        <Button
-          variant="outline"
-          size="sm"
+        <button
+          type="button"
           onClick={() => void loadQueue(false)}
           disabled={loading}
+          className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full border border-[#123C3A]/15 bg-white/80 px-5 text-xs font-medium text-[#123C3A] backdrop-blur-md transition-colors hover:bg-[#8DDDD0]/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] disabled:pointer-events-none disabled:opacity-60"
         >
-          <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-          {t.admin.refreshQueue}
-        </Button>
-      </div>
+          <RefreshCw
+            className={`h-[18px] w-[18px] shrink-0 ${loading ? "animate-spin" : ""}`}
+            strokeWidth={1.75}
+            aria-hidden="true"
+          />
+          <span>{t.admin.refreshQueue}</span>
+        </button>
+      </header>
 
       {successMessage && (
         <div
           role="status"
-          className="flex items-center gap-2 rounded-xl border border-[#1E6F64]/35 bg-[#1E6F64]/10 p-3.5 text-sm text-[#0F382F]"
+          className="flex items-center gap-2.5 rounded-2xl border border-[#187C68]/25 bg-[#8DDDD0]/20 p-4 text-sm text-[#123C3A] backdrop-blur-md"
         >
-          <CheckCircle2 className="h-4 w-4 shrink-0 text-[#1E6F64]" />
+          <CheckCircle2
+            className="h-[18px] w-[18px] shrink-0 text-[#187C68]"
+            strokeWidth={1.75}
+            aria-hidden="true"
+          />
           <span>{successMessage}</span>
         </div>
       )}
@@ -368,77 +368,97 @@ export default function AdminManualReviewPage() {
       {loadError && complaints.length > 0 && (
         <div
           role="alert"
-          className="flex flex-col items-start justify-between gap-3 rounded-xl border border-[#B85338]/35 bg-[#B85338]/10 p-3.5 text-sm text-[#8F351F] sm:flex-row sm:items-center"
+          className="flex flex-col items-start justify-between gap-3 rounded-2xl border border-red-200/90 bg-red-50/85 p-4 text-sm text-[#991B1B] sm:flex-row sm:items-center"
         >
           <span className="flex items-center gap-2">
-            <AlertCircle className="h-4 w-4 shrink-0" />
+            <AlertCircle
+              className="h-[18px] w-[18px] shrink-0"
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
             <span>{loadError}</span>
           </span>
-          <Button
-            variant="outline"
-            size="sm"
+          <button
+            type="button"
             onClick={() => void loadQueue(false)}
+            className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-red-200 bg-white px-4 text-xs font-medium text-[#991B1B] transition-colors hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]"
           >
-            {t.common.retry}
-          </Button>
+            <span>{t.common.retry}</span>
+          </button>
         </div>
       )}
 
       {activeWards.length === 0 && !loading && !loadError && (
-        <div className="flex flex-col justify-between gap-3 rounded-xl border border-[#B38734]/40 bg-[#B38734]/12 p-4 text-sm text-[#6F5014] sm:flex-row sm:items-center">
-          <div className="flex items-start gap-2">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+        <div className="flex flex-col justify-between gap-3 rounded-2xl border border-amber-200/90 bg-amber-50/85 p-4 text-sm text-amber-900 backdrop-blur-md sm:flex-row sm:items-center">
+          <div className="flex items-start gap-2.5">
+            <AlertTriangle
+              className="mt-0.5 h-[18px] w-[18px] shrink-0 text-amber-700"
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
             <span>{t.admin.noActiveWardsWarning}</span>
           </div>
-          <Link href="/admin/wards" className="shrink-0">
-            <Button variant="outline" size="sm">
-              {t.admin.manageWards}
-            </Button>
+          <Link
+            href="/admin/wards"
+            className="inline-flex h-9 shrink-0 items-center justify-center rounded-full border border-amber-300/90 bg-white px-4 text-xs font-medium text-amber-900 transition-colors hover:bg-amber-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]"
+          >
+            {t.admin.manageWards}
           </Link>
         </div>
       )}
 
       {viewState === "loading" && (
-        <Card className="border-[#DCD8CD] bg-[#FFFDF8]">
-          <CardContent
-            className="space-y-4 p-6"
-            aria-label={t.admin.loadingQueue}
-          >
-            <Skeleton className="h-6 w-48" />
-            <Skeleton className="h-24 w-full rounded-xl" />
-            <Skeleton className="h-16 w-full rounded-xl" />
-          </CardContent>
-        </Card>
+        <div
+          className="space-y-4 rounded-2xl border border-[#123C3A]/10 bg-white/85 p-6 backdrop-blur-md shadow-[0_6px_22px_-14px_rgba(18,60,58,0.12)]"
+          aria-label={t.admin.loadingQueue}
+        >
+          <Skeleton className="h-6 w-48 rounded-md" />
+          <Skeleton className="h-24 w-full rounded-xl" />
+          <Skeleton className="h-16 w-full rounded-xl" />
+        </div>
       )}
 
       {viewState === "error" && (
-        <Card className="border-[#DCD8CD] bg-[#FFFDF8]">
-          <CardContent
-            role="alert"
-            className="flex flex-col items-start justify-between gap-3 p-6 sm:flex-row sm:items-center"
+        <div
+          role="alert"
+          className="flex flex-col items-start justify-between gap-3 rounded-2xl border border-red-200/90 bg-white/85 p-6 backdrop-blur-md sm:flex-row sm:items-center"
+        >
+          <span className="flex items-center gap-2 text-sm text-[#991B1B]">
+            <AlertCircle
+              className="h-[18px] w-[18px] shrink-0"
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
+            <span>{loadError}</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => void loadQueue(false)}
+            className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-[#123C3A]/15 bg-white px-4 text-xs font-medium text-[#123C3A] transition-colors hover:bg-[#8DDDD0]/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]"
           >
-            <span className="flex items-center gap-2 text-sm text-[#8F351F]">
-              <AlertCircle className="h-4 w-4 shrink-0" />
-              <span>{loadError}</span>
-            </span>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => void loadQueue(false)}
-            >
-              <RefreshCw className="h-4 w-4" />
-              {t.common.retry}
-            </Button>
-          </CardContent>
-        </Card>
+            <RefreshCw
+              className="h-[18px] w-[18px] shrink-0"
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
+            <span>{t.common.retry}</span>
+          </button>
+        </div>
       )}
 
       {viewState === "empty" && (
-        <EmptyState
-          icon={<ClipboardCheck className="h-7 w-7" />}
-          title={t.admin.emptyQueueTitle}
-          description={t.admin.emptyQueueDescription}
-        />
+        <div className="rounded-2xl border border-dashed border-[#123C3A]/15 bg-white/65 p-8 backdrop-blur-md">
+          <EmptyState
+            icon={
+              <ClipboardCheck
+                className="h-[18px] w-[18px] shrink-0"
+                strokeWidth={1.75}
+              />
+            }
+            title={t.admin.emptyQueueTitle}
+            description={t.admin.emptyQueueDescription}
+          />
+        </div>
       )}
 
       {viewState === "ready" && (
@@ -465,85 +485,95 @@ export default function AdminManualReviewPage() {
             );
 
             return (
-              <Card
+              <article
                 key={complaint._id}
-                className="border-[#DCD8CD] bg-[#FFFDF8]"
+                className="rounded-2xl border border-[#123C3A]/10 bg-white/85 p-6 backdrop-blur-md shadow-[0_6px_22px_-14px_rgba(18,60,58,0.12)]"
               >
-                <CardHeader className="border-b border-[#DCD8CD]/70 pb-4">
-                  <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-                    <div className="space-y-1.5">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono text-xs font-semibold text-[#1E6F64]">
-                          {complaint.complaintId}
-                        </span>
-                        <Badge
-                          variant={
-                            PRIORITY_BADGE_VARIANT[complaint.priority] ??
-                            "outline"
-                          }
-                        >
-                          {translatePriority(locale, complaint.priority)}{" "}
-                          {t.admin.prioritySuffix}
-                        </Badge>
-                        <Badge variant="gold">{assignmentLabel}</Badge>
-                        {complaint.isPotentialDuplicate && (
-                          <Badge variant="terracotta">
-                            {t.admin.potentialDuplicateBadge}
-                          </Badge>
-                        )}
-                        {complaint.isDemoWardFallback && (
-                          <Badge variant="outline">
-                            {t.admin.demoFallbackBadge}
-                          </Badge>
-                        )}
-                      </div>
-                      <CardTitle className="font-serif text-lg text-[#0F382F]">
-                        {translateCategory(locale, complaint.category)}
-                      </CardTitle>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-3 text-xs text-[#455F59]">
-                      <span className="inline-flex items-center gap-1.5">
-                        <Calendar className="h-3.5 w-3.5 text-[#1E6F64]" />
-                        {t.common.submitted}:{" "}
-                        {new Date(complaint.createdAt).toLocaleString(
-                          dateLocale
-                        )}
+                <div className="mb-4 flex flex-col justify-between gap-3 border-b border-[#123C3A]/8 pb-4 sm:flex-row sm:items-center">
+                  <div className="space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-xs font-semibold text-[#187C68] tabular-nums">
+                        {complaint.complaintId}
                       </span>
+                      <span
+                        className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
+                          PRIORITY_PILL_CLASSES[complaint.priority] ??
+                          PRIORITY_PILL_CLASSES.low
+                        }`}
+                      >
+                        {translatePriority(locale, complaint.priority)}{" "}
+                        {t.admin.prioritySuffix}
+                      </span>
+                      <span className="inline-flex items-center rounded-full border border-amber-200/90 bg-amber-50/90 px-2.5 py-0.5 text-[11px] font-medium text-amber-800">
+                        {assignmentLabel}
+                      </span>
+                      {complaint.isPotentialDuplicate && (
+                        <span className="inline-flex items-center rounded-full border border-red-200/90 bg-red-50/90 px-2.5 py-0.5 text-[11px] font-medium text-[#991B1B]">
+                          {t.admin.potentialDuplicateBadge}
+                        </span>
+                      )}
+                      {complaint.isDemoWardFallback && (
+                        <span className="inline-flex items-center rounded-full border border-[#123C3A]/12 bg-[#F7F8F3] px-2.5 py-0.5 text-[11px] font-medium text-[#52636A]">
+                          {t.admin.demoFallbackBadge}
+                        </span>
+                      )}
                     </div>
+                    <h2 className="jr-sans text-lg font-semibold tracking-tight text-[#123C3A]">
+                      {translateCategory(locale, complaint.category)}
+                    </h2>
                   </div>
-                </CardHeader>
 
-                <CardContent className="space-y-4 pt-4">
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-[#52636A] tabular-nums">
+                    <Calendar
+                      className="h-[18px] w-[18px] shrink-0 text-[#187C68]"
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
+                    <span>
+                      {t.common.submitted}:{" "}
+                      {new Date(complaint.createdAt).toLocaleString(dateLocale)}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="space-y-4">
                   <div className="grid gap-4 md:grid-cols-3">
-                    <div className="space-y-1 rounded-xl border border-[#DCD8CD] bg-[#F6F4EE]/75 p-3.5 text-xs">
-                      <p className="font-semibold uppercase tracking-wider text-[#455F59]">
+                    <div className="space-y-1.5 rounded-xl border border-[#123C3A]/8 bg-[#F7F8F3]/80 p-4 text-xs">
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#52636A]">
                         {t.admin.locationLabel}
                       </p>
-                      <p className="flex items-center gap-1.5 font-mono text-sm font-medium text-[#0F382F]">
-                        <MapPin className="h-3.5 w-3.5 shrink-0 text-[#1E6F64]" />
-                        {coordsText}
+                      <p className="flex items-center gap-1.5 font-mono text-sm font-medium text-[#123C3A] tabular-nums">
+                        <MapPin
+                          className="h-[18px] w-[18px] shrink-0 text-[#187C68]"
+                          strokeWidth={1.75}
+                          aria-hidden="true"
+                        />
+                        <span>{coordsText}</span>
                       </p>
                       {complaint.wardName && (
-                        <p className="text-[#455F59]">
+                        <p className="text-[#52636A]">
                           {t.admin.matchedZonePrefix} {complaint.wardName}{" "}
                           {complaint.wardCode ? `(${complaint.wardCode})` : ""}
                         </p>
                       )}
                     </div>
 
-                    <div className="space-y-1 rounded-xl border border-[#B38734]/35 bg-[#B38734]/10 p-3.5 text-xs md:col-span-2">
-                      <p className="flex items-center gap-1.5 font-semibold uppercase tracking-wider text-[#6F5014]">
-                        <ShieldAlert className="h-3.5 w-3.5" />
-                        {t.admin.reasonLabel}
+                    <div className="space-y-1.5 rounded-xl border border-amber-200/80 bg-amber-50/75 p-4 text-xs md:col-span-2">
+                      <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-amber-800">
+                        <ShieldAlert
+                          className="h-[18px] w-[18px] shrink-0"
+                          strokeWidth={1.75}
+                          aria-hidden="true"
+                        />
+                        <span>{t.admin.reasonLabel}</span>
                       </p>
-                      <p className="text-sm text-[#0F382F]">
+                      <p className="text-sm text-[#123C3A]">
                         {complaint.manualReviewReason ||
                           t.admin.defaultReviewReason}
                       </p>
-                      <p className="text-[#455F59]">
+                      <p className="text-[#52636A]">
                         {t.admin.currentStatusLabel}{" "}
-                        <span className="font-semibold text-[#0F382F]">
+                        <span className="font-semibold text-[#123C3A]">
                           {assignmentLabel} (
                           {translateStatus(locale, complaint.status)})
                         </span>
@@ -552,94 +582,109 @@ export default function AdminManualReviewPage() {
                   </div>
 
                   {complaint.description && (
-                    <p className="text-sm leading-relaxed text-[#455F59]">
+                    <p className="text-sm leading-relaxed text-[#52636A]">
                       {complaint.description}
                     </p>
                   )}
 
-                  <div className="rounded-xl border border-[#DCD8CD] bg-[#EEEAE0]/45 p-4">
+                  <div className="rounded-xl border border-[#123C3A]/8 bg-[#F7F8F3]/80 p-4">
                     <div className="grid gap-3 md:grid-cols-12 md:items-end">
                       <div className="space-y-1.5 md:col-span-4">
                         <label
                           htmlFor={`ward-${complaint._id}`}
-                          className="block text-xs font-semibold uppercase tracking-wider text-[#455F59]"
+                          className="block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#52636A]"
                         >
                           {t.admin.selectWardLabel}
                         </label>
-                        <select
-                          id={`ward-${complaint._id}`}
-                          name={`ward-${complaint._id}`}
-                          value={sel.wardId}
-                          disabled={isAssigning || activeWards.length === 0}
-                          onChange={(e) =>
-                            handleWardChange(complaint._id, e.target.value)
-                          }
-                          className="h-10 w-full rounded-xl border border-[#DCD8CD] bg-[#FFFDF8] px-3 text-sm text-[#0F382F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E6F64] disabled:bg-[#EEEAE0]"
-                        >
-                          <option value="">{t.admin.chooseWardOption}</option>
-                          {activeWards.map((w) => {
-                            const wardOfficers = getActiveOfficersForWard(
-                              officers,
-                              w._id
-                            );
-                            return (
-                              <option key={w._id} value={w._id}>
-                                {w.code} — {w.name}
-                                {wardOfficers.length === 0
-                                  ? ` ${t.admin.noActiveOfficerSuffix}`
-                                  : ""}
-                              </option>
-                            );
-                          })}
-                        </select>
+                        <div className="relative flex items-center">
+                          <select
+                            id={`ward-${complaint._id}`}
+                            name={`ward-${complaint._id}`}
+                            value={sel.wardId}
+                            disabled={isAssigning || activeWards.length === 0}
+                            onChange={(e) =>
+                              handleWardChange(complaint._id, e.target.value)
+                            }
+                            className="h-10 w-full appearance-none rounded-xl border border-[#123C3A]/15 bg-white pl-3.5 pr-10 text-sm text-[#123C3A] transition-colors focus-visible:border-[#187C68] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]/20 disabled:cursor-not-allowed disabled:bg-[#F7F8F3] disabled:text-[#52636A]/70"
+                          >
+                            <option value="">{t.admin.chooseWardOption}</option>
+                            {activeWards.map((w) => {
+                              const wardOfficers = getActiveOfficersForWard(
+                                officers,
+                                w._id
+                              );
+                              return (
+                                <option key={w._id} value={w._id}>
+                                  {w.code} — {w.name}
+                                  {wardOfficers.length === 0
+                                    ? ` ${t.admin.noActiveOfficerSuffix}`
+                                    : ""}
+                                </option>
+                              );
+                            })}
+                          </select>
+                          <ChevronDown
+                            className="pointer-events-none absolute right-3 h-[18px] w-[18px] shrink-0 text-[#52636A]"
+                            strokeWidth={1.75}
+                            aria-hidden="true"
+                          />
+                        </div>
                       </div>
 
                       <div className="space-y-1.5 md:col-span-4">
                         <label
                           htmlFor={`officer-${complaint._id}`}
-                          className="block text-xs font-semibold uppercase tracking-wider text-[#455F59]"
+                          className="block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#52636A]"
                         >
                           {t.admin.selectOfficerLabel}
                         </label>
-                        <select
-                          id={`officer-${complaint._id}`}
-                          name={`officer-${complaint._id}`}
-                          value={sel.officerId}
-                          disabled={
-                            isAssigning ||
-                            !sel.wardId ||
-                            matchingOfficers.length === 0
-                          }
-                          onChange={(e) =>
-                            handleOfficerChange(complaint._id, e.target.value)
-                          }
-                          className="h-10 w-full rounded-xl border border-[#DCD8CD] bg-[#FFFDF8] px-3 text-sm text-[#0F382F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E6F64] disabled:bg-[#EEEAE0]"
-                        >
-                          <option value="">
-                            {!sel.wardId
-                              ? t.admin.selectWardFirstOption
-                              : matchingOfficers.length === 0
-                                ? t.admin.noWardOfficerOption
-                                : t.admin.chooseOfficerOption}
-                          </option>
-                          {matchingOfficers.map((o) => (
-                            <option key={o._id} value={o._id}>
-                              {o.name} ({o.email})
+                        <div className="relative flex items-center">
+                          <select
+                            id={`officer-${complaint._id}`}
+                            name={`officer-${complaint._id}`}
+                            value={sel.officerId}
+                            disabled={
+                              isAssigning ||
+                              !sel.wardId ||
+                              matchingOfficers.length === 0
+                            }
+                            onChange={(e) =>
+                              handleOfficerChange(complaint._id, e.target.value)
+                            }
+                            className="h-10 w-full appearance-none rounded-xl border border-[#123C3A]/15 bg-white pl-3.5 pr-10 text-sm text-[#123C3A] transition-colors focus-visible:border-[#187C68] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]/20 disabled:cursor-not-allowed disabled:bg-[#F7F8F3] disabled:text-[#52636A]/70"
+                          >
+                            <option value="">
+                              {!sel.wardId
+                                ? t.admin.selectWardFirstOption
+                                : matchingOfficers.length === 0
+                                  ? t.admin.noWardOfficerOption
+                                  : t.admin.chooseOfficerOption}
                             </option>
-                          ))}
-                        </select>
+                            {matchingOfficers.map((o) => (
+                              <option key={o._id} value={o._id}>
+                                {o.name} ({o.email})
+                              </option>
+                            ))}
+                          </select>
+                          <ChevronDown
+                            className="pointer-events-none absolute right-3 h-[18px] w-[18px] shrink-0 text-[#52636A]"
+                            strokeWidth={1.75}
+                            aria-hidden="true"
+                          />
+                        </div>
                       </div>
 
                       <div className="space-y-1.5 md:col-span-2">
                         <label
                           htmlFor={`note-${complaint._id}`}
-                          className="block text-xs font-semibold uppercase tracking-wider text-[#455F59]"
+                          className="block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#52636A]"
                         >
                           {t.admin.noteLabel}
                         </label>
-                        <Input
+                        <input
                           id={`note-${complaint._id}`}
                           name={`note-${complaint._id}`}
+                          type="text"
                           placeholder={t.admin.notePlaceholder}
                           maxLength={500}
                           disabled={isAssigning}
@@ -647,13 +692,13 @@ export default function AdminManualReviewPage() {
                           onChange={(e) =>
                             handleNoteChange(complaint._id, e.target.value)
                           }
+                          className="h-10 w-full rounded-xl border border-[#123C3A]/15 bg-white px-3.5 text-sm text-[#123C3A] placeholder:text-[#52636A]/65 transition-colors focus-visible:border-[#187C68] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]/20 disabled:cursor-not-allowed disabled:bg-[#F7F8F3]"
                         />
                       </div>
 
                       <div className="md:col-span-2">
-                        <Button
-                          variant="terracotta"
-                          className="w-full"
+                        <button
+                          type="button"
                           disabled={
                             isAssigning ||
                             !sel.wardId ||
@@ -661,21 +706,28 @@ export default function AdminManualReviewPage() {
                             matchingOfficers.length === 0
                           }
                           onClick={() => void handleAssign(complaint)}
+                          className="inline-flex h-10 w-full cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#123C3A] px-4 text-xs font-medium text-white shadow-[0_8px_18px_-10px_rgba(18,60,58,0.6)] transition-colors hover:bg-[#187C68] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50"
                         >
-                          <UserCheck className="h-4 w-4" />
-                          {isAssigning
-                            ? t.admin.assigningButton
-                            : t.admin.assignButton}
-                        </Button>
+                          <UserCheck
+                            className="h-[18px] w-[18px] shrink-0"
+                            strokeWidth={1.75}
+                            aria-hidden="true"
+                          />
+                          <span>
+                            {isAssigning
+                              ? t.admin.assigningButton
+                              : t.admin.assignButton}
+                          </span>
+                        </button>
                       </div>
                     </div>
 
                     {sel.wardId && matchingOfficers.length === 0 && (
-                      <p className="mt-2.5 text-xs text-[#6F5014]">
+                      <p className="mt-2.5 text-xs text-amber-800">
                         {t.admin.noWardOfficerWarning}{" "}
                         <Link
                           href="/admin/officers"
-                          className="font-semibold underline hover:text-[#0F382F]"
+                          className="font-semibold text-[#187C68] underline hover:text-[#123C3A]"
                         >
                           {t.admin.assignOfficerInOfficersLink}
                         </Link>{" "}
@@ -686,15 +738,19 @@ export default function AdminManualReviewPage() {
                     {rowError && (
                       <p
                         role="alert"
-                        className="mt-2.5 flex items-center gap-1.5 text-xs font-medium text-[#8F351F]"
+                        className="mt-2.5 flex items-center gap-1.5 text-xs font-medium text-[#991B1B]"
                       >
-                        <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                        <AlertCircle
+                          className="h-[18px] w-[18px] shrink-0"
+                          strokeWidth={1.75}
+                          aria-hidden="true"
+                        />
                         <span>{rowError}</span>
                       </p>
                     )}
                   </div>
-                </CardContent>
-              </Card>
+                </div>
+              </article>
             );
           })}
         </div>

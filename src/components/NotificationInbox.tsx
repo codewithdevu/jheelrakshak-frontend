@@ -5,13 +5,10 @@ import {
   AlertCircle,
   Bell,
   CheckCheck,
-  ExternalLink,
   RefreshCw,
 } from "lucide-react";
 import { useLanguage } from "@/components/LanguageProvider";
 import { useNotifications } from "@/components/NotificationProvider";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -40,153 +37,180 @@ export function NotificationInbox({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 border-b border-[#DCD8CD] pb-5 sm:flex-row sm:items-end">
+      {/* Clean Lakeglass Page Header */}
+      <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="font-serif text-2xl font-bold tracking-tight text-[#0F382F] sm:text-3xl">
+            <h1 className="jr-sans text-2xl font-semibold tracking-tight text-[#123C3A] sm:text-[28px]">
               {t.notifications.title}
             </h1>
             {!loading && unreadCount > 0 && (
-              <span className="rounded-full bg-[#1E6F64] px-2.5 py-0.5 text-xs font-semibold text-white">
+              <span className="inline-flex h-6 items-center rounded-full bg-[#187C68] px-2.5 text-[11px] font-semibold text-white tabular-nums">
                 {unreadCount} {t.notifications.unreadSuffix}
               </span>
             )}
           </div>
-          <p className="text-sm text-[#455F59]">{subtitle}</p>
+          <p className="text-sm text-[#52636A]">{subtitle}</p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
+        <div className="flex shrink-0 items-center gap-2">
+          {!loading && unreadCount > 0 && (
+            <button
+              type="button"
+              onClick={() => void markAllRead()}
+              disabled={markingAll}
+              className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-3 text-xs font-medium text-[#187C68] transition-colors hover:bg-[#8DDDD0]/20 hover:text-[#123C3A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] disabled:pointer-events-none disabled:opacity-50"
+            >
+              <CheckCheck
+                className="h-[18px] w-[18px] shrink-0"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+              <span>
+                {markingAll
+                  ? t.notifications.markingAll
+                  : t.notifications.markAllRead}
+              </span>
+            </button>
+          )}
+          <button
+            type="button"
             onClick={() => void refreshNotifications()}
             disabled={loading}
+            aria-label={t.common.refresh}
+            title={t.common.refresh}
+            className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#123C3A]/12 bg-white/80 text-[#123C3A] backdrop-blur-md transition-colors hover:bg-[#8DDDD0]/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] disabled:pointer-events-none disabled:opacity-60"
           >
-            <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-            {t.common.refresh}
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => void markAllRead()}
-            disabled={loading || markingAll || unreadCount === 0}
-          >
-            <CheckCheck className="h-4 w-4" />
-            {markingAll ? t.notifications.markingAll : t.notifications.markAllRead}
-          </Button>
+            <RefreshCw
+              className={`h-[18px] w-[18px] shrink-0 ${loading ? "animate-spin" : ""}`}
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
+          </button>
         </div>
-      </div>
+      </header>
 
       {actionError && (
         <div
           role="alert"
-          className="flex items-center gap-2 rounded-xl border border-[#B85338]/35 bg-[#B85338]/10 p-3.5 text-sm text-[#8F351F]"
+          className="flex items-center gap-2.5 rounded-2xl border border-red-200/90 bg-red-50/85 p-4 text-sm text-[#991B1B]"
         >
-          <AlertCircle className="h-4 w-4 shrink-0" />
+          <AlertCircle
+            className="h-[18px] w-[18px] shrink-0"
+            strokeWidth={1.75}
+            aria-hidden="true"
+          />
           <span>{actionError}</span>
         </div>
       )}
 
-      <Card className="border-[#DCD8CD] bg-[#FFFDF8]">
-        <CardHeader className="border-b border-[#DCD8CD]/70 pb-4">
-          <CardTitle className="text-base text-[#0F382F]">
-            {t.notifications.inboxTitle}
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="pt-4">
-          {loading ? (
-            <div className="space-y-3" aria-label={t.notifications.loading}>
-              <Skeleton className="h-20 w-full rounded-xl" />
-              <Skeleton className="h-20 w-full rounded-xl" />
-              <Skeleton className="h-20 w-full rounded-xl" />
-            </div>
-          ) : error ? (
-            <div
-              role="alert"
-              className="flex flex-col items-start justify-between gap-3 rounded-xl border border-[#B85338]/35 bg-[#B85338]/10 p-4 text-sm text-[#8F351F] sm:flex-row sm:items-center"
+      <section className="rounded-2xl border border-[#123C3A]/10 bg-white/85 px-5 py-3 backdrop-blur-md shadow-[0_6px_22px_-14px_rgba(18,60,58,0.12)] sm:px-6">
+        {loading ? (
+          <div className="space-y-3" aria-label={t.notifications.loading}>
+            <Skeleton className="h-20 w-full rounded-xl" />
+            <Skeleton className="h-20 w-full rounded-xl" />
+            <Skeleton className="h-20 w-full rounded-xl" />
+          </div>
+        ) : error ? (
+          <div
+            role="alert"
+            className="flex flex-col items-start justify-between gap-3 rounded-xl border border-red-200/90 bg-red-50/85 p-4 text-sm text-[#991B1B] sm:flex-row sm:items-center"
+          >
+            <span className="flex items-center gap-2">
+              <AlertCircle
+                className="h-[18px] w-[18px] shrink-0"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+              <span>{error}</span>
+            </span>
+            <button
+              type="button"
+              onClick={() => void refreshNotifications()}
+              className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-red-200 bg-white px-4 text-xs font-medium text-[#991B1B] transition-colors hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]"
             >
-              <span className="flex items-center gap-2">
-                <AlertCircle className="h-4 w-4 shrink-0" />
-                {error}
-              </span>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => void refreshNotifications()}
+              <RefreshCw
+                className="h-[18px] w-[18px] shrink-0"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+              <span>{t.common.retry}</span>
+            </button>
+          </div>
+        ) : notifications.length === 0 ? (
+          <EmptyState
+            icon={
+              <Bell
+                className="h-[18px] w-[18px] shrink-0"
+                strokeWidth={1.75}
+              />
+            }
+            title={t.notifications.empty}
+            description={subtitle}
+          />
+        ) : (
+          <div className="divide-y divide-[#123C3A]/8">
+            {notifications.map((n) => (
+              <div
+                key={n._id}
+                className={`flex flex-col justify-between gap-3 py-4 transition-colors first:pt-1 last:pb-1 sm:flex-row sm:items-center ${
+                  n.isRead
+                    ? "opacity-75"
+                    : "rounded-r-xl border-l-2 border-[#187C68] bg-[#8DDDD0]/10 pl-3.5 pr-3"
+                }`}
               >
-                <RefreshCw className="h-4 w-4" />
-                {t.common.retry}
-              </Button>
-            </div>
-          ) : notifications.length === 0 ? (
-            <EmptyState
-              icon={<Bell className="h-6 w-6" />}
-              title={t.notifications.empty}
-              description={subtitle}
-            />
-          ) : (
-            <div className="divide-y divide-[#DCD8CD]">
-              {notifications.map((n) => (
-                <div
-                  key={n._id}
-                  className={`flex flex-col justify-between gap-3 py-4 transition-colors sm:flex-row sm:items-center ${
-                    n.isRead
-                      ? "opacity-75"
-                      : "border-l-2 border-[#1E6F64] pl-3.5"
-                  }`}
-                >
-                  <div className="min-w-0 space-y-1">
-                    <div className="flex items-center gap-2">
-                      {!n.isRead && (
-                        <span
-                          aria-label={t.notifications.unreadSuffix}
-                          className="h-2 w-2 shrink-0 rounded-full bg-[#1E6F64]"
-                        />
-                      )}
-                      <p
-                        className={`text-sm text-[#0F382F] ${
-                          n.isRead ? "font-medium" : "font-semibold"
-                        }`}
-                      >
-                        {n.title}
-                      </p>
-                    </div>
-                    <p className="text-xs leading-relaxed text-[#455F59]">
-                      {n.message}
-                    </p>
-                    <p className="text-[11px] text-[#6A7E78]">
-                      {new Date(n.createdAt).toLocaleString(dateLocale)}
-                    </p>
-                  </div>
-
-                  <div className="flex shrink-0 flex-wrap items-center gap-2">
-                    {n.complaintId && (
-                      <Link href={`${detailBasePath}/${n.complaintId}`}>
-                        <Button variant="outline" size="sm">
-                          <ExternalLink className="h-3.5 w-3.5" />
-                          {t.notifications.viewAction}
-                        </Button>
-                      </Link>
-                    )}
+                <div className="min-w-0 space-y-1">
+                  <div className="flex items-center gap-2">
                     {!n.isRead && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        disabled={actionLoadingId === n._id || markingAll}
-                        onClick={() => void markRead(n._id)}
-                      >
-                        {actionLoadingId === n._id
-                          ? t.notifications.updating
-                          : t.notifications.markRead}
-                      </Button>
+                      <span
+                        aria-label={t.notifications.unreadSuffix}
+                        className="h-2 w-2 shrink-0 rounded-full bg-[#187C68]"
+                      />
                     )}
+                    <p
+                      className={`text-sm text-[#123C3A] ${
+                        n.isRead ? "font-medium" : "font-semibold"
+                      }`}
+                    >
+                      {n.title}
+                    </p>
                   </div>
+                  <p className="text-xs leading-relaxed text-[#52636A]">
+                    {n.message}
+                  </p>
+                  <p className="text-[11px] text-[#52636A]/80 tabular-nums">
+                    {new Date(n.createdAt).toLocaleString(dateLocale)}
+                  </p>
                 </div>
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+
+                <div className="flex shrink-0 flex-wrap items-center gap-3">
+                  {n.complaintId && (
+                    <Link
+                      href={`${detailBasePath}/${n.complaintId}`}
+                      className="inline-flex items-center gap-1 text-xs font-medium text-[#187C68] transition-colors hover:text-[#123C3A]"
+                    >
+                      <span>{t.notifications.viewAction}</span>
+                      <span aria-hidden="true">→</span>
+                    </Link>
+                  )}
+                  {!n.isRead && (
+                    <button
+                      type="button"
+                      disabled={actionLoadingId === n._id || markingAll}
+                      onClick={() => void markRead(n._id)}
+                      className="cursor-pointer text-xs font-medium text-[#52636A] transition-colors hover:text-[#123C3A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] disabled:pointer-events-none disabled:opacity-50"
+                    >
+                      {actionLoadingId === n._id
+                        ? t.notifications.updating
+                        : t.notifications.markRead}
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
     </div>
   );
 }

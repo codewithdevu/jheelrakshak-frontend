@@ -2,8 +2,10 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   AlertCircle,
+  ChevronDown,
   ClipboardList,
   RefreshCw,
   Search,
@@ -11,11 +13,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { useLanguage } from "@/components/LanguageProvider";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError, complaintsApi } from "@/lib/api";
 import {
@@ -26,26 +24,21 @@ import {
 } from "@/lib/i18n";
 import type { Complaint } from "@/types/complaint";
 
-const PRIORITY_VARIANT: Record<
-  Complaint["priority"],
-  "danger" | "warning" | "secondary"
-> = {
-  critical: "danger",
-  high: "danger",
-  medium: "warning",
-  low: "secondary",
+const PRIORITY_PILL_CLASSES: Record<Complaint["priority"], string> = {
+  critical: "border border-red-200/90 bg-red-50/90 text-[#991B1B]",
+  high: "border border-red-200/90 bg-red-50/90 text-[#991B1B]",
+  medium: "border border-amber-200/90 bg-amber-50/90 text-amber-800",
+  low: "border border-[#123C3A]/12 bg-[#F7F8F3] text-[#52636A]",
 };
 
-const STATUS_VARIANT: Record<
-  Complaint["status"],
-  "warning" | "secondary" | "success"
-> = {
-  pending: "warning",
-  in_progress: "secondary",
-  resolved: "success",
+const STATUS_PILL_CLASSES: Record<Complaint["status"], string> = {
+  pending: "border border-amber-200/90 bg-amber-50/90 text-amber-800",
+  in_progress: "border border-[#187C68]/20 bg-[#8DDDD0]/25 text-[#123C3A]",
+  resolved: "border border-[#187C68]/25 bg-[#187C68]/12 text-[#123C3A]",
 };
 
 export default function OfficerComplaintsPage() {
+  const router = useRouter();
   const { refreshAuth } = useAuth();
   const { locale, t } = useLanguage();
   const [complaints, setComplaints] = useState<Complaint[]>([]);
@@ -116,221 +109,293 @@ export default function OfficerComplaintsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-3 border-b border-[#DCD8CD] pb-5 sm:flex-row sm:items-end">
+      {/* Clean Lakeglass Page Header */}
+      <header className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
         <div className="space-y-1">
-          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#1E6F64]">
-            {t.nav.officerSubtitle}
-          </p>
-          <h1 className="font-serif text-2xl font-bold tracking-tight text-[#0F382F] sm:text-3xl">
+          <h1 className="jr-sans text-2xl font-semibold tracking-tight text-[#123C3A] sm:text-[28px]">
             {t.officer.assignedComplaintsTitle}
           </h1>
-          <p className="text-sm text-[#455F59]">
+          <p className="text-sm text-[#52636A]">
             {t.officer.assignedComplaintsSubtitle}
           </p>
         </div>
 
         {!loading && !error && (
-          <span className="self-start rounded-full border border-[#DCD8CD] bg-[#EEEAE0] px-3 py-1 text-xs font-semibold text-[#0F382F] sm:self-auto">
+          <span className="inline-flex h-8 w-fit shrink-0 items-center rounded-full border border-[#123C3A]/10 bg-white/80 px-3.5 text-xs font-medium text-[#123C3A] tabular-nums backdrop-blur-md">
             {formatLocalizedReportCount(locale, complaints.length)}
           </span>
         )}
-      </div>
+      </header>
 
-      <Card className="border-[#DCD8CD] bg-[#FFFDF8]">
-        <CardHeader className="flex flex-row items-center justify-between gap-2 pb-3">
-          <CardTitle className="text-sm font-semibold uppercase tracking-wider text-[#455F59]">
-            {t.officer.filtersTitle}
-          </CardTitle>
-          {hasFilters && (
-            <Button variant="ghost" size="sm" onClick={clearFilters}>
-              <X className="h-3.5 w-3.5" />
-              {t.common.clearFilters}
-            </Button>
-          )}
-        </CardHeader>
-        <CardContent className="grid gap-3 sm:grid-cols-3">
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-[#455F59]" />
-            <Input
-              id="officer-search"
-              name="search"
-              aria-label={t.officer.searchLabel}
-              placeholder={t.officer.searchPlaceholder}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="pl-9"
+      {/* Clean inline filter row (no redundant wrapper card or FILTERS label) */}
+      <div
+        role="search"
+        aria-label={t.officer.filtersTitle}
+        className="flex flex-col gap-2.5 sm:flex-row sm:items-center"
+      >
+        <div className="relative flex min-w-0 flex-1 items-center sm:max-w-sm">
+          <Search
+            className="pointer-events-none absolute left-3.5 h-[18px] w-[18px] shrink-0 text-[#52636A]"
+            strokeWidth={1.75}
+            aria-hidden="true"
+          />
+          <input
+            id="officer-search"
+            name="search"
+            type="search"
+            aria-label={t.officer.searchLabel}
+            placeholder={t.officer.searchPlaceholder}
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="h-10 w-full rounded-full border border-[#123C3A]/10 bg-white/80 pl-10 pr-4 text-xs text-[#123C3A] placeholder:text-[#52636A]/70 backdrop-blur-md transition-colors focus:border-[#187C68] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#187C68]/20"
+          />
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
+          <div className="relative flex flex-1 items-center sm:w-40 sm:flex-none">
+            <select
+              id="officer-status-filter"
+              name="status"
+              aria-label={t.officer.statusFilterLabel}
+              value={status}
+              onChange={(e) => setStatus(e.target.value)}
+              className="h-10 w-full appearance-none rounded-full border border-[#123C3A]/10 bg-white/80 pl-4 pr-9 text-xs font-medium text-[#123C3A] backdrop-blur-md transition-colors focus:border-[#187C68] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#187C68]/20"
+            >
+              <option value="">{t.officer.allStatuses}</option>
+              <option value="pending">{translateStatus(locale, "pending")}</option>
+              <option value="in_progress">
+                {translateStatus(locale, "in_progress")}
+              </option>
+              <option value="resolved">
+                {translateStatus(locale, "resolved")}
+              </option>
+            </select>
+            <ChevronDown
+              className="pointer-events-none absolute right-3 h-[18px] w-[18px] shrink-0 text-[#52636A]"
+              strokeWidth={1.75}
+              aria-hidden="true"
             />
           </div>
-          <select
-            id="officer-status-filter"
-            name="status"
-            aria-label={t.officer.statusFilterLabel}
-            value={status}
-            onChange={(e) => setStatus(e.target.value)}
-            className="h-10 rounded-xl border border-[#DCD8CD] bg-[#FFFDF8] px-3 text-sm text-[#0F382F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E6F64]"
-          >
-            <option value="">{t.officer.allStatuses}</option>
-            <option value="pending">{translateStatus(locale, "pending")}</option>
-            <option value="in_progress">
-              {translateStatus(locale, "in_progress")}
-            </option>
-            <option value="resolved">{translateStatus(locale, "resolved")}</option>
-          </select>
-          <select
-            id="officer-priority-filter"
-            name="priority"
-            aria-label={t.officer.priorityFilterLabel}
-            value={priority}
-            onChange={(e) => setPriority(e.target.value)}
-            className="h-10 rounded-xl border border-[#DCD8CD] bg-[#FFFDF8] px-3 text-sm text-[#0F382F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E6F64]"
-          >
-            <option value="">{t.officer.allPriorities}</option>
-            <option value="critical">
-              {translatePriority(locale, "critical")}
-            </option>
-            <option value="high">{translatePriority(locale, "high")}</option>
-            <option value="medium">{translatePriority(locale, "medium")}</option>
-            <option value="low">{translatePriority(locale, "low")}</option>
-          </select>
-        </CardContent>
-      </Card>
 
-      <Card className="overflow-hidden border-[#DCD8CD] bg-[#FFFDF8]">
-        <CardContent className="p-0">
-          {loading ? (
-            <div className="space-y-3 p-6" aria-label={t.officer.loadingComplaints}>
-              <Skeleton className="h-14 w-full rounded-xl" />
-              <Skeleton className="h-14 w-full rounded-xl" />
-              <Skeleton className="h-14 w-full rounded-xl" />
-            </div>
-          ) : error ? (
-            <div
-              role="alert"
-              className="flex flex-col items-start justify-between gap-3 p-6 text-sm text-[#8F351F] sm:flex-row sm:items-center"
+          <div className="relative flex flex-1 items-center sm:w-40 sm:flex-none">
+            <select
+              id="officer-priority-filter"
+              name="priority"
+              aria-label={t.officer.priorityFilterLabel}
+              value={priority}
+              onChange={(e) => setPriority(e.target.value)}
+              className="h-10 w-full appearance-none rounded-full border border-[#123C3A]/10 bg-white/80 pl-4 pr-9 text-xs font-medium text-[#123C3A] backdrop-blur-md transition-colors focus:border-[#187C68] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#187C68]/20"
             >
-              <span className="flex items-center gap-2">
-                <AlertCircle className="h-4 w-4 shrink-0" />
-                <span>{error}</span>
-              </span>
-              <Button variant="outline" size="sm" onClick={fetchComplaints}>
-                <RefreshCw className="h-4 w-4" />
-                {t.common.retry}
-              </Button>
-            </div>
-          ) : complaints.length === 0 ? (
-            <div className="p-6">
-              <EmptyState
-                icon={<ClipboardList className="h-6 w-6" />}
-                title={t.officer.noMatchingComplaints}
-                description={t.officer.assignedComplaintsSubtitle}
-                action={
-                  hasFilters ? (
-                    <Button variant="outline" size="sm" onClick={clearFilters}>
-                      {t.common.clearFilters}
-                    </Button>
-                  ) : undefined
-                }
-              />
-            </div>
-          ) : (
-            <>
-              {/* Mobile cards */}
-              <div className="divide-y divide-[#DCD8CD] md:hidden">
-                {complaints.map((c) => (
-                  <Link
-                    key={c._id}
-                    href={`/officer/complaints/${c._id}`}
-                    className="block space-y-2 p-4 transition-colors hover:bg-[#EEEAE0]/60"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-mono text-xs font-semibold text-[#1E6F64]">
-                        {c.complaintId}
-                      </span>
-                      <span className="text-[11px] text-[#6A7E78]">
-                        {new Date(c.createdAt).toLocaleDateString(dateLocale)}
-                      </span>
-                    </div>
-                    <p className="text-sm font-semibold text-[#0F382F]">
-                      {translateCategory(locale, c.category)}
-                    </p>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <Badge variant={PRIORITY_VARIANT[c.priority] ?? "secondary"}>
-                        {translatePriority(locale, c.priority)}
-                      </Badge>
-                      <Badge variant={STATUS_VARIANT[c.status] ?? "secondary"}>
-                        {translateStatus(locale, c.status)}
-                      </Badge>
-                    </div>
-                  </Link>
-                ))}
-              </div>
+              <option value="">{t.officer.allPriorities}</option>
+              <option value="critical">
+                {translatePriority(locale, "critical")}
+              </option>
+              <option value="high">{translatePriority(locale, "high")}</option>
+              <option value="medium">
+                {translatePriority(locale, "medium")}
+              </option>
+              <option value="low">{translatePriority(locale, "low")}</option>
+            </select>
+            <ChevronDown
+              className="pointer-events-none absolute right-3 h-[18px] w-[18px] shrink-0 text-[#52636A]"
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
+          </div>
 
-              {/* Desktop / Tablet editorial table */}
-              <div className="hidden overflow-x-auto md:block">
-                <table className="w-full text-left text-sm">
-                  <thead className="border-b border-[#DCD8CD] bg-[#EEEAE0]/70 text-xs font-semibold uppercase tracking-wider text-[#455F59]">
-                    <tr>
-                      <th className="px-4 py-3">{t.officer.tableId}</th>
-                      <th className="px-4 py-3">{t.officer.tableCategory}</th>
-                      <th className="px-4 py-3">{t.officer.tablePriority}</th>
-                      <th className="px-4 py-3">{t.officer.tableStatus}</th>
-                      <th className="px-4 py-3">{t.officer.tableSubmitted}</th>
-                      <th className="px-4 py-3 text-right">
-                        {t.officer.tableActions}
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#DCD8CD]">
-                    {complaints.map((c) => (
-                      <tr
-                        key={c._id}
-                        className="transition-colors hover:bg-[#EEEAE0]/45"
-                      >
-                        <td className="px-4 py-3.5 font-mono text-xs font-semibold text-[#1E6F64]">
-                          <Link
-                            href={`/officer/complaints/${c._id}`}
-                            className="hover:underline"
-                          >
-                            {c.complaintId}
-                          </Link>
-                        </td>
-                        <td className="px-4 py-3.5 font-medium text-[#0F382F]">
-                          {translateCategory(locale, c.category)}
-                        </td>
-                        <td className="px-4 py-3.5">
-                          <Badge
-                            variant={PRIORITY_VARIANT[c.priority] ?? "secondary"}
-                          >
-                            {translatePriority(locale, c.priority)}
-                          </Badge>
-                        </td>
-                        <td className="px-4 py-3.5">
-                          <Badge
-                            variant={STATUS_VARIANT[c.status] ?? "secondary"}
-                          >
-                            {translateStatus(locale, c.status)}
-                          </Badge>
-                        </td>
-                        <td className="px-4 py-3.5 text-xs text-[#6A7E78] tabular-nums">
-                          {new Date(c.createdAt).toLocaleDateString(dateLocale)}
-                        </td>
-                        <td className="px-4 py-3.5 text-right">
-                          <Link
-                            href={`/officer/complaints/${c._id}`}
-                            className="text-xs font-semibold text-[#1E6F64] hover:underline"
-                          >
-                            {t.common.viewDetails}
-                          </Link>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </>
+          {hasFilters && (
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1 rounded-full px-2.5 text-xs font-medium text-[#52636A] transition-colors hover:bg-[#8DDDD0]/20 hover:text-[#123C3A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]"
+            >
+              <X
+                className="h-[18px] w-[18px] shrink-0"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+              <span>{t.common.clearFilters}</span>
+            </button>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </div>
+
+      {/* Complaints List / Table */}
+      <section className="overflow-hidden rounded-2xl border border-[#123C3A]/10 bg-white/85 backdrop-blur-md shadow-[0_6px_22px_-14px_rgba(18,60,58,0.12)]">
+        {loading ? (
+          <div className="space-y-3 p-6" aria-label={t.officer.loadingComplaints}>
+            <Skeleton className="h-14 w-full rounded-xl" />
+            <Skeleton className="h-14 w-full rounded-xl" />
+            <Skeleton className="h-14 w-full rounded-xl" />
+          </div>
+        ) : error ? (
+          <div
+            role="alert"
+            className="flex flex-col items-start justify-between gap-3 p-6 text-sm text-[#991B1B] sm:flex-row sm:items-center"
+          >
+            <span className="flex items-center gap-2">
+              <AlertCircle
+                className="h-[18px] w-[18px] shrink-0"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+              <span>{error}</span>
+            </span>
+            <button
+              type="button"
+              onClick={fetchComplaints}
+              className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-red-200 bg-white px-4 text-xs font-medium text-[#991B1B] transition-colors hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]"
+            >
+              <RefreshCw
+                className="h-[18px] w-[18px] shrink-0"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+              <span>{t.common.retry}</span>
+            </button>
+          </div>
+        ) : complaints.length === 0 ? (
+          <div className="p-8">
+            <EmptyState
+              icon={
+                <ClipboardList
+                  className="h-[18px] w-[18px] shrink-0"
+                  strokeWidth={1.75}
+                />
+              }
+              title={t.officer.noMatchingComplaints}
+              description={t.officer.assignedComplaintsSubtitle}
+              action={
+                hasFilters ? (
+                  <button
+                    type="button"
+                    onClick={clearFilters}
+                    className="inline-flex h-9 cursor-pointer items-center rounded-full border border-[#123C3A]/15 bg-white px-4 text-xs font-medium text-[#123C3A] transition-colors hover:bg-[#8DDDD0]/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]"
+                  >
+                    {t.common.clearFilters}
+                  </button>
+                ) : undefined
+              }
+            />
+          </div>
+        ) : (
+          <>
+            {/* Mobile cards */}
+            <div className="divide-y divide-[#123C3A]/8 md:hidden">
+              {complaints.map((c) => (
+                <Link
+                  key={c._id}
+                  href={`/officer/complaints/${c._id}`}
+                  className="block space-y-2 p-4 transition-colors hover:bg-[#F7F8F3]/75"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-mono text-xs font-semibold text-[#187C68] tabular-nums">
+                      {c.complaintId}
+                    </span>
+                    <span className="text-[11px] text-[#52636A] tabular-nums">
+                      {new Date(c.createdAt).toLocaleDateString(dateLocale)}
+                    </span>
+                  </div>
+                  <p className="text-sm font-semibold text-[#123C3A]">
+                    {translateCategory(locale, c.category)}
+                  </p>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span
+                      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
+                        PRIORITY_PILL_CLASSES[c.priority] ??
+                        PRIORITY_PILL_CLASSES.low
+                      }`}
+                    >
+                      {translatePriority(locale, c.priority)}
+                    </span>
+                    <span
+                      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
+                        STATUS_PILL_CLASSES[c.status] ??
+                        STATUS_PILL_CLASSES.pending
+                      }`}
+                    >
+                      {translateStatus(locale, c.status)}
+                    </span>
+                  </div>
+                </Link>
+              ))}
+            </div>
+
+            {/* Desktop / Tablet clean table */}
+            <div className="hidden overflow-x-auto md:block">
+              <table className="w-full min-w-[640px] border-collapse text-left text-sm">
+                <thead className="border-b border-[#123C3A]/8 bg-[#F7F8F3]/80 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#52636A]">
+                  <tr>
+                    <th className="px-5 py-3">{t.officer.tableId}</th>
+                    <th className="px-4 py-3">{t.officer.tableCategory}</th>
+                    <th className="px-4 py-3">{t.officer.tablePriority}</th>
+                    <th className="px-4 py-3">{t.officer.tableStatus}</th>
+                    <th className="px-4 py-3">{t.officer.tableSubmitted}</th>
+                    <th className="px-5 py-3 text-right">
+                      {t.officer.tableActions}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#123C3A]/8">
+                  {complaints.map((c) => (
+                    <tr
+                      key={c._id}
+                      onClick={() => router.push(`/officer/complaints/${c._id}`)}
+                      className="cursor-pointer transition-colors hover:bg-[#F7F8F3]/80"
+                    >
+                      <td className="px-5 py-3.5 font-mono text-xs font-semibold text-[#187C68] tabular-nums">
+                        <Link
+                          href={`/officer/complaints/${c._id}`}
+                          onClick={(e) => e.stopPropagation()}
+                          className="hover:underline"
+                        >
+                          {c.complaintId}
+                        </Link>
+                      </td>
+                      <td className="px-4 py-3.5 font-medium text-[#123C3A]">
+                        {translateCategory(locale, c.category)}
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <span
+                          className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
+                            PRIORITY_PILL_CLASSES[c.priority] ??
+                            PRIORITY_PILL_CLASSES.low
+                          }`}
+                        >
+                          {translatePriority(locale, c.priority)}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <span
+                          className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
+                            STATUS_PILL_CLASSES[c.status] ??
+                            STATUS_PILL_CLASSES.pending
+                          }`}
+                        >
+                          {translateStatus(locale, c.status)}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3.5 text-xs text-[#52636A] tabular-nums">
+                        {new Date(c.createdAt).toLocaleDateString(dateLocale)}
+                      </td>
+                      <td className="px-5 py-3.5 text-right">
+                        <Link
+                          href={`/officer/complaints/${c._id}`}
+                          onClick={(e) => e.stopPropagation()}
+                          className="inline-flex items-center gap-1 text-xs font-medium text-[#187C68] transition-colors hover:text-[#123C3A]"
+                        >
+                          <span>{t.notifications.viewAction}</span>
+                          <span aria-hidden="true">→</span>
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+      </section>
     </div>
   );
 }

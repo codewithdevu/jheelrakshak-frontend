@@ -17,9 +17,6 @@ import { useAuth } from "@/components/AuthProvider";
 import { BeforeAfterComparison } from "@/components/BeforeAfterComparison";
 import { useLanguage } from "@/components/LanguageProvider";
 import { ProcessingTimeline } from "@/components/ProcessingTimeline";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
@@ -42,6 +39,21 @@ const STATUS_SEQUENCE: Complaint["status"][] = [
   "resolved",
 ];
 
+const PRIORITY_PILL_CLASSES: Record<Complaint["priority"], string> = {
+  critical: "border border-red-200/90 bg-red-50/90 text-[#991B1B]",
+  high: "border border-red-200/90 bg-red-50/90 text-[#991B1B]",
+  medium: "border border-amber-200/90 bg-amber-50/90 text-amber-800",
+  low: "border border-[#123C3A]/12 bg-[#F7F8F3] text-[#52636A]",
+};
+
+const STATUS_PILL_CLASSES: Record<Complaint["status"], string> = {
+  pending: "border border-amber-200/90 bg-amber-50/90 text-amber-800",
+  in_progress: "border border-[#187C68]/20 bg-[#8DDDD0]/25 text-[#123C3A]",
+  resolved: "border border-[#187C68]/25 bg-[#187C68]/12 text-[#123C3A]",
+};
+
+type TimelineTab = "history" | "routing";
+
 function OfficerComplaintDetailContent() {
   const params = useParams<{ id: string }>();
   const { refreshAuth } = useAuth();
@@ -60,8 +72,10 @@ function OfficerComplaintDetailContent() {
   const [confirmed, setConfirmed] = useState(false);
   const [resolving, setResolving] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
+  const [activeTab, setActiveTab] = useState<TimelineTab>("history");
 
   const dateLocale = locale === "hi" ? "hi-IN" : "en-IN";
+  const routingTabLabel = locale === "hi" ? "रूटिंग लॉग" : "Routing Log";
 
   const fetchDetail = useCallback(async () => {
     setLoading(true);
@@ -194,349 +208,495 @@ function OfficerComplaintDetailContent() {
     ? STATUS_SEQUENCE.indexOf(complaint.status)
     : -1;
   const trimmedNotesLength = getResolutionNotesTrimmedLength(resolutionNotes);
+  const progressLineWidth =
+    currentStageIndex <= 0 ? "0%" : currentStageIndex === 1 ? "50%" : "100%";
 
   return (
-    <div className="space-y-6">
-      <Link href="/officer/complaints" className="inline-block">
-        <Button variant="ghost" size="sm">
-          <ArrowLeft className="h-4 w-4" />
-          {t.common.backToComplaints}
-        </Button>
+    <div className="mx-auto max-w-6xl space-y-5">
+      <Link
+        href="/officer/complaints"
+        className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#123C3A]/10 bg-white/80 px-4 text-xs font-medium text-[#123C3A] backdrop-blur-md transition-colors hover:bg-[#8DDDD0]/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]"
+      >
+        <ArrowLeft
+          className="h-[18px] w-[18px] shrink-0"
+          strokeWidth={1.75}
+          aria-hidden="true"
+        />
+        <span>{t.common.backToComplaints}</span>
       </Link>
 
       {loading ? (
-        <Card className="border-[#DCD8CD] bg-[#FFFDF8]">
-          <CardContent
-            className="space-y-4 p-6"
-            aria-label={t.citizen.detailLoading}
-          >
-            <Skeleton className="h-6 w-40" />
-            <Skeleton className="h-8 w-64" />
-            <Skeleton className="h-24 w-full" />
-            <Skeleton className="h-64 w-full rounded-xl" />
-          </CardContent>
-        </Card>
+        <div
+          className="grid grid-cols-1 gap-6 lg:grid-cols-12"
+          aria-label={t.citizen.detailLoading}
+        >
+          <div className="space-y-6 lg:col-span-8">
+            <Skeleton className="h-52 w-full rounded-2xl" />
+            <Skeleton className="h-72 w-full rounded-2xl" />
+          </div>
+          <div className="lg:col-span-4">
+            <Skeleton className="h-80 w-full rounded-2xl" />
+          </div>
+        </div>
       ) : error || !complaint ? (
-        <Card className="border-[#DCD8CD] bg-[#FFFDF8]">
-          <CardContent className="p-6">
-            <EmptyState
-              icon={<AlertCircle className="h-6 w-6" />}
-              title={t.citizen.complaintNotFound}
-              description={error || t.citizen.complaintNotFound}
-              action={
-                <div className="flex flex-wrap items-center justify-center gap-2">
-                  <Button variant="outline" size="sm" onClick={fetchDetail}>
-                    <RefreshCw className="h-4 w-4" />
-                    {t.common.retry}
-                  </Button>
-                  <Link href="/officer/complaints">
-                    <Button variant="secondary" size="sm">
-                      {t.common.backToComplaints}
-                    </Button>
-                  </Link>
-                </div>
-              }
-            />
-          </CardContent>
-        </Card>
+        <div className="rounded-2xl border border-[#123C3A]/10 bg-white/85 p-6 backdrop-blur-md">
+          <EmptyState
+            icon={
+              <AlertCircle
+                className="h-[18px] w-[18px] shrink-0"
+                strokeWidth={1.75}
+              />
+            }
+            title={t.citizen.complaintNotFound}
+            description={error || t.citizen.complaintNotFound}
+            action={
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <button
+                  type="button"
+                  onClick={fetchDetail}
+                  className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-[#123C3A]/15 bg-white px-4 text-xs font-medium text-[#123C3A] transition-colors hover:bg-[#8DDDD0]/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]"
+                >
+                  <RefreshCw
+                    className="h-[18px] w-[18px] shrink-0"
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
+                  <span>{t.common.retry}</span>
+                </button>
+                <Link
+                  href="/officer/complaints"
+                  className="inline-flex h-9 items-center rounded-full bg-[#123C3A] px-4 text-xs font-medium text-white transition-colors hover:bg-[#187C68]"
+                >
+                  {t.common.backToComplaints}
+                </Link>
+              </div>
+            }
+          />
+        </div>
       ) : (
         <>
           {actionError && (
             <div
               role="alert"
-              className="flex items-center gap-2 rounded-xl border border-[#B85338]/35 bg-[#B85338]/10 p-3.5 text-sm text-[#8F351F]"
+              className="flex items-center gap-2.5 rounded-2xl border border-red-200/90 bg-red-50/85 p-4 text-sm text-[#991B1B]"
             >
-              <AlertCircle className="h-4 w-4 shrink-0" />
+              <AlertCircle
+                className="h-[18px] w-[18px] shrink-0"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
               <span>{actionError}</span>
             </div>
           )}
 
-          <Card className="border-[#DCD8CD] bg-[#FFFDF8]">
-            <CardHeader className="flex flex-col justify-between gap-4 border-b border-[#DCD8CD]/70 pb-5 sm:flex-row sm:items-center">
-              <div className="space-y-1.5">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-xs font-semibold text-[#1E6F64]">
-                    {complaint.complaintId}
-                  </span>
-                  <Badge
-                    variant={
-                      complaint.priority === "critical" ||
-                      complaint.priority === "high"
-                        ? "danger"
-                        : complaint.priority === "medium"
-                          ? "warning"
-                          : "secondary"
-                    }
-                  >
-                    {translatePriority(locale, complaint.priority)}
-                  </Badge>
-                  {(complaint.isDemoZone || complaint.isDemoWardFallback) && (
-                    <Badge variant="gold">{t.statuses.demoZoneBadge}</Badge>
-                  )}
-                </div>
-                <CardTitle className="font-serif text-xl font-bold text-[#0F382F] sm:text-2xl">
-                  {translateCategory(locale, complaint.category)}
-                </CardTitle>
-              </div>
+          {/* 12-Column Lakeglass Bento Grid */}
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
+            {/* LEFT (8 Cols): Compact Header + Evidence / Resolution Upload */}
+            <div className="space-y-6 lg:col-span-8">
+              {/* 1. Compact Header Card */}
+              <section className="rounded-2xl border border-[#123C3A]/10 bg-white/85 p-6 backdrop-blur-md shadow-[0_6px_22px_-14px_rgba(18,60,58,0.12)]">
+                <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
+                  <div className="min-w-0 space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-xs font-semibold text-[#187C68] tabular-nums">
+                        {complaint.complaintId}
+                      </span>
+                      <span
+                        className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
+                          PRIORITY_PILL_CLASSES[complaint.priority] ??
+                          PRIORITY_PILL_CLASSES.low
+                        }`}
+                      >
+                        {translatePriority(locale, complaint.priority)}
+                      </span>
+                      {(complaint.isDemoZone ||
+                        complaint.isDemoWardFallback) && (
+                        <span className="inline-flex items-center rounded-full border border-amber-200/90 bg-amber-50/90 px-2.5 py-0.5 text-[10px] font-semibold text-amber-800">
+                          {t.statuses.demoZoneBadge}
+                        </span>
+                      )}
+                    </div>
+                    <h1 className="jr-sans text-2xl font-semibold tracking-tight text-[#123C3A]">
+                      {translateCategory(locale, complaint.category)}
+                    </h1>
+                  </div>
 
-              <div className="flex flex-wrap items-center gap-2.5">
-                <Badge
-                  variant={
-                    complaint.status === "resolved"
-                      ? "success"
-                      : complaint.status === "pending"
-                        ? "warning"
-                        : "secondary"
-                  }
-                >
-                  {translateStatus(locale, complaint.status)}
-                </Badge>
-                {complaint.status === "pending" && (
-                  <Button
-                    variant="terracotta"
-                    size="sm"
-                    onClick={handleStartWork}
-                    disabled={updating}
-                  >
-                    <Play className="h-4 w-4" />
-                    {updating ? t.officer.updatingStatus : t.officer.startWork}
-                  </Button>
-                )}
-              </div>
-            </CardHeader>
-
-            <CardContent className="space-y-5 pt-5">
-              {/* Clear operational progression strip */}
-              <div className="grid grid-cols-3 gap-2 rounded-xl border border-[#DCD8CD] bg-[#EEEAE0]/55 p-2.5">
-                {STATUS_SEQUENCE.map((stage, idx) => {
-                  const completed = idx <= currentStageIndex;
-                  const active = idx === currentStageIndex;
-                  return (
-                    <div
-                      key={stage}
-                      className={`rounded-lg px-2.5 py-2 text-center text-xs font-semibold transition-colors ${
-                        active
-                          ? "bg-[#0F382F] text-white"
-                          : completed
-                            ? "bg-[#1E6F64]/15 text-[#0F382F]"
-                            : "text-[#6A7E78]"
+                  <div className="flex shrink-0 flex-wrap items-center gap-2">
+                    <span
+                      className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-medium ${
+                        STATUS_PILL_CLASSES[complaint.status] ??
+                        STATUS_PILL_CLASSES.pending
                       }`}
                     >
-                      {idx + 1}. {translateStatus(locale, stage)}
-                    </div>
-                  );
-                })}
-              </div>
-
-              <p className="text-sm leading-relaxed text-[#0F382F]">
-                {complaint.description}
-              </p>
-
-              <div className="flex flex-wrap gap-4 text-xs text-[#455F59]">
-                <span className="inline-flex items-center gap-1.5">
-                  <MapPin className="h-3.5 w-3.5 text-[#1E6F64]" />
-                  {complaint.location.coordinates[1].toFixed(6)},{" "}
-                  {complaint.location.coordinates[0].toFixed(6)}
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Calendar className="h-3.5 w-3.5 text-[#1E6F64]" />
-                  {new Date(complaint.createdAt).toLocaleString(dateLocale)}
-                </span>
-                {complaint.wardName && (
-                  <span className="rounded-md border border-[#DCD8CD] bg-[#EEEAE0]/70 px-2 py-0.5 text-[11px] font-medium text-[#0F382F]">
-                    {t.officer.wardLabel}: {complaint.wardName}
-                  </span>
-                )}
-              </div>
-
-              {complaint.status !== "resolved" && (
-                <div className="space-y-2">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-[#455F59]">
-                    {t.citizen.beforeEvidence}
-                  </p>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={complaint.beforeImage}
-                    alt={t.officer.citizenEvidenceAlt}
-                    className="max-h-96 w-full rounded-xl border border-[#DCD8CD] bg-[#EEEAE0] object-cover"
-                  />
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          {complaint.status === "in_progress" && (
-            <Card className="border-[#DCD8CD] bg-[#FFFDF8]">
-              <CardHeader className="border-b border-[#DCD8CD]/70 pb-4">
-                <CardTitle className="flex items-center gap-2 text-lg text-[#0F382F]">
-                  <CheckCircle2 className="h-5 w-5 text-[#1E6F64]" />
-                  {t.officer.uploadResolutionTitle}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="pt-5">
-                <form
-                  onSubmit={handleResolveSubmit}
-                  noValidate
-                  className="space-y-5"
-                >
-                  <div className="space-y-2">
-                    <label
-                      className="block text-sm font-medium text-[#0F382F]"
-                      htmlFor="after-photo"
-                    >
-                      {t.officer.afterPhotoLabel}
-                    </label>
-                    <label
-                      htmlFor="after-photo"
-                      className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[#DCD8CD] bg-[#F6F4EE]/75 p-6 text-center transition-colors hover:border-[#1E6F64]"
-                    >
-                      <Camera className="h-6 w-6 text-[#1E6F64]" />
-                      <span className="max-w-full break-all text-sm font-medium text-[#0F382F]">
-                        {afterFile ? afterFile.name : t.officer.selectAfterPhoto}
-                      </span>
-                      <input
-                        id="after-photo"
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp"
-                        onChange={handleAfterImageChange}
-                        className="hidden"
-                      />
-                    </label>
-                    {afterPreview && (
-                      <div className="overflow-hidden rounded-xl border border-[#DCD8CD] bg-[#EEEAE0]">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={afterPreview}
-                          alt={t.officer.afterPreviewAlt}
-                          className="max-h-64 w-full object-cover"
-                        />
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="space-y-2">
-                    <label
-                      className="block text-sm font-medium text-[#0F382F]"
-                      htmlFor="res-notes"
-                    >
-                      {t.officer.resolutionNotesLabel}
-                    </label>
-                    <textarea
-                      id="res-notes"
-                      required
-                      minLength={10}
-                      maxLength={2000}
-                      rows={3}
-                      aria-invalid={notesError ? true : undefined}
-                      value={resolutionNotes}
-                      onChange={(e) => {
-                        setResolutionNotes(e.target.value);
-                        if (notesError) setNotesError(null);
-                      }}
-                      placeholder={t.officer.resolutionNotesPlaceholder}
-                      className="w-full rounded-xl border border-[#DCD8CD] bg-[#FFFDF8] px-3.5 py-2.5 text-sm leading-relaxed text-[#0F382F] placeholder:text-[#6A7E78] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E6F64]"
-                    />
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#6A7E78]">
-                      <span>{t.officer.resolutionNotesHint}</span>
-                      <span className="tabular-nums">
-                        {trimmedNotesLength} / {MAX_RESOLUTION_NOTES_LENGTH}
-                      </span>
-                    </div>
-                    {notesError && (
-                      <p
-                        role="alert"
-                        className="text-xs font-medium text-[#8F351F]"
-                      >
-                        {notesError}
-                      </p>
-                    )}
-                  </div>
-
-                  <label className="flex items-start gap-2.5 text-sm text-[#0F382F]">
-                    <input
-                      type="checkbox"
-                      checked={confirmed}
-                      onChange={(e) => setConfirmed(e.target.checked)}
-                      required
-                      className="mt-1 h-4 w-4 rounded border-[#DCD8CD] accent-[#1E6F64]"
-                    />
-                    <span className="leading-relaxed">
-                      {t.officer.resolutionConfirm}
+                      {translateStatus(locale, complaint.status)}
                     </span>
-                  </label>
-
-                  {resolving && (
-                    <div className="space-y-1.5" aria-live="polite">
-                      <div className="flex justify-between text-xs text-[#455F59]">
-                        <span>{t.officer.progressLabel}</span>
-                        <span className="tabular-nums">{uploadProgress}%</span>
-                      </div>
-                      <div className="h-2 w-full overflow-hidden rounded-full bg-[#EEEAE0]">
-                        <div
-                          className="h-full bg-[#1E6F64] transition-all duration-300"
-                          style={{ width: `${uploadProgress}%` }}
+                    {complaint.status === "pending" && (
+                      <button
+                        type="button"
+                        onClick={handleStartWork}
+                        disabled={updating}
+                        className="inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#123C3A] px-4 text-xs font-medium text-white shadow-[0_8px_18px_-10px_rgba(18,60,58,0.6)] transition-colors hover:bg-[#187C68] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-60"
+                      >
+                        <Play
+                          className="h-[18px] w-[18px] shrink-0"
+                          strokeWidth={1.75}
+                          aria-hidden="true"
                         />
-                      </div>
-                    </div>
+                        <span>
+                          {updating
+                            ? t.officer.updatingStatus
+                            : t.officer.startWork}
+                        </span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <p className="mt-3 text-sm leading-relaxed text-[#52636A]">
+                  {complaint.description}
+                </p>
+
+                <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[#52636A]">
+                  <span className="inline-flex items-center gap-1.5 tabular-nums">
+                    <MapPin
+                      className="h-[18px] w-[18px] shrink-0 text-[#187C68]"
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
+                    <span>
+                      {complaint.location.coordinates[1].toFixed(6)},{" "}
+                      {complaint.location.coordinates[0].toFixed(6)}
+                    </span>
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 tabular-nums">
+                    <Calendar
+                      className="h-[18px] w-[18px] shrink-0 text-[#187C68]"
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
+                    <span>
+                      {new Date(complaint.createdAt).toLocaleString(dateLocale)}
+                    </span>
+                  </span>
+                  {complaint.wardName && (
+                    <span className="inline-flex items-center rounded-full border border-[#123C3A]/10 bg-[#F7F8F3] px-3 py-0.5 text-[11px] font-medium text-[#123C3A]">
+                      {complaint.wardName}
+                    </span>
                   )}
+                </div>
 
-                  <Button
-                    type="submit"
-                    variant="terracotta"
-                    disabled={resolving || !afterFile || !confirmed}
+                {/* Slim Horizontal 3-Step Progress Bar with Dots & Connecting Line */}
+                <div
+                  aria-label={`${translateStatus(locale, complaint.status)} (${currentStageIndex + 1}/3)`}
+                  className="mt-6 border-t border-[#123C3A]/8 pt-5"
+                >
+                  <div className="relative mx-auto flex max-w-md items-center justify-between">
+                    <div
+                      aria-hidden="true"
+                      className="absolute left-2.5 right-2.5 top-[7px] h-0.5 overflow-hidden rounded-full bg-[#123C3A]/12"
+                    >
+                      <div
+                        className="h-full rounded-full bg-[#187C68] transition-all duration-300"
+                        style={{ width: progressLineWidth }}
+                      />
+                    </div>
+                    {STATUS_SEQUENCE.map((stage, idx) => {
+                      const completed = idx <= currentStageIndex;
+                      const active = idx === currentStageIndex;
+                      return (
+                        <div
+                          key={stage}
+                          className="relative z-10 flex flex-col items-center gap-1.5"
+                        >
+                          <span
+                            aria-hidden="true"
+                            className={`h-4 w-4 rounded-full border-2 transition-colors ${
+                              active
+                                ? "border-[#123C3A] bg-[#123C3A] ring-4 ring-[#8DDDD0]/40"
+                                : completed
+                                  ? "border-[#187C68] bg-[#187C68]"
+                                  : "border-[#123C3A]/20 bg-white"
+                            }`}
+                          />
+                          <span
+                            className={`whitespace-nowrap text-[11px] ${
+                              active
+                                ? "font-semibold text-[#123C3A]"
+                                : completed
+                                  ? "font-medium text-[#187C68]"
+                                  : "text-[#52636A]"
+                            }`}
+                          >
+                            {translateStatus(locale, stage)}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </section>
+
+              {/* 2. Before & After Evidence (when resolved) OR Reported Photo + Upload Form */}
+              {complaint.status === "resolved" && complaint.afterImage ? (
+                <BeforeAfterComparison
+                  beforeImage={complaint.beforeImage}
+                  afterImage={complaint.afterImage}
+                  createdAt={complaint.createdAt}
+                  resolvedAt={complaint.resolvedAt}
+                  resolutionNotes={complaint.resolutionNotes}
+                />
+              ) : (
+                <section className="rounded-2xl border border-[#123C3A]/10 bg-white/85 p-6 backdrop-blur-md shadow-[0_6px_22px_-14px_rgba(18,60,58,0.12)]">
+                  <div className="mb-4 flex items-center justify-between gap-2 border-b border-[#123C3A]/8 pb-3.5">
+                    <h2 className="jr-sans text-base font-semibold tracking-tight text-[#123C3A]">
+                      {t.citizen.beforeEvidence}
+                    </h2>
+                    <span className="inline-flex items-center rounded-full border border-amber-200/90 bg-amber-50/90 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
+                      {t.citizen.beforeLabel}
+                    </span>
+                  </div>
+                  <div className="aspect-video w-full overflow-hidden rounded-xl border border-[#123C3A]/10 bg-[#F7F8F3]">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={complaint.beforeImage}
+                      alt={t.officer.citizenEvidenceAlt}
+                      className="h-full w-full object-cover"
+                    />
+                  </div>
+                </section>
+              )}
+
+              {/* Resolution Upload Form (in_progress only) */}
+              {complaint.status === "in_progress" && (
+                <section className="rounded-2xl border border-[#123C3A]/10 bg-white/85 p-6 backdrop-blur-md shadow-[0_6px_22px_-14px_rgba(18,60,58,0.12)]">
+                  <div className="mb-5 flex items-center gap-2 border-b border-[#123C3A]/8 pb-4">
+                    <CheckCircle2
+                      className="h-[18px] w-[18px] shrink-0 text-[#187C68]"
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
+                    <h2 className="jr-sans text-base font-semibold tracking-tight text-[#123C3A]">
+                      {t.officer.uploadResolutionTitle}
+                    </h2>
+                  </div>
+
+                  <form
+                    onSubmit={handleResolveSubmit}
+                    noValidate
+                    className="space-y-5"
                   >
-                    {resolving
-                      ? t.officer.submittingResolution
-                      : t.officer.submitResolution}
-                  </Button>
-                </form>
-              </CardContent>
-            </Card>
-          )}
+                    <div className="space-y-2">
+                      <label
+                        className="block text-sm font-medium text-[#123C3A]"
+                        htmlFor="after-photo"
+                      >
+                        {t.officer.afterPhotoLabel}
+                      </label>
+                      <label
+                        htmlFor="after-photo"
+                        className="group flex cursor-pointer flex-col items-center justify-center gap-2.5 rounded-2xl border border-dashed border-[#123C3A]/20 bg-[linear-gradient(180deg,rgba(141,221,208,0.12)_0%,rgba(247,248,243,0.75)_100%)] p-6 text-center transition-colors hover:border-[#187C68]/60 hover:bg-[linear-gradient(180deg,rgba(141,221,208,0.2)_0%,rgba(247,248,243,0.85)_100%)]"
+                      >
+                        <span className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-white text-[#187C68] shadow-sm transition-transform duration-200 group-hover:scale-105">
+                          <Camera
+                            className="h-[18px] w-[18px] shrink-0"
+                            strokeWidth={1.75}
+                            aria-hidden="true"
+                          />
+                        </span>
+                        <span className="max-w-full break-all text-sm font-medium text-[#123C3A]">
+                          {afterFile
+                            ? afterFile.name
+                            : t.officer.selectAfterPhoto}
+                        </span>
+                        <input
+                          id="after-photo"
+                          name="afterPhoto"
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          onChange={handleAfterImageChange}
+                          className="hidden"
+                        />
+                      </label>
+                      {afterPreview && (
+                        <div className="aspect-video w-full overflow-hidden rounded-xl border border-[#123C3A]/10 bg-[#F7F8F3]">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={afterPreview}
+                            alt={t.officer.afterPreviewAlt}
+                            className="h-full w-full object-cover"
+                          />
+                        </div>
+                      )}
+                    </div>
 
-          {complaint.status === "resolved" && complaint.afterImage && (
-            <BeforeAfterComparison
-              beforeImage={complaint.beforeImage}
-              afterImage={complaint.afterImage}
-              createdAt={complaint.createdAt}
-              resolvedAt={complaint.resolvedAt}
-              resolutionNotes={complaint.resolutionNotes}
-            />
-          )}
-
-          <ProcessingTimeline complaint={complaint} viewerRole="officer" />
-
-          {complaint.statusHistory?.length > 0 && (
-            <Card className="border-[#DCD8CD] bg-[#FFFDF8]">
-              <CardHeader className="border-b border-[#DCD8CD]/70 pb-4">
-                <CardTitle className="text-base text-[#0F382F]">
-                  {t.citizen.statusHistoryTitle}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3.5 pt-5">
-                {complaint.statusHistory.map((entry, idx) => (
-                  <div
-                    key={idx}
-                    className="flex flex-col justify-between gap-2 border-l-2 border-[#1E6F64] pl-3.5 text-sm sm:flex-row sm:items-start sm:gap-3"
-                  >
-                    <div>
-                      <p className="font-semibold text-[#0F382F]">
-                        {translateStatus(locale, entry.status)}
-                      </p>
-                      {entry.note && (
-                        <p className="text-xs leading-relaxed text-[#455F59]">
-                          {entry.note}
+                    <div className="space-y-2">
+                      <label
+                        className="block text-sm font-medium text-[#123C3A]"
+                        htmlFor="res-notes"
+                      >
+                        {t.officer.resolutionNotesLabel}
+                      </label>
+                      <textarea
+                        id="res-notes"
+                        name="resolutionNotes"
+                        required
+                        minLength={10}
+                        maxLength={2000}
+                        rows={3}
+                        aria-invalid={notesError ? true : undefined}
+                        value={resolutionNotes}
+                        onChange={(e) => {
+                          setResolutionNotes(e.target.value);
+                          if (notesError) setNotesError(null);
+                        }}
+                        placeholder={t.officer.resolutionNotesPlaceholder}
+                        className="w-full rounded-xl border border-[#123C3A]/15 bg-white px-3.5 py-2.5 text-sm leading-relaxed text-[#123C3A] placeholder:text-[#52636A]/65 transition-colors focus:border-[#187C68] focus:outline-none focus:ring-2 focus:ring-[#187C68]/20"
+                      />
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#52636A]">
+                        <span>{t.officer.resolutionNotesHint}</span>
+                        <span className="tabular-nums">
+                          {trimmedNotesLength} / {MAX_RESOLUTION_NOTES_LENGTH}
+                        </span>
+                      </div>
+                      {notesError && (
+                        <p
+                          role="alert"
+                          className="text-xs font-medium text-[#991B1B]"
+                        >
+                          {notesError}
                         </p>
                       )}
                     </div>
-                    <span className="shrink-0 text-xs text-[#6A7E78]">
-                      {new Date(entry.timestamp).toLocaleString(dateLocale)}
-                    </span>
-                  </div>
-                ))}
-              </CardContent>
-            </Card>
-          )}
+
+                    <label
+                      htmlFor="resolution-confirm"
+                      className="flex items-start gap-2.5 text-sm text-[#123C3A]"
+                    >
+                      <input
+                        id="resolution-confirm"
+                        name="resolutionConfirm"
+                        type="checkbox"
+                        checked={confirmed}
+                        onChange={(e) => setConfirmed(e.target.checked)}
+                        required
+                        className="mt-1 h-4 w-4 rounded border-[#123C3A]/20 accent-[#187C68]"
+                      />
+                      <span className="leading-relaxed">
+                        {t.officer.resolutionConfirm}
+                      </span>
+                    </label>
+
+                    {resolving && (
+                      <div className="space-y-1.5" aria-live="polite">
+                        <div className="flex justify-between text-xs text-[#52636A]">
+                          <span>{t.officer.progressLabel}</span>
+                          <span className="tabular-nums">{uploadProgress}%</span>
+                        </div>
+                        <div className="h-2 w-full overflow-hidden rounded-full bg-[#123C3A]/10">
+                          <div
+                            className="h-full rounded-full bg-[#187C68] transition-all duration-300"
+                            style={{ width: `${uploadProgress}%` }}
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                    <button
+                      type="submit"
+                      disabled={resolving || !afterFile || !confirmed}
+                      className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#123C3A] px-6 text-sm font-medium text-white shadow-[0_10px_22px_-12px_rgba(18,60,58,0.58)] transition-colors hover:bg-[#187C68] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50"
+                    >
+                      <CheckCircle2
+                        className="h-[18px] w-[18px] shrink-0"
+                        strokeWidth={1.75}
+                        aria-hidden="true"
+                      />
+                      <span>
+                        {resolving
+                          ? t.officer.submittingResolution
+                          : t.officer.submitResolution}
+                      </span>
+                    </button>
+                  </form>
+                </section>
+              )}
+            </div>
+
+            {/* RIGHT (4 Cols): Unified Tabbed Status History / Routing Log Card */}
+            <aside className="rounded-2xl border border-[#123C3A]/10 bg-white/85 p-5 backdrop-blur-md shadow-[0_6px_22px_-14px_rgba(18,60,58,0.12)] lg:sticky lg:top-6 lg:col-span-4">
+              <div
+                role="tablist"
+                aria-label={t.citizen.statusHistoryTitle}
+                className="mb-5 grid grid-cols-2 gap-1 rounded-full border border-[#123C3A]/8 bg-[#F7F8F3] p-1"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === "history"}
+                  onClick={() => setActiveTab("history")}
+                  className={`h-8 cursor-pointer rounded-full px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] ${
+                    activeTab === "history"
+                      ? "bg-[#123C3A] text-white shadow-xs"
+                      : "text-[#52636A] hover:text-[#123C3A]"
+                  }`}
+                >
+                  {t.citizen.statusHistoryTitle}
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === "routing"}
+                  onClick={() => setActiveTab("routing")}
+                  className={`h-8 cursor-pointer rounded-full px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] ${
+                    activeTab === "routing"
+                      ? "bg-[#123C3A] text-white shadow-xs"
+                      : "text-[#52636A] hover:text-[#123C3A]"
+                  }`}
+                >
+                  {routingTabLabel}
+                </button>
+              </div>
+
+              <div role="tabpanel">
+                {activeTab === "history" ? (
+                  complaint.statusHistory?.length > 0 ? (
+                    <div className="space-y-4">
+                      {complaint.statusHistory.map((entry, idx) => (
+                        <div
+                          key={idx}
+                          className="border-l-2 border-[#187C68] pl-3.5 text-sm"
+                        >
+                          <p className="font-semibold text-[#123C3A]">
+                            {translateStatus(locale, entry.status)}
+                          </p>
+                          {entry.note && (
+                            <p className="mt-0.5 text-xs leading-relaxed text-[#52636A]">
+                              {entry.note}
+                            </p>
+                          )}
+                          <p className="mt-1 text-[11px] text-[#52636A]/80 tabular-nums">
+                            {new Date(entry.timestamp).toLocaleString(
+                              dateLocale
+                            )}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="py-6 text-center text-xs text-[#52636A]">
+                      {t.common.unavailable}
+                    </p>
+                  )
+                ) : (
+                  <ProcessingTimeline
+                    complaint={complaint}
+                    viewerRole="officer"
+                    embedded
+                  />
+                )}
+              </div>
+            </aside>
+          </div>
         </>
       )}
     </div>
@@ -546,7 +706,7 @@ function OfficerComplaintDetailContent() {
 function OfficerDetailFallback() {
   const { t } = useLanguage();
   return (
-    <div className="min-h-screen bg-[#F6F4EE] p-8 text-sm text-[#455F59]">
+    <div className="mx-auto max-w-6xl rounded-2xl border border-[#123C3A]/10 bg-white/85 p-8 text-sm text-[#52636A] backdrop-blur-md">
       {t.citizen.detailLoading}
     </div>
   );

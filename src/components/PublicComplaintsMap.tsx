@@ -71,7 +71,33 @@ function MapViewportController({
   const map = useMap();
 
   useEffect(() => {
+    const container = map.getContainer();
+    let frameId: number | null = null;
+    const syncSize = () => {
+      if (frameId !== null) window.cancelAnimationFrame(frameId);
+      frameId = window.requestAnimationFrame(() => {
+        map.invalidateSize({ animate: false });
+      });
+    };
+
+    syncSize();
+    const timer = window.setTimeout(syncSize, 260);
+    const observer =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(syncSize)
+        : null;
+    observer?.observe(container);
+
+    return () => {
+      if (frameId !== null) window.cancelAnimationFrame(frameId);
+      window.clearTimeout(timer);
+      observer?.disconnect();
+    };
+  }, [map]);
+
+  useEffect(() => {
     if (!target) return;
+    map.invalidateSize({ animate: false });
     map.flyTo(target.center, target.zoom, { duration: 0.7 });
   }, [map, target]);
 
