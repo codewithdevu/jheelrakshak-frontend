@@ -121,7 +121,9 @@ export interface TranslationDictionary {
   };
   auth: {
     signInTitle: string;
+    signInSubtitle: string;
     createAccountTitle: string;
+    createAccountSubtitle: string;
     fullNameLabel: string;
     fullNamePlaceholder: string;
     emailLabel: string;
@@ -129,6 +131,18 @@ export interface TranslationDictionary {
     passwordLabel: string;
     passwordLoginPlaceholder: string;
     passwordRegisterPlaceholder: string;
+    passwordStrengthLabel: string;
+    passwordWeak: string;
+    passwordFair: string;
+    passwordStrong: string;
+    authPanelEyebrow: string;
+    authPanelHeadline: string;
+    authPanelHeadlineEmphasis: string;
+    authPanelCaption: string;
+    backToHome: string;
+    orShort: string;
+    loginImageAlt: string;
+    registerImageAlt: string;
     signInButton: string;
     signingInButton: string;
     createAccountButton: string;

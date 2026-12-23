@@ -7,9 +7,11 @@ import { cn } from "@/lib/utils";
 export function LanguageSwitcher({
   className,
   compact = false,
+  pill = false,
 }: {
   className?: string;
   compact?: boolean;
+  pill?: boolean;
 }) {
   const { locale, setLocale, t } = useLanguage();
 
@@ -18,7 +20,8 @@ export function LanguageSwitcher({
       role="group"
       aria-label={t.meta.languageLabel}
       className={cn(
-        "inline-flex shrink-0 items-center rounded-lg border border-[#DCD8CD] bg-white p-0.5 text-xs shadow-2xs",
+        "inline-flex shrink-0 items-center border border-[#DCD8CD] bg-white p-0.5 text-xs shadow-2xs",
+        pill ? "rounded-full" : "rounded-lg",
         className
       )}
     >
@@ -33,10 +36,11 @@ export function LanguageSwitcher({
         aria-pressed={locale === "en"}
         lang="en"
         className={cn(
-          "rounded-md px-2 py-1 font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E6F64]",
+          "px-2.5 py-1 font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E6F64]",
+          pill ? "rounded-full" : "rounded-md",
           locale === "en"
-            ? "bg-[#0F382F] text-white"
-            : "text-[#4B615A] hover:bg-[#EEEAE0] hover:text-[#0F382F]"
+            ? "bg-[#123C3A] text-white"
+            : "text-[#52636A] hover:bg-[#EEEAE0] hover:text-[#123C3A]"
         )}
       >
         {t.meta.switchToEnglish}
@@ -47,10 +51,11 @@ export function LanguageSwitcher({
         aria-pressed={locale === "hi"}
         lang="hi"
         className={cn(
-          "rounded-md px-2 py-1 font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E6F64]",
+          "px-2.5 py-1 font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E6F64]",
+          pill ? "rounded-full" : "rounded-md",
           locale === "hi"
-            ? "bg-[#0F382F] text-white"
-            : "text-[#4B615A] hover:bg-[#EEEAE0] hover:text-[#0F382F]"
+            ? "bg-[#123C3A] text-white"
+            : "text-[#52636A] hover:bg-[#EEEAE0] hover:text-[#123C3A]"
         )}
       >
         {t.meta.switchToHindi}
