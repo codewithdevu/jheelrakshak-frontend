@@ -134,11 +134,14 @@ export default function AdminDashboardPage() {
             <span className="font-medium text-[#123C3A]">{w.wardName}</span>
             {badge}
           </div>
-          <span className="text-xs font-medium text-[#52636A] tabular-nums">
-            {summaryLabel}
-          </span>
+          <div className="flex items-center gap-2 text-xs font-medium text-[#52636A] tabular-nums">
+            <span>{summaryLabel}</span>
+            <span className="rounded-full bg-[#123C3A]/6 px-2 py-0.5 text-[11px] font-semibold text-[#123C3A]">
+              {pct}%
+            </span>
+          </div>
         </div>
-        <div className="h-2 w-full overflow-hidden rounded-full bg-[#123C3A]/8">
+        <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#123C3A]/10">
           <div
             className={`h-full rounded-full transition-all duration-500 ${fillClass}`}
             style={{ width: `${pct}%` }}
@@ -192,8 +195,8 @@ export default function AdminDashboardPage() {
         className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
       >
         {/* 1. Total Complaints */}
-        <div className="flex h-full items-start gap-4 rounded-2xl border border-[#123C3A]/10 bg-white/85 bg-gradient-to-br from-[#8DDDD0]/20 to-white/75 p-5 backdrop-blur-md shadow-[0_6px_22px_-14px_rgba(18,60,58,0.14)]">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-[#123C3A] shadow-sm">
+        <div className="flex h-full items-start gap-4 rounded-2xl border border-[#123C3A]/12 bg-gradient-to-br from-[#8DDDD0]/28 via-white/95 to-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-[#123C3A] shadow-sm ring-1 ring-[#123C3A]/8">
             <ClipboardList
               className="h-[18px] w-[18px] shrink-0"
               strokeWidth={1.75}
@@ -205,9 +208,9 @@ export default function AdminDashboardPage() {
               {t.admin.totalComplaints}
             </p>
             {loading ? (
-              <Skeleton className="h-8 w-14 rounded-md" />
+              <Skeleton className="h-9 w-14 rounded-md" />
             ) : (
-              <p className="jr-sans text-2xl font-semibold leading-tight tracking-tight text-[#123C3A] tabular-nums">
+              <p className="jr-sans text-3xl font-bold leading-tight tracking-tight text-[#123C3A] tabular-nums">
                 <AnimatedCounter value={s?.total ?? 0} />
               </p>
             )}
@@ -220,7 +223,7 @@ export default function AdminDashboardPage() {
                 {loading ? "—" : s?.manualReview ?? 0}
               </Link>
               {!loading && (s?.demoFallback ?? 0) > 0 && (
-                <span className="ml-2 inline-flex items-center rounded-full border border-[#123C3A]/10 bg-white/80 px-2 py-0.5 text-[10px] font-medium text-[#52636A] tabular-nums">
+                <span className="ml-2 inline-flex items-center rounded-full border border-[#123C3A]/10 bg-white/90 px-2 py-0.5 text-[10px] font-medium text-[#52636A] tabular-nums">
                   {t.admin.demoFallbackCountLabel} {s?.demoFallback}
                 </span>
               )}
@@ -229,8 +232,8 @@ export default function AdminDashboardPage() {
         </div>
 
         {/* 2. Resolution Rate */}
-        <div className="flex h-full items-start gap-4 rounded-2xl border border-[#123C3A]/10 bg-white/85 bg-gradient-to-br from-[#187C68]/12 to-white/75 p-5 backdrop-blur-md shadow-[0_6px_22px_-14px_rgba(18,60,58,0.14)]">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-[#187C68] shadow-sm">
+        <div className="flex h-full items-start gap-4 rounded-2xl border border-[#123C3A]/12 bg-gradient-to-br from-[#187C68]/16 via-white/95 to-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-[#187C68] shadow-sm ring-1 ring-[#123C3A]/8">
             <CheckCircle2
               className="h-[18px] w-[18px] shrink-0"
               strokeWidth={1.75}
@@ -242,9 +245,9 @@ export default function AdminDashboardPage() {
               {t.admin.resolutionRate}
             </p>
             {loading ? (
-              <Skeleton className="h-8 w-16 rounded-md" />
+              <Skeleton className="h-9 w-16 rounded-md" />
             ) : (
-              <p className="jr-sans text-2xl font-semibold leading-tight tracking-tight text-[#123C3A] tabular-nums">
+              <p className="jr-sans text-3xl font-bold leading-tight tracking-tight text-[#123C3A] tabular-nums">
                 {s?.resolutionRate ?? 0}%
               </p>
             )}
@@ -258,8 +261,8 @@ export default function AdminDashboardPage() {
         </div>
 
         {/* 3. Avg Resolution Time */}
-        <div className="flex h-full items-start gap-4 rounded-2xl border border-[#123C3A]/10 bg-white/85 bg-gradient-to-br from-[#F7F8F3] to-[#8DDDD0]/14 p-5 backdrop-blur-md shadow-[0_6px_22px_-14px_rgba(18,60,58,0.14)]">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-[#123C3A] shadow-sm">
+        <div className="flex h-full items-start gap-4 rounded-2xl border border-[#123C3A]/12 bg-gradient-to-br from-[#8DDDD0]/14 via-[#F7F8F3]/90 to-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-[#123C3A] shadow-sm ring-1 ring-[#123C3A]/8">
             <Clock
               className="h-[18px] w-[18px] shrink-0"
               strokeWidth={1.75}
@@ -271,10 +274,13 @@ export default function AdminDashboardPage() {
               {t.admin.avgResolutionTime}
             </p>
             {loading ? (
-              <Skeleton className="h-8 w-20 rounded-md" />
+              <Skeleton className="h-9 w-20 rounded-md" />
             ) : (
-              <p className="jr-sans text-2xl font-semibold leading-tight tracking-tight text-[#123C3A] tabular-nums">
-                {s?.avgResolutionHours ?? 0} {t.admin.hoursSuffix}
+              <p className="jr-sans text-3xl font-bold leading-tight tracking-tight text-[#123C3A] tabular-nums">
+                {s?.avgResolutionHours ?? 0}{" "}
+                <span className="text-lg font-semibold text-[#52636A]">
+                  {t.admin.hoursSuffix}
+                </span>
               </p>
             )}
             <p className="jr-sans text-xs text-[#52636A]">
@@ -287,9 +293,15 @@ export default function AdminDashboardPage() {
         </div>
 
         {/* 4. High Priority */}
-        <div className="flex h-full items-start gap-4 rounded-2xl border border-[#123C3A]/10 bg-white/85 bg-gradient-to-br from-white/90 to-[#F7F8F3]/80 p-5 backdrop-blur-md shadow-[0_6px_22px_-14px_rgba(18,60,58,0.14)]">
+        <div
+          className={`flex h-full items-start gap-4 rounded-2xl border border-[#123C3A]/12 p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${
+            highPriorityCount > 0
+              ? "bg-gradient-to-br from-rose-100/60 via-white/95 to-white"
+              : "bg-gradient-to-br from-[#123C3A]/6 via-white/95 to-white"
+          }`}
+        >
           <span
-            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white shadow-sm ${
+            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white shadow-sm ring-1 ring-[#123C3A]/8 ${
               highPriorityCount > 0 ? "text-amber-700" : "text-[#52636A]"
             }`}
           >
@@ -304,10 +316,10 @@ export default function AdminDashboardPage() {
               {t.officer.highPriority}
             </p>
             {loading ? (
-              <Skeleton className="h-8 w-14 rounded-md" />
+              <Skeleton className="h-9 w-14 rounded-md" />
             ) : (
               <div className="flex items-center gap-2">
-                <p className="jr-sans text-2xl font-semibold leading-tight tracking-tight text-[#123C3A] tabular-nums">
+                <p className="jr-sans text-3xl font-bold leading-tight tracking-tight text-[#123C3A] tabular-nums">
                   <AnimatedCounter value={highPriorityCount} />
                 </p>
                 {highPriorityCount > 0 && (
@@ -329,7 +341,7 @@ export default function AdminDashboardPage() {
 
       {/* Lower Row 1 — Balanced Equal-Height Ward & Zone Analytics (7) + Geographic Hotspots (5) */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <section className="flex h-full flex-col rounded-2xl border border-[#123C3A]/10 bg-white/85 p-6 backdrop-blur-md shadow-[0_6px_22px_-14px_rgba(18,60,58,0.12)] lg:col-span-7">
+        <section className="flex h-full flex-col rounded-2xl border border-[#123C3A]/12 bg-white/90 p-6 shadow-sm backdrop-blur-md lg:col-span-7">
           <div className="mb-5 flex items-center gap-2 border-b border-[#123C3A]/8 pb-4">
             <TrendingUp
               className="h-[18px] w-[18px] shrink-0 text-[#187C68]"
@@ -421,16 +433,25 @@ export default function AdminDashboardPage() {
           </div>
         </section>
 
-        <section className="flex h-full flex-col rounded-2xl border border-[#123C3A]/10 bg-white/85 p-6 backdrop-blur-md shadow-[0_6px_22px_-14px_rgba(18,60,58,0.12)] lg:col-span-5">
-          <div className="mb-5 flex items-center gap-2 border-b border-[#123C3A]/8 pb-4">
-            <Flame
-              className="h-[18px] w-[18px] shrink-0 text-[#187C68]"
-              strokeWidth={1.75}
-              aria-hidden="true"
-            />
-            <h2 className="jr-sans text-base font-semibold tracking-tight text-[#123C3A]">
-              {t.admin.hotspotsTitle}
-            </h2>
+        <section className="flex h-full flex-col rounded-2xl border border-[#123C3A]/12 bg-white/90 p-6 shadow-sm backdrop-blur-md lg:col-span-5">
+          <div className="mb-5 flex items-center justify-between gap-2 border-b border-[#123C3A]/8 pb-4">
+            <div className="flex items-center gap-2">
+              <Flame
+                className="h-[18px] w-[18px] shrink-0 text-[#187C68]"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+              <h2 className="jr-sans text-base font-semibold tracking-tight text-[#123C3A]">
+                {t.admin.hotspotsTitle}
+              </h2>
+            </div>
+            <Link
+              href="/map"
+              className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-[#187C68] transition-colors hover:text-[#123C3A]"
+            >
+              <span>{locale === "hi" ? "लाइव मैप" : "Open Live Map"}</span>
+              <span aria-hidden="true">→</span>
+            </Link>
           </div>
 
           <div className="space-y-2.5">
@@ -450,33 +471,56 @@ export default function AdminDashboardPage() {
                 title={t.admin.noHotspots}
               />
             ) : (
-              data.hotspots.map((h, idx) => (
-                <div
-                  key={idx}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-[#123C3A]/6 bg-[#F7F8F3]/80 px-4 py-3 text-sm"
-                >
-                  <div className="min-w-0 space-y-0.5">
-                    <p className="font-mono text-xs font-semibold text-[#187C68] tabular-nums">
-                      {h._id.lat}, {h._id.lng}
-                    </p>
-                    <p className="truncate text-xs text-[#52636A]">
-                      {h.categories
-                        .map((cat) => translateCategory(locale, cat))
-                        .join(", ")}
-                    </p>
+              data.hotspots.map((h, idx) => {
+                const dotClass =
+                  h.count >= 3
+                    ? "bg-rose-500"
+                    : h.count >= 2
+                      ? "bg-amber-500"
+                      : "bg-[#187C68]";
+                return (
+                  <div
+                    key={idx}
+                    className="flex items-center justify-between gap-3 rounded-xl border border-[#123C3A]/8 bg-[#F7F8F3]/85 px-4 py-3 text-sm transition-colors hover:bg-[#8DDDD0]/12"
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#8DDDD0]/25 text-[#123C3A]">
+                        <MapPin
+                          className="h-[18px] w-[18px] shrink-0"
+                          strokeWidth={1.75}
+                          aria-hidden="true"
+                        />
+                      </span>
+                      <div className="min-w-0 space-y-0.5">
+                        <div className="flex items-center gap-2">
+                          <span
+                            aria-hidden="true"
+                            className={`h-2 w-2 shrink-0 rounded-full ${dotClass}`}
+                          />
+                          <p className="font-mono text-xs font-semibold text-[#123C3A] tabular-nums">
+                            {h._id.lat}, {h._id.lng}
+                          </p>
+                        </div>
+                        <p className="truncate text-xs text-[#52636A]">
+                          {h.categories
+                            .map((cat) => translateCategory(locale, cat))
+                            .join(", ")}
+                        </p>
+                      </div>
+                    </div>
+                    <span className="inline-flex shrink-0 items-center rounded-full border border-[#123C3A]/10 bg-white px-3 py-1 text-xs font-semibold text-[#123C3A] shadow-2xs tabular-nums">
+                      {formatLocalizedReportCount(locale, h.count)}
+                    </span>
                   </div>
-                  <span className="inline-flex shrink-0 items-center rounded-full border border-[#123C3A]/10 bg-white px-3 py-1 text-xs font-medium text-[#123C3A] tabular-nums">
-                    {formatLocalizedReportCount(locale, h.count)}
-                  </span>
-                </div>
-              ))
+                );
+              })
             )}
           </div>
         </section>
       </div>
 
       {/* Lower Row 2 — Officer Performance */}
-      <section className="rounded-2xl border border-[#123C3A]/10 bg-white/85 p-6 backdrop-blur-md shadow-[0_6px_22px_-14px_rgba(18,60,58,0.12)]">
+      <section className="rounded-2xl border border-[#123C3A]/12 bg-white/90 p-6 shadow-sm backdrop-blur-md">
         <div className="mb-4 flex items-center justify-between gap-2 border-b border-[#123C3A]/8 pb-4">
           <h2 className="jr-sans text-base font-semibold tracking-tight text-[#123C3A]">
             {t.admin.officerPerformanceTitle}
@@ -550,7 +594,7 @@ export default function AdminDashboardPage() {
 
       {/* Recent Intake Queue */}
       {data && data.recentComplaints?.length > 0 && (
-        <section className="rounded-2xl border border-[#123C3A]/10 bg-white/85 p-6 backdrop-blur-md shadow-[0_6px_22px_-14px_rgba(18,60,58,0.12)]">
+        <section className="rounded-2xl border border-[#123C3A]/12 bg-white/90 p-6 shadow-sm backdrop-blur-md">
           <div className="mb-4 border-b border-[#123C3A]/8 pb-4">
             <h2 className="jr-sans text-base font-semibold tracking-tight text-[#123C3A]">
               {t.admin.recentComplaintsTitle}

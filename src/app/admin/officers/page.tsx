@@ -19,6 +19,14 @@ import { filterActiveWards } from "@/lib/adminOperations";
 import { AdminOfficer, AdminWard, ApiError, adminApi } from "@/lib/api";
 import { validateOfficerWardAssignmentLocalized } from "@/lib/i18n/adminHelpers";
 
+function getOfficerInitials(name?: string | null): string {
+  if (!name) return "OF";
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "OF";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
 export default function AdminOfficersPage() {
   const { refreshAuth } = useAuth();
   const { locale, t } = useLanguage();
@@ -277,19 +285,21 @@ export default function AdminOfficersPage() {
       )}
 
       {/* Create Officer Top Card */}
-      <section className="rounded-2xl border border-[#123C3A]/10 bg-white/85 p-6 backdrop-blur-md shadow-[0_6px_22px_-14px_rgba(18,60,58,0.12)]">
-        <div className="mb-5 flex items-center gap-2 border-b border-[#123C3A]/8 pb-4">
-          <UserPlus
-            className="h-[18px] w-[18px] shrink-0 text-[#187C68]"
-            strokeWidth={1.75}
-            aria-hidden="true"
-          />
+      <section className="overflow-hidden rounded-2xl border border-[#123C3A]/12 bg-white/90 shadow-sm backdrop-blur-md">
+        <div className="flex items-center gap-2.5 border-b border-[#123C3A]/8 bg-[#F7F8F3]/75 px-6 py-4">
+          <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-[#187C68] shadow-xs ring-1 ring-[#123C3A]/8">
+            <UserPlus
+              className="h-[18px] w-[18px] shrink-0"
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
+          </span>
           <h2 className="jr-sans text-base font-semibold tracking-tight text-[#123C3A]">
             {t.admin.createOfficerTitle}
           </h2>
         </div>
 
-        <form onSubmit={handleCreate} className="space-y-5">
+        <form onSubmit={handleCreate} className="space-y-5 p-6">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div className="space-y-1.5">
               <label
@@ -418,17 +428,19 @@ export default function AdminOfficersPage() {
       </section>
 
       {/* Registered Officers List */}
-      <section className="rounded-2xl border border-[#123C3A]/10 bg-white/85 p-6 backdrop-blur-md shadow-[0_6px_22px_-14px_rgba(18,60,58,0.12)]">
-        <div className="mb-4 flex items-center justify-between gap-2 border-b border-[#123C3A]/8 pb-4">
+      <section className="overflow-hidden rounded-2xl border border-[#123C3A]/12 bg-white/90 shadow-sm backdrop-blur-md">
+        <div className="flex items-center justify-between gap-2 border-b border-[#123C3A]/8 bg-[#F7F8F3]/75 px-6 py-4">
           <h2 className="jr-sans text-base font-semibold tracking-tight text-[#123C3A]">
             {t.admin.registeredOfficersTitle}
           </h2>
           {!loading && !loadError && (
-            <span className="inline-flex h-6 items-center rounded-full border border-[#123C3A]/10 bg-[#F7F8F3] px-2.5 text-[11px] font-semibold text-[#123C3A] tabular-nums">
+            <span className="inline-flex h-6 items-center rounded-full border border-[#123C3A]/10 bg-white px-2.5 text-[11px] font-semibold text-[#123C3A] tabular-nums">
               {officers.length}
             </span>
           )}
         </div>
+
+        <div className="px-6 py-2">
 
         {loading ? (
           <div className="space-y-3" aria-label={t.admin.loadingOfficers}>
@@ -487,43 +499,58 @@ export default function AdminOfficersPage() {
                   key={o._id}
                   className="flex flex-col justify-between gap-4 py-4 first:pt-1 last:pb-1 lg:flex-row lg:items-center"
                 >
-                  <div className="space-y-1.5">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p className="font-semibold text-[#123C3A]">{o.name}</p>
-                      <span
-                        className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
-                          o.isActive
-                            ? "border border-[#187C68]/25 bg-[#187C68]/12 text-[#123C3A]"
-                            : "border border-[#123C3A]/12 bg-[#F7F8F3] text-[#52636A]"
-                        }`}
-                      >
-                        {o.isActive
-                          ? t.admin.activeBadge
-                          : t.admin.inactiveBadge}
-                      </span>
-                    </div>
-                    <p className="text-xs text-[#52636A] tabular-nums">{o.email}</p>
-                    <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                      <MapPin
-                        className="h-[18px] w-[18px] shrink-0 text-[#187C68]"
-                        strokeWidth={1.75}
-                        aria-hidden="true"
-                      />
-                      <span className="text-[#52636A]">
-                        {t.admin.assignedWardLabel}
-                      </span>
-                      {o.assignedWard ? (
-                        <span className="inline-flex items-center rounded-full border border-[#187C68]/25 bg-[#8DDDD0]/25 px-2.5 py-0.5 text-[10px] font-semibold text-[#123C3A] tabular-nums">
-                          {o.assignedWard.code} — {o.assignedWard.name}
-                          {currentWardInactive
-                            ? ` (${t.admin.inactiveBadge})`
-                            : ""}
+                  <div className="flex items-center gap-3.5">
+                    <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#123C3A]/10 text-xs font-semibold text-[#123C3A] ring-1 ring-[#123C3A]/10">
+                      {getOfficerInitials(o.name)}
+                    </span>
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="font-semibold text-[#123C3A]">{o.name}</p>
+                        <span
+                          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
+                            o.isActive
+                              ? "border border-[#187C68]/25 bg-[#187C68]/12 text-[#123C3A]"
+                              : "border border-[#123C3A]/12 bg-[#F7F8F3] text-[#52636A]"
+                          }`}
+                        >
+                          <span
+                            aria-hidden="true"
+                            className={`h-1.5 w-1.5 rounded-full ${
+                              o.isActive ? "bg-[#187C68]" : "bg-[#52636A]/55"
+                            }`}
+                          />
+                          <span>
+                            {o.isActive
+                              ? t.admin.activeBadge
+                              : t.admin.inactiveBadge}
+                          </span>
                         </span>
-                      ) : (
-                        <span className="inline-flex items-center rounded-full border border-amber-200/90 bg-amber-50/90 px-2.5 py-0.5 text-[10px] font-semibold text-amber-800">
-                          {t.admin.unassignedLabel}
+                      </div>
+                      <p className="text-xs text-[#52636A] tabular-nums">
+                        {o.email}
+                      </p>
+                      <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                        <MapPin
+                          className="h-[18px] w-[18px] shrink-0 text-[#187C68]"
+                          strokeWidth={1.75}
+                          aria-hidden="true"
+                        />
+                        <span className="text-[#52636A]">
+                          {t.admin.assignedWardLabel}
                         </span>
-                      )}
+                        {o.assignedWard ? (
+                          <span className="inline-flex items-center rounded-full border border-[#187C68]/25 bg-[#8DDDD0]/25 px-2.5 py-0.5 text-[10px] font-semibold text-[#123C3A] tabular-nums">
+                            {o.assignedWard.code} — {o.assignedWard.name}
+                            {currentWardInactive
+                              ? ` (${t.admin.inactiveBadge})`
+                              : ""}
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center rounded-full border border-amber-200/90 bg-amber-50/90 px-2.5 py-0.5 text-[10px] font-semibold text-amber-800">
+                            {t.admin.unassignedLabel}
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </div>
 
@@ -600,6 +627,7 @@ export default function AdminOfficersPage() {
             })}
           </div>
         )}
+        </div>
       </section>
     </div>
   );
