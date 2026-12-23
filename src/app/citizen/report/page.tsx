@@ -7,6 +7,7 @@ import {
   AlertCircle,
   Camera,
   CheckCircle2,
+  ChevronDown,
   Crosshair,
   Loader2,
   MapPin,
@@ -14,8 +15,6 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { useLanguage } from "@/components/LanguageProvider";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/components/ui/toast";
 import { ApiError, complaintsApi } from "@/lib/api";
 import { translateCategory } from "@/lib/i18n";
@@ -25,7 +24,7 @@ import { COMPLAINT_CATEGORIES, ComplaintCategory } from "@/types/complaint";
 function MapFallback() {
   const { t } = useLanguage();
   return (
-    <div className="flex h-64 w-full items-center justify-center rounded-xl border border-[#DCD8CD] bg-[#EEEAE0]/70 text-sm text-[#455F59]">
+    <div className="flex h-64 w-full items-center justify-center rounded-2xl border border-[#123C3A]/10 bg-[#F7F8F3]/80 text-sm text-[#52636A]">
       {t.common.loading}
     </div>
   );
@@ -169,43 +168,48 @@ export default function ReportIssuePage() {
 
   return (
     <div className="mx-auto w-full max-w-3xl">
-      <Card className="border-[#DCD8CD] bg-[#FFFDF8]">
-          <CardHeader className="border-b border-[#DCD8CD]/70 pb-5">
-            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#1E6F64]">
-              {t.meta.civicEdition}
-            </p>
-            <CardTitle className="font-serif text-2xl font-bold text-[#0F382F] sm:text-3xl">
-              {t.citizen.reportTitle}
-            </CardTitle>
-            <p className="text-sm leading-relaxed text-[#455F59]">
-              {t.citizen.reportSubtitle}
-            </p>
-          </CardHeader>
+      <div className="overflow-hidden rounded-2xl border border-[#123C3A]/10 bg-white/85 backdrop-blur-md shadow-[0_8px_28px_-16px_rgba(18,60,58,0.16)]">
+        <header className="space-y-1.5 border-b border-[#123C3A]/8 px-5 py-5 sm:px-7 sm:py-6">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#187C68]">
+            {t.meta.civicEdition}
+          </p>
+          <h1 className="jr-sans text-2xl font-semibold tracking-tight text-[#123C3A] sm:text-3xl">
+            {t.citizen.reportTitle}
+          </h1>
+          <p className="text-sm leading-relaxed text-[#52636A]">
+            {t.citizen.reportSubtitle}
+          </p>
+        </header>
 
-          <CardContent className="pt-6">
-            <form onSubmit={handleSubmit} noValidate className="space-y-8">
-              {error && (
-                <div
-                  role="alert"
-                  className="flex items-start gap-2.5 rounded-xl border border-[#B85338]/35 bg-[#B85338]/10 p-3.5 text-sm text-[#8F351F]"
+        <div className="p-5 sm:p-7">
+          <form onSubmit={handleSubmit} noValidate className="space-y-8">
+            {error && (
+              <div
+                role="alert"
+                className="flex items-start gap-2.5 rounded-2xl border border-red-200/90 bg-red-50/90 p-3.5 text-sm text-[#B42318]"
+              >
+                <AlertCircle
+                  className="mt-0.5 h-[18px] w-[18px] shrink-0"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+                <span>{error}</span>
+              </div>
+            )}
+
+            <section className="space-y-4">
+              <h2 className="jr-sans border-b border-[#123C3A]/8 pb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#52636A]">
+                {t.citizen.reportStep1Label}
+              </h2>
+
+              <div className="space-y-1.5">
+                <label
+                  className="block text-sm font-medium text-[#123C3A]"
+                  htmlFor="category"
                 >
-                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                  <span>{error}</span>
-                </div>
-              )}
-
-              <section className="space-y-4">
-                <h2 className="border-b border-[#DCD8CD]/70 pb-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#455F59]">
-                  {t.citizen.reportStep1Label}
-                </h2>
-
-                <div className="space-y-2">
-                  <label
-                    className="block text-sm font-medium text-[#0F382F]"
-                    htmlFor="category"
-                  >
-                    {t.citizen.categoryField}
-                  </label>
+                  {t.citizen.categoryField}
+                </label>
+                <div className="relative flex items-center">
                   <select
                     id="category"
                     name="category"
@@ -213,7 +217,7 @@ export default function ReportIssuePage() {
                     onChange={(e) =>
                       setCategory(e.target.value as ComplaintCategory)
                     }
-                    className="flex h-10 w-full rounded-xl border border-[#DCD8CD] bg-[#FFFDF8] px-3 py-2 text-sm text-[#0F382F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E6F64]"
+                    className="h-11 w-full appearance-none rounded-xl border border-[#123C3A]/15 bg-white pl-3.5 pr-10 text-sm text-[#123C3A] transition-colors focus-visible:border-[#187C68] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]/20"
                   >
                     {COMPLAINT_CATEGORIES.map((cat) => (
                       <option key={cat} value={cat}>
@@ -221,118 +225,140 @@ export default function ReportIssuePage() {
                       </option>
                     ))}
                   </select>
-                </div>
-
-                <div className="space-y-2">
-                  <label
-                    className="block text-sm font-medium text-[#0F382F]"
-                    htmlFor="description"
-                  >
-                    {t.citizen.descriptionField}
-                  </label>
-                  <textarea
-                    id="description"
-                    name="description"
-                    required
-                    minLength={10}
-                    maxLength={2000}
-                    rows={4}
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
-                    placeholder={t.citizen.descriptionPlaceholder}
-                    className="w-full rounded-xl border border-[#DCD8CD] bg-[#FFFDF8] px-3.5 py-2.5 text-sm leading-relaxed text-[#0F382F] placeholder:text-[#6A7E78] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E6F64]"
+                  <ChevronDown
+                    className="pointer-events-none absolute right-3.5 h-4 w-4 shrink-0 text-[#52636A]"
+                    strokeWidth={1.75}
+                    aria-hidden="true"
                   />
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#6A7E78]">
-                    <span>{t.citizen.descriptionHint}</span>
-                    <span className="tabular-nums">
-                      {description.trim().length} / 2000
-                    </span>
-                  </div>
                 </div>
-              </section>
+              </div>
 
-              <section className="space-y-3">
-                <h2 className="border-b border-[#DCD8CD]/70 pb-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#455F59]">
-                  {t.citizen.reportStep2Label}
-                </h2>
-
-                <div className="space-y-2">
-                  <span className="block text-sm font-medium text-[#0F382F]">
-                    {t.citizen.photoField}
+              <div className="space-y-1.5">
+                <label
+                  className="block text-sm font-medium text-[#123C3A]"
+                  htmlFor="description"
+                >
+                  {t.citizen.descriptionField}
+                </label>
+                <textarea
+                  id="description"
+                  name="description"
+                  required
+                  minLength={10}
+                  maxLength={2000}
+                  rows={4}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder={t.citizen.descriptionPlaceholder}
+                  className="w-full rounded-xl border border-[#123C3A]/15 bg-white px-3.5 py-2.5 text-sm leading-relaxed text-[#123C3A] placeholder:text-[#52636A]/65 transition-colors focus-visible:border-[#187C68] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]/20"
+                />
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#52636A]/85">
+                  <span>{t.citizen.descriptionHint}</span>
+                  <span className="tabular-nums">
+                    {description.trim().length} / 2000
                   </span>
-                  <label
-                    htmlFor="photo"
-                    className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[#DCD8CD] bg-[#F6F4EE]/75 p-6 text-center transition-colors hover:border-[#1E6F64]"
-                  >
-                    <Camera className="h-7 w-7 text-[#1E6F64]" />
-                    <span className="max-w-full break-all text-sm font-medium text-[#0F382F]">
-                      {imageFile
-                        ? `${t.citizen.photoSelectedLabel} ${imageFile.name}`
-                        : t.citizen.photoTapHint}
-                    </span>
-                    {imageFile && (
-                      <span className="text-xs text-[#6A7E78]">
-                        {t.citizen.changePhotoHint}
-                      </span>
-                    )}
-                    <input
-                      id="photo"
-                      name="image"
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      onChange={handleImageChange}
-                      className="hidden"
+                </div>
+              </div>
+            </section>
+
+            <section className="space-y-3">
+              <h2 className="jr-sans border-b border-[#123C3A]/8 pb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#52636A]">
+                {t.citizen.reportStep2Label}
+              </h2>
+
+              <div className="space-y-2">
+                <span className="block text-sm font-medium text-[#123C3A]">
+                  {t.citizen.photoField}
+                </span>
+                <label
+                  htmlFor="photo"
+                  className="group flex cursor-pointer flex-col items-center justify-center gap-2.5 rounded-2xl border border-dashed border-[#123C3A]/20 bg-[linear-gradient(180deg,rgba(141,221,208,0.12)_0%,rgba(247,248,243,0.75)_100%)] p-6 text-center transition-colors hover:border-[#187C68]/60 hover:bg-[linear-gradient(180deg,rgba(141,221,208,0.2)_0%,rgba(247,248,243,0.85)_100%)]"
+                >
+                  <span className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-white text-[#187C68] shadow-sm transition-transform duration-200 group-hover:scale-105">
+                    <Camera
+                      className="h-5 w-5 shrink-0"
+                      strokeWidth={1.75}
+                      aria-hidden="true"
                     />
-                  </label>
-                  {imagePreview && (
-                    <div className="mt-3 overflow-hidden rounded-xl border border-[#DCD8CD] bg-[#EEEAE0]">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={imagePreview}
-                        alt={t.citizen.photoField}
-                        className="max-h-64 w-full object-cover"
-                      />
-                    </div>
-                  )}
-                </div>
-              </section>
-
-              <section className="space-y-3">
-                <h2 className="border-b border-[#DCD8CD]/70 pb-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#455F59]">
-                  {t.citizen.reportStep3Label}
-                </h2>
-
-                <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
-                  <span className="text-sm font-medium text-[#0F382F]">
-                    {t.citizen.gpsField}
                   </span>
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    onClick={handleDetectLocation}
-                    disabled={gpsLoading}
-                  >
-                    {gpsLoading ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <Crosshair className="h-4 w-4" />
-                    )}
+                  <span className="max-w-full break-all text-sm font-medium text-[#123C3A]">
+                    {imageFile
+                      ? `${t.citizen.photoSelectedLabel} ${imageFile.name}`
+                      : t.citizen.photoTapHint}
+                  </span>
+                  {imageFile && (
+                    <span className="text-xs text-[#52636A]">
+                      {t.citizen.changePhotoHint}
+                    </span>
+                  )}
+                  <input
+                    id="photo"
+                    name="image"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={handleImageChange}
+                    className="hidden"
+                  />
+                </label>
+                {imagePreview && (
+                  <div className="mt-3 overflow-hidden rounded-2xl border border-[#123C3A]/10 bg-[#F7F8F3]">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={imagePreview}
+                      alt={t.citizen.photoField}
+                      className="max-h-64 w-full object-cover"
+                    />
+                  </div>
+                )}
+              </div>
+            </section>
+
+            <section className="space-y-3">
+              <h2 className="jr-sans border-b border-[#123C3A]/8 pb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#52636A]">
+                {t.citizen.reportStep3Label}
+              </h2>
+
+              <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
+                <span className="text-sm font-medium text-[#123C3A]">
+                  {t.citizen.gpsField}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleDetectLocation}
+                  disabled={gpsLoading}
+                  className="inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#187C68] px-4 text-xs font-medium text-white shadow-[0_8px_18px_-10px_rgba(24,124,104,0.65)] transition-colors hover:bg-[#123C3A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-60"
+                >
+                  {gpsLoading ? (
+                    <Loader2
+                      className="h-4 w-4 shrink-0 animate-spin"
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <Crosshair
+                      className="h-4 w-4 shrink-0"
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span>
                     {gpsLoading
                       ? t.citizen.detectingGps
                       : t.citizen.detectLocation}
-                  </Button>
+                  </span>
+                </button>
+              </div>
+
+              {gpsError && (
+                <div
+                  role="alert"
+                  className="rounded-xl border border-amber-200/90 bg-amber-50/90 p-3 text-xs leading-relaxed text-amber-800"
+                >
+                  {gpsError}
                 </div>
+              )}
 
-                {gpsError && (
-                  <div
-                    role="alert"
-                    className="rounded-xl border border-[#B38734]/35 bg-[#B38734]/12 p-3 text-xs leading-relaxed text-[#6F5014]"
-                  >
-                    {gpsError}
-                  </div>
-                )}
-
+              <div className="overflow-hidden rounded-2xl border border-[#123C3A]/10">
                 <LocationPickerMap
                   latitude={latitude}
                   longitude={longitude}
@@ -342,63 +368,86 @@ export default function ReportIssuePage() {
                     setAccuracy(null);
                   }}
                 />
+              </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#455F59]">
-                  <span className="inline-flex items-center gap-1.5">
-                    {hasPinnedLocation ? (
-                      <CheckCircle2 className="h-3.5 w-3.5 text-[#1E6F64]" />
-                    ) : (
-                      <MapPin className="h-3.5 w-3.5 text-[#1E6F64]" />
-                    )}
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#52636A]">
+                <span className="inline-flex items-center gap-1.5">
+                  {hasPinnedLocation ? (
+                    <CheckCircle2
+                      className="h-4 w-4 shrink-0 text-[#187C68]"
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <MapPin
+                      className="h-4 w-4 shrink-0 text-[#187C68]"
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span className="tabular-nums">
                     {hasPinnedLocation
                       ? `${t.common.coordinates}: ${latitude}, ${longitude}`
                       : t.citizen.gpsHint}
                   </span>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {hasPinnedLocation && (
-                      <span className="rounded-full border border-[#1E6F64]/25 bg-[#1E6F64]/10 px-2.5 py-0.5 font-medium text-[#0F382F]">
-                        {t.citizen.gpsSelectedStatus}
-                      </span>
-                    )}
-                    {accuracy !== null && (
-                      <span className="rounded-full border border-[#DCD8CD] bg-[#EEEAE0] px-2.5 py-0.5 font-medium text-[#0F382F]">
-                        {t.citizen.accuracyPrefix} ±{accuracy} m
-                      </span>
-                    )}
-                  </div>
+                </span>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {hasPinnedLocation && (
+                    <span className="rounded-full border border-[#187C68]/25 bg-[#8DDDD0]/25 px-2.5 py-0.5 font-medium text-[#123C3A]">
+                      {t.citizen.gpsSelectedStatus}
+                    </span>
+                  )}
+                  {accuracy !== null && (
+                    <span className="rounded-full border border-[#123C3A]/10 bg-[#F7F8F3] px-2.5 py-0.5 font-medium text-[#123C3A] tabular-nums">
+                      {t.citizen.accuracyPrefix} ±{accuracy} m
+                    </span>
+                  )}
                 </div>
-              </section>
+              </div>
+            </section>
 
-              {submitting && (
-                <div className="space-y-1.5" aria-live="polite">
-                  <div className="flex justify-between text-xs text-[#455F59]">
-                    <span>{t.citizen.uploadingStatus}</span>
-                    <span className="tabular-nums">{uploadProgress}%</span>
-                  </div>
-                  <div className="h-2 w-full overflow-hidden rounded-full bg-[#EEEAE0]">
-                    <div
-                      className="h-full bg-[#1E6F64] transition-all duration-300"
-                      style={{ width: `${uploadProgress}%` }}
-                    />
-                  </div>
+            {submitting && (
+              <div className="space-y-1.5" aria-live="polite">
+                <div className="flex justify-between text-xs text-[#52636A]">
+                  <span>{t.citizen.uploadingStatus}</span>
+                  <span className="tabular-nums">{uploadProgress}%</span>
                 </div>
+                <div className="h-2 w-full overflow-hidden rounded-full bg-[#123C3A]/10">
+                  <div
+                    className="h-full rounded-full bg-[#187C68] transition-all duration-300"
+                    style={{ width: `${uploadProgress}%` }}
+                  />
+                </div>
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={submitting}
+              className="inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#123C3A] px-6 text-sm font-medium text-white shadow-[0_12px_26px_-12px_rgba(18,60,58,0.58)] transition-all duration-150 hover:bg-[#187C68] active:scale-[0.99] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-60"
+            >
+              {submitting ? (
+                <Loader2
+                  className="h-[18px] w-[18px] shrink-0 animate-spin"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+              ) : (
+                <UploadCloud
+                  className="h-[18px] w-[18px] shrink-0"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
               )}
-
-              <Button
-                type="submit"
-                variant="terracotta"
-                size="lg"
-                className="w-full"
-                disabled={submitting}
-              >
-                <UploadCloud className="h-4 w-4" />
+              <span>
                 {submitting
                   ? t.citizen.submittingComplaint
                   : t.citizen.submitComplaint}
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
+              </span>
+            </button>
+          </form>
+        </div>
+      </div>
     </div>
   );
 }

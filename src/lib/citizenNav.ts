@@ -4,7 +4,7 @@ export type CitizenNavRoute =
   | "/citizen/dashboard"
   | "/citizen/complaints"
   | "/citizen/notifications"
-  | "/map"
+  | "/citizen/map"
   | "/citizen/report";
 
 export type StorageReader = Pick<Storage, "getItem">;
