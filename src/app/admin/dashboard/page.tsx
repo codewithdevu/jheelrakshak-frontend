@@ -7,7 +7,6 @@ import {
   AlertTriangle,
   ArrowRight,
   CheckCircle2,
-  ClipboardCheck,
   ClipboardList,
   Clock,
   Flame,
@@ -18,9 +17,6 @@ import {
 import { AnimatedCounter } from "@/components/AnimatedCounter";
 import { useAuth } from "@/components/AuthProvider";
 import { useLanguage } from "@/components/LanguageProvider";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AdminAnalytics, ApiError, adminApi } from "@/lib/api";
@@ -31,6 +27,16 @@ import {
   translateStatus,
 } from "@/lib/i18n";
 import { getSocket } from "@/lib/socket";
+
+function getStatusPillClass(status: string): string {
+  if (status === "resolved") {
+    return "border border-[#187C68]/25 bg-[#187C68]/12 text-[#123C3A]";
+  }
+  if (status === "in_progress") {
+    return "border border-[#187C68]/20 bg-[#8DDDD0]/25 text-[#123C3A]";
+  }
+  return "border border-amber-200/90 bg-amber-50/90 text-amber-800";
+}
 
 export default function AdminDashboardPage() {
   const { refreshAuth } = useAuth();
@@ -108,9 +114,12 @@ export default function AdminDashboardPage() {
   const unassignedWardStats =
     data?.wardStats.filter((w) => w._id === null) ?? [];
 
+  const highPriorityCount = s?.highPriority ?? 0;
+
   function renderWardBar(
     w: AdminAnalytics["wardStats"][number],
     key: string,
+    fillClass: string,
     badge?: React.ReactNode
   ) {
     const pct = s?.total ? Math.round((w.total / s.total) * 100) : 0;
@@ -119,19 +128,22 @@ export default function AdminDashboardPage() {
       .replace("{resolved}", String(w.resolved));
 
     return (
-      <div key={key} className="space-y-1.5 text-sm">
+      <div key={key} className="space-y-2 text-sm">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-medium text-[#0F382F]">{w.wardName}</span>
+            <span className="font-medium text-[#123C3A]">{w.wardName}</span>
             {badge}
           </div>
-          <span className="text-xs text-[#455F59] tabular-nums">
-            {summaryLabel}
-          </span>
+          <div className="flex items-center gap-2 text-xs font-medium text-[#52636A] tabular-nums">
+            <span>{summaryLabel}</span>
+            <span className="rounded-full bg-[#123C3A]/6 px-2 py-0.5 text-[11px] font-semibold text-[#123C3A]">
+              {pct}%
+            </span>
+          </div>
         </div>
-        <div className="h-2 w-full overflow-hidden rounded-full bg-[#EEEAE0]">
+        <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#123C3A]/10">
           <div
-            className="h-full bg-[#1E6F64] transition-all duration-500"
+            className={`h-full rounded-full transition-all duration-500 ${fillClass}`}
             style={{ width: `${pct}%` }}
           />
         </div>
@@ -140,188 +152,231 @@ export default function AdminDashboardPage() {
   }
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-col justify-between gap-4 border-b border-[#DCD8CD] pb-5 sm:flex-row sm:items-end">
-        <div className="space-y-1">
-          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#B85338]">
-            {t.nav.adminSubtitle}
-          </p>
-          <h1 className="font-serif text-2xl font-bold tracking-tight text-[#0F382F] sm:text-3xl">
-            {t.admin.dashboardTitle}
-          </h1>
-          <p className="text-sm text-[#455F59]">{t.admin.dashboardSubtitle}</p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <Link href="/admin/manual-review">
-            <Button variant="terracotta" size="sm">
-              <ClipboardCheck className="h-4 w-4" />
-              {t.nav.manualReview}
-            </Button>
-          </Link>
-          <Link href="/admin/wards">
-            <Button variant="outline" size="sm">
-              <MapPin className="h-4 w-4" />
-              {t.nav.wards}
-            </Button>
-          </Link>
-        </div>
-      </div>
+    <div className="space-y-6">
+      {/* Page Header — clean spacious jr-sans title (nav CTAs live in sidebar) */}
+      <header className="space-y-1">
+        <h1 className="jr-sans text-2xl font-semibold tracking-tight text-[#123C3A] sm:text-[28px]">
+          {t.admin.dashboardTitle}
+        </h1>
+        <p className="text-sm text-[#52636A]">{t.admin.dashboardSubtitle}</p>
+      </header>
 
       {error && (
         <div
           role="alert"
-          className="flex flex-col items-start justify-between gap-3 rounded-xl border border-[#B85338]/35 bg-[#B85338]/10 p-4 text-sm text-[#8F351F] sm:flex-row sm:items-center"
+          className="flex flex-col items-start justify-between gap-3 rounded-2xl border border-red-200/90 bg-red-50/85 p-4 text-sm text-[#991B1B] sm:flex-row sm:items-center"
         >
           <span className="flex items-center gap-2">
-            <AlertCircle className="h-4 w-4 shrink-0" />
+            <AlertCircle
+              className="h-[18px] w-[18px] shrink-0"
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
             <span>{error}</span>
           </span>
-          <Button variant="outline" size="sm" onClick={loadAnalytics}>
-            <RefreshCw className="h-4 w-4" />
-            {t.common.retry}
-          </Button>
+          <button
+            type="button"
+            onClick={loadAnalytics}
+            className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-red-200 bg-white px-4 text-xs font-medium text-[#991B1B] transition-colors hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]"
+          >
+            <RefreshCw
+              className="h-[18px] w-[18px] shrink-0"
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
+            <span>{t.common.retry}</span>
+          </button>
         </div>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card className="border-[#DCD8CD] border-t-2 border-t-[#1E6F64] bg-[#FFFDF8]">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-xs font-semibold uppercase tracking-wider text-[#455F59]">
+      {/* 4 Uniform Equal-Height Lakeglass Bento KPI Cards */}
+      <section
+        aria-label={t.admin.dashboardTitle}
+        className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
+      >
+        {/* 1. Total Complaints */}
+        <div className="flex h-full items-start gap-4 rounded-2xl border border-[#123C3A]/12 bg-gradient-to-br from-[#8DDDD0]/28 via-white/95 to-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-[#123C3A] shadow-sm ring-1 ring-[#123C3A]/8">
+            <ClipboardList
+              className="h-[18px] w-[18px] shrink-0"
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
+          </span>
+          <div className="min-w-0 flex-1 space-y-1">
+            <p className="jr-sans truncate text-xs font-medium text-[#52636A]">
               {t.admin.totalComplaints}
-            </CardTitle>
-            <ClipboardList className="h-4 w-4 text-[#1E6F64]" />
-          </CardHeader>
-          <CardContent className="space-y-1">
+            </p>
             {loading ? (
-              <Skeleton className="h-8 w-16" />
+              <Skeleton className="h-9 w-14 rounded-md" />
             ) : (
-              <div className="font-serif text-2xl font-bold text-[#0F382F]">
+              <p className="jr-sans text-3xl font-bold leading-tight tracking-tight text-[#123C3A] tabular-nums">
                 <AnimatedCounter value={s?.total ?? 0} />
-              </div>
+              </p>
             )}
-            <p className="text-xs text-[#455F59]">
+            <p className="jr-sans text-xs text-[#52636A]">
               {t.admin.awaitingReview}{" "}
               <Link
                 href="/admin/manual-review"
-                className="font-semibold text-[#1E6F64] underline-offset-2 hover:underline tabular-nums"
+                className="font-semibold text-[#187C68] underline-offset-2 hover:underline tabular-nums"
               >
                 {loading ? "—" : s?.manualReview ?? 0}
               </Link>
+              {!loading && (s?.demoFallback ?? 0) > 0 && (
+                <span className="ml-2 inline-flex items-center rounded-full border border-[#123C3A]/10 bg-white/90 px-2 py-0.5 text-[10px] font-medium text-[#52636A] tabular-nums">
+                  {t.admin.demoFallbackCountLabel} {s?.demoFallback}
+                </span>
+              )}
             </p>
-            {!loading && (s?.manualReview ?? 0) > 0 && (
-              <p className="text-[11px] leading-snug text-[#6F5014]">
-                {t.admin.outsideWardNote}
-              </p>
-            )}
-            {!loading && (s?.demoFallback ?? 0) > 0 && (
-              <p className="text-[11px] text-[#455F59]">
-                {t.admin.demoFallbackCountLabel} {s?.demoFallback}
-              </p>
-            )}
-          </CardContent>
-        </Card>
+          </div>
+        </div>
 
-        <Card className="border-[#DCD8CD] border-t-2 border-t-[#0F382F] bg-[#FFFDF8]">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-xs font-semibold uppercase tracking-wider text-[#455F59]">
+        {/* 2. Resolution Rate */}
+        <div className="flex h-full items-start gap-4 rounded-2xl border border-[#123C3A]/12 bg-gradient-to-br from-[#187C68]/16 via-white/95 to-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-[#187C68] shadow-sm ring-1 ring-[#123C3A]/8">
+            <CheckCircle2
+              className="h-[18px] w-[18px] shrink-0"
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
+          </span>
+          <div className="min-w-0 flex-1 space-y-1">
+            <p className="jr-sans truncate text-xs font-medium text-[#52636A]">
               {t.admin.resolutionRate}
-            </CardTitle>
-            <CheckCircle2 className="h-4 w-4 text-[#1E6F64]" />
-          </CardHeader>
-          <CardContent className="space-y-1">
+            </p>
             {loading ? (
-              <Skeleton className="h-8 w-20" />
+              <Skeleton className="h-9 w-16 rounded-md" />
             ) : (
-              <div className="font-serif text-2xl font-bold text-[#0F382F] tabular-nums">
+              <p className="jr-sans text-3xl font-bold leading-tight tracking-tight text-[#123C3A] tabular-nums">
                 {s?.resolutionRate ?? 0}%
-              </div>
+              </p>
             )}
-            <p className="text-xs text-[#455F59]">
+            <p className="jr-sans text-xs text-[#52636A]">
               {t.admin.resolvedCountLabel}{" "}
-              <span className="tabular-nums">
+              <span className="font-medium text-[#123C3A] tabular-nums">
                 {loading ? "—" : s?.resolved ?? 0}
               </span>
             </p>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
 
-        <Card className="border-[#DCD8CD] border-t-2 border-t-[#B38734] bg-[#FFFDF8]">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-xs font-semibold uppercase tracking-wider text-[#455F59]">
+        {/* 3. Avg Resolution Time */}
+        <div className="flex h-full items-start gap-4 rounded-2xl border border-[#123C3A]/12 bg-gradient-to-br from-[#8DDDD0]/14 via-[#F7F8F3]/90 to-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-[#123C3A] shadow-sm ring-1 ring-[#123C3A]/8">
+            <Clock
+              className="h-[18px] w-[18px] shrink-0"
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
+          </span>
+          <div className="min-w-0 flex-1 space-y-1">
+            <p className="jr-sans truncate text-xs font-medium text-[#52636A]">
               {t.admin.avgResolutionTime}
-            </CardTitle>
-            <Clock className="h-4 w-4 text-[#B38734]" />
-          </CardHeader>
-          <CardContent className="space-y-1">
+            </p>
             {loading ? (
-              <Skeleton className="h-8 w-24" />
+              <Skeleton className="h-9 w-20 rounded-md" />
             ) : (
-              <div className="font-serif text-2xl font-bold text-[#0F382F] tabular-nums">
-                {s?.avgResolutionHours ?? 0} {t.admin.hoursSuffix}
-              </div>
+              <p className="jr-sans text-3xl font-bold leading-tight tracking-tight text-[#123C3A] tabular-nums">
+                {s?.avgResolutionHours ?? 0}{" "}
+                <span className="text-lg font-semibold text-[#52636A]">
+                  {t.admin.hoursSuffix}
+                </span>
+              </p>
             )}
-            <p className="text-xs text-[#455F59]">
+            <p className="jr-sans text-xs text-[#52636A]">
               {t.admin.inProgressCountLabel}{" "}
-              <span className="tabular-nums">
+              <span className="font-medium text-[#123C3A] tabular-nums">
                 {loading ? "—" : s?.inProgress ?? 0}
               </span>
             </p>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
 
-        <Card className="border-[#DCD8CD] border-t-2 border-t-[#B85338] bg-[#FFFDF8]">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-xs font-semibold uppercase tracking-wider text-[#455F59]">
+        {/* 4. High Priority */}
+        <div
+          className={`flex h-full items-start gap-4 rounded-2xl border border-[#123C3A]/12 p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${
+            highPriorityCount > 0
+              ? "bg-gradient-to-br from-rose-100/60 via-white/95 to-white"
+              : "bg-gradient-to-br from-[#123C3A]/6 via-white/95 to-white"
+          }`}
+        >
+          <span
+            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white shadow-sm ring-1 ring-[#123C3A]/8 ${
+              highPriorityCount > 0 ? "text-amber-700" : "text-[#52636A]"
+            }`}
+          >
+            <AlertTriangle
+              className="h-[18px] w-[18px] shrink-0"
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
+          </span>
+          <div className="min-w-0 flex-1 space-y-1">
+            <p className="jr-sans truncate text-xs font-medium text-[#52636A]">
               {t.officer.highPriority}
-            </CardTitle>
-            <AlertTriangle className="h-4 w-4 text-[#B85338]" />
-          </CardHeader>
-          <CardContent className="space-y-1">
+            </p>
             {loading ? (
-              <Skeleton className="h-8 w-16" />
+              <Skeleton className="h-9 w-14 rounded-md" />
             ) : (
-              <div className="font-serif text-2xl font-bold text-[#B85338]">
-                <AnimatedCounter value={s?.highPriority ?? 0} />
+              <div className="flex items-center gap-2">
+                <p className="jr-sans text-3xl font-bold leading-tight tracking-tight text-[#123C3A] tabular-nums">
+                  <AnimatedCounter value={highPriorityCount} />
+                </p>
+                {highPriorityCount > 0 && (
+                  <span className="inline-flex items-center rounded-full border border-amber-200/90 bg-amber-50/90 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
+                    {t.officer.highPriority}
+                  </span>
+                )}
               </div>
             )}
-            <p className="text-xs text-[#455F59]">
+            <p className="jr-sans text-xs text-[#52636A]">
               {t.admin.pendingCountLabel}{" "}
-              <span className="tabular-nums">
+              <span className="font-medium text-[#123C3A] tabular-nums">
                 {loading ? "—" : s?.pending ?? 0}
               </span>
             </p>
-          </CardContent>
-        </Card>
-      </div>
+          </div>
+        </div>
+      </section>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card className="border-[#DCD8CD] bg-[#FFFDF8]">
-          <CardHeader className="border-b border-[#DCD8CD]/70 pb-4">
-            <CardTitle className="flex items-center gap-2 text-base text-[#0F382F]">
-              <TrendingUp className="h-4 w-4 text-[#1E6F64]" />
+      {/* Lower Row 1 — Balanced Equal-Height Ward & Zone Analytics (7) + Geographic Hotspots (5) */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        <section className="flex h-full flex-col rounded-2xl border border-[#123C3A]/12 bg-white/90 p-6 shadow-sm backdrop-blur-md lg:col-span-7">
+          <div className="mb-5 flex items-center gap-2 border-b border-[#123C3A]/8 pb-4">
+            <TrendingUp
+              className="h-[18px] w-[18px] shrink-0 text-[#187C68]"
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
+            <h2 className="jr-sans text-base font-semibold tracking-tight text-[#123C3A]">
               {t.admin.wardAnalyticsTitle}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4 pt-5">
+            </h2>
+          </div>
+
+          <div className="space-y-5">
             {loading ? (
               <div className="space-y-3" aria-label={t.admin.loadingAnalytics}>
-                <Skeleton className="h-10 w-full" />
-                <Skeleton className="h-10 w-full" />
+                <Skeleton className="h-10 w-full rounded-xl" />
+                <Skeleton className="h-10 w-full rounded-xl" />
               </div>
             ) : !data || data.wardStats.length === 0 ? (
               <EmptyState
-                icon={<MapPin className="h-6 w-6" />}
+                icon={
+                  <MapPin
+                    className="h-[18px] w-[18px] shrink-0"
+                    strokeWidth={1.75}
+                  />
+                }
                 title={t.admin.noWardAnalytics}
               />
             ) : (
               <>
-                <div className="space-y-2.5">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-[#455F59]">
+                <div className="space-y-3">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#52636A]">
                     {t.admin.officialWardsHeading}
                   </p>
                   {officialWardStats.length === 0 ? (
-                    <p className="text-xs text-[#6A7E78]">
+                    <p className="text-xs text-[#52636A]">
                       {t.admin.noOfficialWardMatches}
                     </p>
                   ) : (
@@ -329,34 +384,36 @@ export default function AdminDashboardPage() {
                       renderWardBar(
                         w,
                         `official-${w._id ?? idx}`,
-                        <Badge variant="secondary">
+                        "bg-[#187C68]",
+                        <span className="inline-flex items-center rounded-full border border-[#187C68]/25 bg-[#8DDDD0]/25 px-2 py-0.5 text-[10px] font-semibold text-[#123C3A]">
                           {t.admin.officialBadge}
-                        </Badge>
+                        </span>
                       )
                     )
                   )}
                 </div>
 
                 {demoZoneStats.length > 0 && (
-                  <div className="space-y-2.5 border-t border-[#DCD8CD] pt-3.5">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-[#6F5014]">
+                  <div className="space-y-3 border-t border-[#123C3A]/8 pt-4">
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#52636A]">
                       {t.admin.demoZonesHeading}
                     </p>
                     {demoZoneStats.map((w, idx) =>
                       renderWardBar(
                         w,
                         `demo-${w._id ?? idx}`,
-                        <Badge variant="gold">
+                        "bg-[#8DDDD0]",
+                        <span className="inline-flex items-center rounded-full border border-amber-200/90 bg-amber-50/90 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
                           {t.statuses.demoZoneBadge}
-                        </Badge>
+                        </span>
                       )
                     )}
                   </div>
                 )}
 
                 {unassignedWardStats.length > 0 && (
-                  <div className="space-y-2.5 border-t border-[#DCD8CD] pt-3.5">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-[#455F59]">
+                  <div className="space-y-3 border-t border-[#123C3A]/8 pt-4">
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#52636A]">
                       {t.admin.unassignedHeading}
                     </p>
                     {unassignedWardStats.map((w, idx) =>
@@ -365,160 +422,218 @@ export default function AdminDashboardPage() {
                           ...w,
                           wardName: t.admin.awaitingAssignmentLabel,
                         },
-                        `unassigned-${idx}`
+                        `unassigned-${idx}`,
+                        "bg-[#123C3A]/45"
                       )
                     )}
                   </div>
                 )}
               </>
             )}
-          </CardContent>
-        </Card>
+          </div>
+        </section>
 
-        <Card className="border-[#DCD8CD] bg-[#FFFDF8]">
-          <CardHeader className="border-b border-[#DCD8CD]/70 pb-4">
-            <CardTitle className="flex items-center gap-2 text-base text-[#0F382F]">
-              <Flame className="h-4 w-4 text-[#B85338]" />
-              {t.admin.hotspotsTitle}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3 pt-5">
+        <section className="flex h-full flex-col rounded-2xl border border-[#123C3A]/12 bg-white/90 p-6 shadow-sm backdrop-blur-md lg:col-span-5">
+          <div className="mb-5 flex items-center justify-between gap-2 border-b border-[#123C3A]/8 pb-4">
+            <div className="flex items-center gap-2">
+              <Flame
+                className="h-[18px] w-[18px] shrink-0 text-[#187C68]"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+              <h2 className="jr-sans text-base font-semibold tracking-tight text-[#123C3A]">
+                {t.admin.hotspotsTitle}
+              </h2>
+            </div>
+            <Link
+              href="/map"
+              className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-[#187C68] transition-colors hover:text-[#123C3A]"
+            >
+              <span>{locale === "hi" ? "लाइव मैप" : "Open Live Map"}</span>
+              <span aria-hidden="true">→</span>
+            </Link>
+          </div>
+
+          <div className="space-y-2.5">
             {loading ? (
               <div className="space-y-3" aria-label={t.admin.loadingAnalytics}>
-                <Skeleton className="h-14 w-full" />
-                <Skeleton className="h-14 w-full" />
+                <Skeleton className="h-14 w-full rounded-xl" />
+                <Skeleton className="h-14 w-full rounded-xl" />
               </div>
             ) : !data || data.hotspots.length === 0 ? (
               <EmptyState
-                icon={<Flame className="h-6 w-6" />}
+                icon={
+                  <Flame
+                    className="h-[18px] w-[18px] shrink-0"
+                    strokeWidth={1.75}
+                  />
+                }
                 title={t.admin.noHotspots}
               />
             ) : (
-              <div className="divide-y divide-[#DCD8CD]">
-                {data.hotspots.map((h, idx) => (
+              data.hotspots.map((h, idx) => {
+                const dotClass =
+                  h.count >= 3
+                    ? "bg-rose-500"
+                    : h.count >= 2
+                      ? "bg-amber-500"
+                      : "bg-[#187C68]";
+                return (
                   <div
                     key={idx}
-                    className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm"
+                    className="flex items-center justify-between gap-3 rounded-xl border border-[#123C3A]/8 bg-[#F7F8F3]/85 px-4 py-3 text-sm transition-colors hover:bg-[#8DDDD0]/12"
                   >
-                    <div className="min-w-0 space-y-0.5">
-                      <p className="font-mono text-xs font-semibold text-[#1E6F64]">
-                        {h._id.lat}, {h._id.lng}
-                      </p>
-                      <p className="text-xs text-[#455F59]">
-                        {h.categories
-                          .map((cat) => translateCategory(locale, cat))
-                          .join(", ")}
-                      </p>
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#8DDDD0]/25 text-[#123C3A]">
+                        <MapPin
+                          className="h-[18px] w-[18px] shrink-0"
+                          strokeWidth={1.75}
+                          aria-hidden="true"
+                        />
+                      </span>
+                      <div className="min-w-0 space-y-0.5">
+                        <div className="flex items-center gap-2">
+                          <span
+                            aria-hidden="true"
+                            className={`h-2 w-2 shrink-0 rounded-full ${dotClass}`}
+                          />
+                          <p className="font-mono text-xs font-semibold text-[#123C3A] tabular-nums">
+                            {h._id.lat}, {h._id.lng}
+                          </p>
+                        </div>
+                        <p className="truncate text-xs text-[#52636A]">
+                          {h.categories
+                            .map((cat) => translateCategory(locale, cat))
+                            .join(", ")}
+                        </p>
+                      </div>
                     </div>
-                    <Badge variant="gold">
+                    <span className="inline-flex shrink-0 items-center rounded-full border border-[#123C3A]/10 bg-white px-3 py-1 text-xs font-semibold text-[#123C3A] shadow-2xs tabular-nums">
                       {formatLocalizedReportCount(locale, h.count)}
-                    </Badge>
+                    </span>
                   </div>
-                ))}
-              </div>
+                );
+              })
             )}
-          </CardContent>
-        </Card>
+          </div>
+        </section>
       </div>
 
-      <Card className="border-[#DCD8CD] bg-[#FFFDF8]">
-        <CardHeader className="flex flex-row items-center justify-between gap-2 border-b border-[#DCD8CD]/70 pb-4">
-          <CardTitle className="text-base text-[#0F382F]">
+      {/* Lower Row 2 — Officer Performance */}
+      <section className="rounded-2xl border border-[#123C3A]/12 bg-white/90 p-6 shadow-sm backdrop-blur-md">
+        <div className="mb-4 flex items-center justify-between gap-2 border-b border-[#123C3A]/8 pb-4">
+          <h2 className="jr-sans text-base font-semibold tracking-tight text-[#123C3A]">
             {t.admin.officerPerformanceTitle}
-          </CardTitle>
+          </h2>
           <Link
             href="/admin/officers"
-            className="inline-flex items-center gap-1 text-xs font-semibold text-[#1E6F64] transition-colors hover:text-[#0F382F]"
+            className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-[#187C68] transition-colors hover:bg-[#8DDDD0]/20 hover:text-[#123C3A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]"
           >
-            {t.nav.officers}
-            <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
-        </CardHeader>
-        <CardContent className="pt-4">
-          {loading ? (
-            <div className="space-y-3">
-              <Skeleton className="h-10 w-full" />
-              <Skeleton className="h-10 w-full" />
-            </div>
-          ) : !data || data.officerPerformance.length === 0 ? (
-            <EmptyState
-              icon={<ClipboardList className="h-6 w-6" />}
-              title={t.admin.noOfficerMetrics}
+            <span>{t.nav.officers}</span>
+            <ArrowRight
+              className="h-[18px] w-[18px] shrink-0"
+              strokeWidth={1.75}
+              aria-hidden="true"
             />
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="border-b border-[#DCD8CD] bg-[#EEEAE0]/60 text-xs font-semibold uppercase tracking-wider text-[#455F59]">
-                  <tr>
-                    <th className="px-3 py-2.5">{t.admin.tableOfficer}</th>
-                    <th className="px-3 py-2.5">{t.admin.tableAssigned}</th>
-                    <th className="px-3 py-2.5">{t.admin.tableResolved}</th>
-                    <th className="px-3 py-2.5">{t.admin.tableRate}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#DCD8CD]">
-                  {data.officerPerformance.map((o) => (
-                    <tr
-                      key={o._id}
-                      className="transition-colors hover:bg-[#EEEAE0]/45"
-                    >
-                      <td className="px-3 py-3 font-medium text-[#0F382F]">
-                        {o.name || o.email}
-                      </td>
-                      <td className="px-3 py-3 tabular-nums">{o.assigned}</td>
-                      <td className="px-3 py-3 tabular-nums">{o.resolved}</td>
-                      <td className="px-3 py-3 font-semibold text-[#1E6F64] tabular-nums">
-                        {o.assigned
-                          ? `${Math.round((o.resolved / o.assigned) * 100)}%`
-                          : "0%"}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+          </Link>
+        </div>
 
+        {loading ? (
+          <div className="space-y-3">
+            <Skeleton className="h-10 w-full rounded-xl" />
+            <Skeleton className="h-10 w-full rounded-xl" />
+          </div>
+        ) : !data || data.officerPerformance.length === 0 ? (
+          <EmptyState
+            icon={
+              <ClipboardList
+                className="h-[18px] w-[18px] shrink-0"
+                strokeWidth={1.75}
+              />
+            }
+            title={t.admin.noOfficerMetrics}
+          />
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[520px] border-collapse text-left text-sm">
+              <thead className="border-b border-[#123C3A]/10 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#52636A]">
+                <tr>
+                  <th className="py-3 pr-4">{t.admin.tableOfficer}</th>
+                  <th className="px-4 py-3 text-right">{t.admin.tableAssigned}</th>
+                  <th className="px-4 py-3 text-right">{t.admin.tableResolved}</th>
+                  <th className="py-3 pl-4 text-right">{t.admin.tableRate}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#123C3A]/8">
+                {data.officerPerformance.map((o) => (
+                  <tr
+                    key={o._id}
+                    className="transition-colors hover:bg-[#F7F8F3]/75"
+                  >
+                    <td className="py-3.5 pr-4 font-medium text-[#123C3A]">
+                      {o.name || o.email}
+                    </td>
+                    <td className="px-4 py-3.5 text-right text-[#52636A] tabular-nums">
+                      {o.assigned}
+                    </td>
+                    <td className="px-4 py-3.5 text-right text-[#52636A] tabular-nums">
+                      {o.resolved}
+                    </td>
+                    <td className="py-3.5 pl-4 text-right font-semibold text-[#187C68] tabular-nums">
+                      {o.assigned
+                        ? `${Math.round((o.resolved / o.assigned) * 100)}%`
+                        : "0%"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      {/* Recent Intake Queue */}
       {data && data.recentComplaints?.length > 0 && (
-        <Card className="border-[#DCD8CD] bg-[#FFFDF8]">
-          <CardHeader className="border-b border-[#DCD8CD]/70 pb-4">
-            <CardTitle className="text-base text-[#0F382F]">
+        <section className="rounded-2xl border border-[#123C3A]/12 bg-white/90 p-6 shadow-sm backdrop-blur-md">
+          <div className="mb-4 border-b border-[#123C3A]/8 pb-4">
+            <h2 className="jr-sans text-base font-semibold tracking-tight text-[#123C3A]">
               {t.admin.recentComplaintsTitle}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="pt-4">
-            <div className="divide-y divide-[#DCD8CD]">
-              {data.recentComplaints.slice(0, 6).map((rc) => (
-                <div
-                  key={rc._id}
-                  className="flex flex-col justify-between gap-2 py-3 text-sm sm:flex-row sm:items-center"
-                >
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-xs font-semibold text-[#1E6F64]">
-                      {rc.complaintId}
-                    </span>
-                    <span className="font-medium text-[#0F382F]">
-                      {translateCategory(locale, rc.category)}
-                    </span>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2 text-xs">
-                    <Badge variant="outline">
-                      {translatePriority(locale, rc.priority)}
-                    </Badge>
-                    <Badge variant="secondary">
-                      {translateStatus(locale, rc.status)}
-                    </Badge>
-                    <span className="text-[#6A7E78] tabular-nums">
-                      {new Date(rc.createdAt).toLocaleDateString(dateLocale)}
-                    </span>
-                  </div>
+            </h2>
+          </div>
+
+          <div className="space-y-2.5">
+            {data.recentComplaints.slice(0, 6).map((rc) => (
+              <div
+                key={rc._id}
+                className="flex flex-col justify-between gap-2 rounded-xl border border-[#123C3A]/6 bg-[#F7F8F3]/75 px-4 py-3 text-sm sm:flex-row sm:items-center"
+              >
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <span className="font-mono text-xs font-semibold text-[#187C68] tabular-nums">
+                    {rc.complaintId}
+                  </span>
+                  <span className="font-medium text-[#123C3A]">
+                    {translateCategory(locale, rc.category)}
+                  </span>
                 </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <span className="inline-flex items-center rounded-full border border-[#123C3A]/12 bg-white px-2.5 py-0.5 font-medium text-[#52636A]">
+                    {translatePriority(locale, rc.priority)}
+                  </span>
+                  <span
+                    className={`inline-flex items-center rounded-full px-2.5 py-0.5 font-medium ${getStatusPillClass(
+                      rc.status
+                    )}`}
+                  >
+                    {translateStatus(locale, rc.status)}
+                  </span>
+                  <span className="text-[#52636A] tabular-nums">
+                    {new Date(rc.createdAt).toLocaleDateString(dateLocale)}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
       )}
     </div>
   );

@@ -2,26 +2,64 @@
 
 import { useCallback, useEffect, useState } from "react";
 import dynamic from "next/dynamic";
-import { AlertCircle, MapPin, RefreshCw } from "lucide-react";
+import Link from "next/link";
+import {
+  AlertCircle,
+  ArrowRight,
+  Calendar,
+  Crosshair,
+  Loader2,
+  MapPin,
+  RefreshCw,
+  X,
+} from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { useLanguage } from "@/components/LanguageProvider";
 import { OFFICER_PRIORITY_COLORS } from "@/components/OfficerComplaintsMap";
-import { Button } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError, complaintsApi } from "@/lib/api";
 import {
   formatLocalizedReportCount,
+  translateCategory,
   translatePriority,
   translateStatus,
 } from "@/lib/i18n";
 import type { Complaint } from "@/types/complaint";
 
+interface LakePreset {
+  id: string;
+  label: string;
+  center: [number, number];
+  zoom: number;
+}
+
+const UDAIPUR_LAKE_PRESETS: LakePreset[] = [
+  { id: "all", label: "All Lakes", center: [24.5854, 73.7025], zoom: 13 },
+  { id: "pichola", label: "Lake Pichola", center: [24.572, 73.6795], zoom: 14 },
+  { id: "fateh-sagar", label: "Fateh Sagar", center: [24.6015, 73.6725], zoom: 14 },
+  { id: "swaroop-sagar", label: "Swaroop Sagar", center: [24.5877, 73.6766], zoom: 15 },
+  { id: "udai-sagar", label: "Udai Sagar", center: [24.5688, 73.8114], zoom: 14 },
+];
+
+const PRIORITY_LEGEND_KEYS = ["critical", "high", "medium", "low"] as const;
+
+const PRIORITY_PILL_CLASSES: Record<Complaint["priority"], string> = {
+  critical: "border border-red-200/90 bg-red-50/90 text-[#991B1B]",
+  high: "border border-red-200/90 bg-red-50/90 text-[#991B1B]",
+  medium: "border border-amber-200/90 bg-amber-50/90 text-amber-800",
+  low: "border border-[#123C3A]/12 bg-[#F7F8F3] text-[#52636A]",
+};
+
+const STATUS_PILL_CLASSES: Record<Complaint["status"], string> = {
+  pending: "border border-amber-200/90 bg-amber-50/90 text-amber-800",
+  in_progress: "border border-[#187C68]/20 bg-[#8DDDD0]/25 text-[#123C3A]",
+  resolved: "border border-[#187C68]/25 bg-[#187C68]/12 text-[#123C3A]",
+};
+
 function OfficerMapPlaceholder() {
-  const { t } = useLanguage();
   return (
-    <div className="flex h-[400px] items-center justify-center rounded-xl border border-[#DCD8CD] bg-[#EEEAE0]/70 text-sm text-[#455F59] sm:h-[520px]">
-      {t.officer.loadingMarkers}
+    <div className="flex h-full w-full items-center justify-center bg-[#EBF2EF] p-6">
+      <Skeleton className="h-10 w-48 rounded-full" />
     </div>
   );
 }
@@ -34,8 +72,6 @@ const OfficerComplaintsMap = dynamic(
   }
 );
 
-const PRIORITY_LEGEND_KEYS = ["critical", "high", "medium", "low"] as const;
-
 export default function OfficerMapPage() {
   const { refreshAuth } = useAuth();
   const { locale, t } = useLanguage();
@@ -43,6 +79,23 @@ export default function OfficerMapPage() {
   const [status, setStatus] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  const [activeLakeId, setActiveLakeId] = useState<string>("all");
+  const [flyToTarget, setFlyToTarget] = useState<{
+    center: [number, number];
+    zoom: number;
+    nonce: number;
+  } | null>(null);
+  const [selectedComplaint, setSelectedComplaint] = useState<Complaint | null>(
+    null
+  );
+  const [userLocation, setUserLocation] = useState<[number, number] | null>(
+    null
+  );
+  const [locating, setLocating] = useState(false);
+  const [locationError, setLocationError] = useState<string | null>(null);
+
+  const dateLocale = locale === "hi" ? "hi-IN" : "en-IN";
 
   const loadMap = useCallback(async () => {
     setLoading(true);
@@ -88,95 +141,327 @@ export default function OfficerMapPage() {
     };
   }, [status, refreshAuth, t.common.unavailable]);
 
+  function handleLakeJump(lake: LakePreset) {
+    setActiveLakeId(lake.id);
+    setFlyToTarget((prev) => ({
+      center: lake.center,
+      zoom: lake.zoom,
+      nonce: (prev?.nonce ?? 0) + 1,
+    }));
+  }
+
+  function handleStatusToggle(nextStatus: string) {
+    setLoading(true);
+    setError(null);
+    setSelectedComplaint(null);
+    setStatus((prev) => (prev === nextStatus ? "" : nextStatus));
+  }
+
+  function handleLocateMe() {
+    setLocationError(null);
+    if (typeof navigator === "undefined" || !("geolocation" in navigator)) {
+      setLocationError(t.publicMap.locationDeniedError);
+      return;
+    }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const coords: [number, number] = [
+          pos.coords.latitude,
+          pos.coords.longitude,
+        ];
+        setUserLocation(coords);
+        setActiveLakeId("");
+        setFlyToTarget((prev) => ({
+          center: coords,
+          zoom: 15,
+          nonce: (prev?.nonce ?? 0) + 1,
+        }));
+        setLocating(false);
+      },
+      () => {
+        setLocating(false);
+        setLocationError(t.publicMap.locationDeniedError);
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  }
+
+  function handleSelectComplaint(complaint: Complaint) {
+    setSelectedComplaint(complaint);
+    setFlyToTarget((prev) => ({
+      center: [
+        complaint.location.coordinates[1],
+        complaint.location.coordinates[0],
+      ],
+      zoom: 15,
+      nonce: (prev?.nonce ?? 0) + 1,
+    }));
+  }
+
+  const statusButtons = [
+    { key: "pending", label: t.publicMap.statusOpen },
+    { key: "in_progress", label: translateStatus(locale, "in_progress") },
+    { key: "resolved", label: translateStatus(locale, "resolved") },
+  ];
+
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 border-b border-[#DCD8CD] pb-5 sm:flex-row sm:items-end">
-        <div className="space-y-1">
-          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#1E6F64]">
-            {t.nav.officerSubtitle}
-          </p>
-          <h1 className="font-serif text-2xl font-bold tracking-tight text-[#0F382F] sm:text-3xl">
-            {t.officer.mapTitle}
-          </h1>
-          <p className="text-sm text-[#455F59]">{t.officer.mapSubtitle}</p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          {!loading && !error && (
-            <span className="rounded-full border border-[#DCD8CD] bg-[#EEEAE0] px-3 py-1 text-xs font-semibold text-[#0F382F]">
-              {formatLocalizedReportCount(locale, complaints.length)}
-            </span>
-          )}
-          <select
-            id="officer-map-status"
-            name="status"
-            aria-label={t.officer.statusFilterLabel}
-            value={status}
-            onChange={(e) => setStatus(e.target.value)}
-            className="h-10 rounded-xl border border-[#DCD8CD] bg-[#FFFDF8] px-3 text-sm text-[#0F382F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E6F64]"
-          >
-            <option value="">{t.officer.allStatuses}</option>
-            <option value="pending">{translateStatus(locale, "pending")}</option>
-            <option value="in_progress">
-              {translateStatus(locale, "in_progress")}
-            </option>
-            <option value="resolved">{translateStatus(locale, "resolved")}</option>
-          </select>
-        </div>
-      </div>
-
-      {/* Priority Legend */}
-      <div
-        aria-label={t.officer.priorityLegendTitle}
-        className="flex flex-wrap items-center gap-3 rounded-xl border border-[#DCD8CD] bg-[#FFFDF8] px-4 py-2.5 text-xs text-[#455F59]"
-      >
-        <span className="font-semibold uppercase tracking-wider text-[#0F382F]">
-          {t.officer.priorityLegendTitle}:
-        </span>
-        {PRIORITY_LEGEND_KEYS.map((key) => (
-          <span key={key} className="inline-flex items-center gap-1.5">
-            <span
-              className="inline-block h-2.5 w-2.5 rounded-full border border-white shadow-sm"
-              style={{ backgroundColor: OFFICER_PRIORITY_COLORS[key] }}
-              aria-hidden="true"
-            />
-            <span>{translatePriority(locale, key)}</span>
-          </span>
-        ))}
-      </div>
-
-      {loading ? (
-        <Skeleton
-          className="h-[400px] w-full rounded-xl sm:h-[520px]"
-          aria-label={t.officer.loadingMarkers}
-        />
-      ) : error ? (
+    <div className="relative h-[calc(100dvh-92px)] min-h-[480px] w-full overflow-hidden rounded-2xl border border-[#123C3A]/10 bg-[#EBF2EF] shadow-[0_12px_36px_-18px_rgba(18,60,58,0.18)]">
+      {/* Map Layer */}
+      {error ? (
         <div
           role="alert"
-          className="flex h-64 flex-col items-center justify-center gap-3 rounded-xl border border-[#B85338]/35 bg-[#B85338]/10 p-6 text-center text-sm text-[#8F351F]"
+          className="flex h-full w-full flex-col items-center justify-center gap-4 bg-[#F7F8F3] px-6 text-center"
         >
-          <AlertCircle className="h-6 w-6" />
-          <p>{error}</p>
-          <Button variant="outline" size="sm" onClick={loadMap}>
-            <RefreshCw className="h-4 w-4" />
-            {t.common.retry}
-          </Button>
+          <AlertCircle
+            className="h-8 w-8 text-[#991B1B]"
+            strokeWidth={1.75}
+            aria-hidden="true"
+          />
+          <p className="text-sm text-[#52636A]">{error}</p>
+          <button
+            type="button"
+            onClick={loadMap}
+            className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full bg-[#123C3A] px-5 text-xs font-medium text-white transition-colors hover:bg-[#187C68]"
+          >
+            <RefreshCw
+              className="h-[18px] w-[18px] shrink-0"
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
+            <span>{t.common.retry}</span>
+          </button>
         </div>
-      ) : complaints.length === 0 ? (
-        <EmptyState
-          icon={<MapPin className="h-6 w-6" />}
-          title={t.officer.emptyMapTitle}
-          description={t.officer.emptyMapDescription}
-          action={
-            status ? (
-              <Button variant="outline" size="sm" onClick={() => setStatus("")}>
-                {t.common.clearFilters}
-              </Button>
-            ) : undefined
-          }
-        />
       ) : (
-        <OfficerComplaintsMap complaints={complaints} />
+        <OfficerComplaintsMap
+          complaints={complaints}
+          explorerMode
+          selectedId={selectedComplaint?._id ?? null}
+          onSelectComplaint={handleSelectComplaint}
+          flyToTarget={flyToTarget}
+          userLocation={userLocation}
+        />
+      )}
+
+      {/* Floating Top Control Bar */}
+      <div className="pointer-events-none absolute left-3 right-3 top-3 z-[400] flex flex-col gap-2 md:left-4 md:right-4 md:top-4 md:flex-row md:items-center md:justify-between">
+        {/* Left: Lake Quick-Jump Pills */}
+        <div className="jr-no-scrollbar pointer-events-auto flex items-center gap-1.5 overflow-x-auto rounded-full border border-[#123C3A]/10 bg-white/80 p-1 shadow-sm backdrop-blur-md">
+          {UDAIPUR_LAKE_PRESETS.map((lake) => {
+            const label = lake.id === "all" ? t.publicMap.allLakes : lake.label;
+            const active = activeLakeId === lake.id;
+            return (
+              <button
+                key={lake.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => handleLakeJump(lake)}
+                className={`shrink-0 cursor-pointer whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] ${
+                  active
+                    ? "bg-[#123C3A] text-white shadow-xs"
+                    : "text-[#52636A] hover:bg-[#8DDDD0]/20 hover:text-[#123C3A]"
+                }`}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Right: Status Filter Toggles + My Location GPS */}
+        <div className="pointer-events-auto flex flex-wrap items-center gap-1.5 md:flex-nowrap">
+          <div
+            role="group"
+            aria-label={t.officer.statusFilterLabel}
+            className="flex items-center gap-1 rounded-full border border-[#123C3A]/10 bg-white/80 p-1 shadow-sm backdrop-blur-md"
+          >
+            {statusButtons.map((btn) => {
+              const active = status === btn.key;
+              return (
+                <button
+                  key={btn.key}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => handleStatusToggle(btn.key)}
+                  className={`shrink-0 cursor-pointer whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] ${
+                    active
+                      ? "bg-[#187C68] text-white"
+                      : "text-[#52636A] hover:bg-[#8DDDD0]/20 hover:text-[#123C3A]"
+                  }`}
+                >
+                  {btn.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            onClick={handleLocateMe}
+            disabled={locating}
+            aria-label={t.publicMap.myLocation}
+            title={t.publicMap.myLocation}
+            className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#123C3A]/10 bg-white/80 text-[#123C3A] shadow-sm backdrop-blur-md transition-colors hover:bg-white hover:text-[#187C68] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] disabled:opacity-60"
+          >
+            {locating ? (
+              <Loader2
+                className="h-[18px] w-[18px] shrink-0 animate-spin"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+            ) : (
+              <Crosshair
+                className="h-[18px] w-[18px] shrink-0"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+            )}
+          </button>
+        </div>
+      </div>
+
+      {/* Live Report Count Chip + Geolocation Error */}
+      <div className="pointer-events-none absolute left-3 top-[106px] z-[400] flex flex-wrap items-center gap-2 md:left-4 md:top-[68px]">
+        <span
+          role="status"
+          aria-live="polite"
+          className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-[#123C3A]/10 bg-white/80 px-3 py-1 text-[11px] font-medium text-[#123C3A] shadow-xs backdrop-blur-md tabular-nums"
+        >
+          {loading
+            ? t.officer.loadingMarkers
+            : formatLocalizedReportCount(locale, complaints.length)}
+        </span>
+        {locationError && (
+          <span
+            role="alert"
+            className="pointer-events-auto rounded-full border border-amber-200 bg-amber-50/90 px-3 py-1 text-[11px] font-medium text-amber-800 shadow-xs backdrop-blur-md"
+          >
+            {locationError}
+          </span>
+        )}
+      </div>
+
+      {/* Floating Bottom-Left Priority Legend */}
+      <div
+        aria-label={t.officer.priorityLegendTitle}
+        className="pointer-events-auto absolute bottom-3 left-3 z-[400] max-w-[calc(100%-5.5rem)] rounded-xl border border-[#123C3A]/10 bg-white/85 px-3 py-1.5 text-xs text-[#52636A] shadow-sm backdrop-blur-md md:bottom-4 md:left-4"
+      >
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          {PRIORITY_LEGEND_KEYS.map((key) => (
+            <span key={key} className="inline-flex items-center gap-1.5">
+              <span
+                className="inline-block h-2.5 w-2.5 shrink-0 rounded-full border border-white shadow-xs"
+                style={{ backgroundColor: OFFICER_PRIORITY_COLORS[key] }}
+                aria-hidden="true"
+              />
+              <span>{translatePriority(locale, key)}</span>
+            </span>
+          ))}
+        </div>
+      </div>
+
+      {/* Selected Pin Slide-Over Detail Card */}
+      {selectedComplaint && (
+        <aside
+          aria-label={selectedComplaint.complaintId}
+          className="jr-fade-in absolute bottom-3 left-3 right-3 z-[450] rounded-2xl border border-[#123C3A]/10 bg-white/92 p-4 shadow-[0_18px_46px_-14px_rgba(18,60,58,0.28)] backdrop-blur-lg md:bottom-auto md:left-auto md:right-4 md:top-[68px] md:w-[320px] md:max-w-[calc(100%-2rem)]"
+        >
+          <button
+            type="button"
+            onClick={() => setSelectedComplaint(null)}
+            aria-label={t.publicMap.closeDetail}
+            className="absolute right-3 top-3 z-10 inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-white/90 text-[#123C3A] shadow-xs backdrop-blur-sm transition-colors hover:bg-[#F7F8F3]"
+          >
+            <X
+              className="h-[18px] w-[18px] shrink-0"
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
+          </button>
+
+          {selectedComplaint.beforeImage && (
+            <div className="relative aspect-video w-full overflow-hidden rounded-xl border border-[#123C3A]/10 bg-[#F7F8F3]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={selectedComplaint.beforeImage}
+                alt={t.officer.citizenEvidenceAlt}
+                className="h-full w-full object-cover"
+              />
+              {selectedComplaint.wardName && (
+                <span className="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-0.5 text-[10px] font-semibold text-[#123C3A] backdrop-blur-sm">
+                  <MapPin
+                    className="h-3 w-3 shrink-0 text-[#187C68]"
+                    strokeWidth={2}
+                    aria-hidden="true"
+                  />
+                  <span>{selectedComplaint.wardName}</span>
+                </span>
+              )}
+            </div>
+          )}
+
+          <div className="mt-3.5 space-y-2.5">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span
+                className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
+                  STATUS_PILL_CLASSES[selectedComplaint.status] ??
+                  STATUS_PILL_CLASSES.pending
+                }`}
+              >
+                {translateStatus(locale, selectedComplaint.status)}
+              </span>
+              <span
+                className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
+                  PRIORITY_PILL_CLASSES[selectedComplaint.priority] ??
+                  PRIORITY_PILL_CLASSES.low
+                }`}
+              >
+                {translatePriority(locale, selectedComplaint.priority)}
+              </span>
+            </div>
+
+            <div>
+              <h2 className="jr-sans text-base font-semibold tracking-tight text-[#123C3A]">
+                {translateCategory(locale, selectedComplaint.category)}
+              </h2>
+              <p className="font-mono text-xs font-medium text-[#187C68] tabular-nums">
+                {selectedComplaint.complaintId}
+              </p>
+            </div>
+
+            {selectedComplaint.description && (
+              <p className="line-clamp-2 text-xs leading-relaxed text-[#52636A]">
+                {selectedComplaint.description}
+              </p>
+            )}
+
+            <p className="inline-flex items-center gap-1.5 text-xs text-[#52636A] tabular-nums">
+              <Calendar
+                className="h-3.5 w-3.5 shrink-0"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+              <span>
+                {t.publicMap.popupReportedPrefix}{" "}
+                {new Date(selectedComplaint.createdAt).toLocaleDateString(
+                  dateLocale
+                )}
+              </span>
+            </p>
+
+            <Link
+              href={`/officer/complaints/${selectedComplaint._id}`}
+              className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-full bg-[#123C3A] px-4 text-xs font-medium text-white transition-colors hover:bg-[#187C68] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]"
+            >
+              <span>{t.publicMap.viewFullReport}</span>
+              <ArrowRight
+                className="h-[18px] w-[18px] shrink-0"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+            </Link>
+          </div>
+        </aside>
       )}
     </div>
   );

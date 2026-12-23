@@ -2,7 +2,6 @@
 
 import { Calendar, CheckCircle2 } from "lucide-react";
 import { useLanguage } from "@/components/LanguageProvider";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 interface BeforeAfterComparisonProps {
   beforeImage: string;
@@ -23,65 +22,82 @@ export function BeforeAfterComparison({
   const dateLocale = locale === "hi" ? "hi-IN" : "en-IN";
 
   return (
-    <Card className="border-[#DCD8CD] bg-[#FFFDF8]">
-      <CardHeader className="border-b border-[#DCD8CD]/70 pb-4">
-        <CardTitle className="flex items-center gap-2 text-lg text-[#0F382F]">
-          <CheckCircle2 className="h-5 w-5 text-[#1E6F64]" />
+    <section className="rounded-2xl border border-[#123C3A]/10 bg-white/85 p-6 backdrop-blur-md shadow-[0_6px_22px_-14px_rgba(18,60,58,0.12)]">
+      <div className="mb-5 flex items-center gap-2 border-b border-[#123C3A]/8 pb-4">
+        <CheckCircle2
+          className="h-[18px] w-[18px] shrink-0 text-[#187C68]"
+          strokeWidth={1.75}
+          aria-hidden="true"
+        />
+        <h2 className="jr-sans text-base font-semibold tracking-tight text-[#123C3A]">
           {t.citizen.beforeAfterTitle}
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-5 pt-5">
-        <div className="grid gap-5 md:grid-cols-2">
-          <div className="flex flex-col justify-between gap-2.5">
+        </h2>
+      </div>
+
+      <div className="space-y-5">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="flex flex-col gap-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="rounded-full border border-[#B38734]/35 bg-[#B38734]/12 px-2.5 py-0.5 text-xs font-semibold text-[#6F5014]">
+              <span className="inline-flex items-center rounded-full border border-amber-200/90 bg-amber-50/90 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
                 {t.citizen.beforeLabel}
               </span>
-              <span className="inline-flex items-center gap-1 text-xs text-[#455F59]">
-                <Calendar className="h-3 w-3 shrink-0" />
-                {new Date(createdAt).toLocaleString(dateLocale)}
+              <span className="inline-flex items-center gap-1.5 text-[11px] text-[#52636A] tabular-nums">
+                <Calendar
+                  className="h-[14px] w-[14px] shrink-0"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+                <span>{new Date(createdAt).toLocaleString(dateLocale)}</span>
               </span>
             </div>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={beforeImage}
-              alt={t.citizen.beforeLabel}
-              className="mt-auto h-64 w-full rounded-xl border border-[#DCD8CD] bg-[#EEEAE0] object-cover"
-            />
+            <div className="aspect-video w-full overflow-hidden rounded-xl border border-[#123C3A]/10 bg-[#F7F8F3]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={beforeImage}
+                alt={t.citizen.beforeLabel}
+                className="h-full w-full object-cover"
+              />
+            </div>
           </div>
 
-          <div className="flex flex-col justify-between gap-2.5">
+          <div className="flex flex-col gap-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="rounded-full border border-[#1E6F64]/30 bg-[#1E6F64]/12 px-2.5 py-0.5 text-xs font-semibold text-[#0F382F]">
+              <span className="inline-flex items-center rounded-full border border-[#187C68]/25 bg-[#8DDDD0]/25 px-2.5 py-0.5 text-[11px] font-semibold text-[#123C3A]">
                 {t.citizen.afterLabel}
               </span>
               {resolvedAt && (
-                <span className="inline-flex items-center gap-1 text-xs text-[#455F59]">
-                  <Calendar className="h-3 w-3 shrink-0" />
-                  {new Date(resolvedAt).toLocaleString(dateLocale)}
+                <span className="inline-flex items-center gap-1.5 text-[11px] text-[#52636A] tabular-nums">
+                  <Calendar
+                    className="h-[14px] w-[14px] shrink-0"
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
+                  <span>{new Date(resolvedAt).toLocaleString(dateLocale)}</span>
                 </span>
               )}
             </div>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={afterImage}
-              alt={t.citizen.afterLabel}
-              className="mt-auto h-64 w-full rounded-xl border border-[#DCD8CD] bg-[#EEEAE0] object-cover"
-            />
+            <div className="aspect-video w-full overflow-hidden rounded-xl border border-[#123C3A]/10 bg-[#F7F8F3]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={afterImage}
+                alt={t.citizen.afterLabel}
+                className="h-full w-full object-cover"
+              />
+            </div>
           </div>
         </div>
 
         {resolutionNotes && (
-          <div className="rounded-xl border border-[#DCD8CD] bg-[#EEEAE0]/70 p-4">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#455F59]">
+          <div className="rounded-xl border border-[#123C3A]/8 bg-[#F7F8F3] p-4">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#52636A]">
               {t.citizen.officerNotesLabel}
             </p>
-            <p className="mt-1.5 text-sm leading-relaxed text-[#0F382F]">
+            <p className="mt-1.5 text-sm leading-relaxed text-[#123C3A]">
               {resolutionNotes}
             </p>
           </div>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }

@@ -10,7 +10,6 @@ import {
   CheckCircle2,
   ClipboardList,
   Clock,
-  Map,
   RefreshCw,
   Wrench,
 } from "lucide-react";
@@ -18,29 +17,21 @@ import { AnimatedCounter } from "@/components/AnimatedCounter";
 import { useAuth } from "@/components/AuthProvider";
 import { useLanguage } from "@/components/LanguageProvider";
 import { useNotifications } from "@/components/NotificationProvider";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError, complaintsApi } from "@/lib/api";
 import {
   translateCategory,
-  translatePriority,
   translateStatus,
 } from "@/lib/i18n";
 import { getSocket } from "@/lib/socket";
 import type { Complaint } from "@/types/complaint";
 import type { OfficerSummary } from "@/types/notification";
 
-const PRIORITY_VARIANT: Record<
-  Complaint["priority"],
-  "danger" | "warning" | "secondary"
-> = {
-  critical: "danger",
-  high: "danger",
-  medium: "warning",
-  low: "secondary",
+const STATUS_PILL_CLASSES: Record<Complaint["status"], string> = {
+  pending: "border border-amber-200/90 bg-amber-50/90 text-amber-800",
+  in_progress: "border border-[#187C68]/20 bg-[#8DDDD0]/25 text-[#123C3A]",
+  resolved: "border border-[#187C68]/25 bg-[#187C68]/12 text-[#123C3A]",
 };
 
 export default function OfficerDashboardPage() {
@@ -120,250 +111,276 @@ export default function OfficerDashboardPage() {
       label: t.officer.totalAssigned,
       value: summary.total,
       icon: ClipboardList,
-      iconClass: "text-[#1E6F64]",
-      borderClass: "border-t-[#1E6F64]",
-      valueClass: "text-[#0F382F]",
+      tintClass: "bg-gradient-to-br from-[#8DDDD0]/22 to-white/80",
+      iconClass: "text-[#123C3A]",
     },
     {
       label: t.landing.statsPending,
       value: summary.pending,
       icon: Clock,
-      iconClass: "text-[#B38734]",
-      borderClass: "border-t-[#B38734]",
-      valueClass: "text-[#0F382F]",
+      tintClass: "bg-gradient-to-br from-amber-100/50 to-white/80",
+      iconClass: "text-amber-700",
     },
     {
       label: t.landing.statsInProgress,
       value: summary.in_progress,
       icon: Wrench,
-      iconClass: "text-[#0F382F]",
-      borderClass: "border-t-[#0F382F]",
-      valueClass: "text-[#0F382F]",
+      tintClass: "bg-gradient-to-br from-[#187C68]/12 to-white/80",
+      iconClass: "text-[#187C68]",
     },
     {
       label: t.landing.statsResolved,
       value: summary.resolved,
       icon: CheckCircle2,
-      iconClass: "text-[#1E6F64]",
-      borderClass: "border-t-[#1E6F64]",
-      valueClass: "text-[#0F382F]",
+      tintClass: "bg-gradient-to-br from-[#F7F8F3] to-[#8DDDD0]/16",
+      iconClass: "text-[#123C3A]",
     },
     {
       label: t.officer.highPriority,
       value: summary.highPriority,
       icon: AlertTriangle,
-      iconClass: "text-[#B85338]",
-      borderClass: "border-t-[#B85338]",
-      valueClass: "text-[#B85338]",
+      tintClass:
+        summary.highPriority > 0
+          ? "bg-gradient-to-br from-rose-50/90 to-white/85"
+          : "bg-gradient-to-br from-white/90 to-[#F7F8F3]/85",
+      iconClass:
+        summary.highPriority > 0 ? "text-[#991B1B]" : "text-[#52636A]",
     },
   ];
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-col justify-between gap-4 border-b border-[#DCD8CD] pb-5 sm:flex-row sm:items-end">
-        <div className="space-y-1">
-          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#1E6F64]">
-            {t.nav.officerSubtitle}
-          </p>
-          <h1 className="font-serif text-2xl font-bold tracking-tight text-[#0F382F] sm:text-3xl">
-            {t.officer.dashboardTitle}
-          </h1>
-          <p className="text-sm text-[#455F59]">{t.officer.dashboardSubtitle}</p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <Link href="/officer/complaints">
-            <Button variant="default" size="sm">
-              <ClipboardList className="h-4 w-4" />
-              {t.nav.complaints}
-            </Button>
-          </Link>
-          <Link href="/officer/map">
-            <Button variant="outline" size="sm">
-              <Map className="h-4 w-4" />
-              {t.nav.mapView}
-            </Button>
-          </Link>
-        </div>
-      </div>
+    <div className="space-y-6">
+      {/* Minimal subtitle — greeting already sits in the top navbar */}
+      <header className="space-y-1">
+        <h1 className="sr-only">{t.officer.dashboardTitle}</h1>
+        <p className="text-sm text-[#52636A]">{t.officer.dashboardSubtitle}</p>
+      </header>
 
       {error && (
         <div
           role="alert"
-          className="flex flex-col items-start justify-between gap-3 rounded-xl border border-[#B85338]/35 bg-[#B85338]/10 p-4 text-sm text-[#8F351F] sm:flex-row sm:items-center"
+          className="flex flex-col items-start justify-between gap-3 rounded-2xl border border-red-200/90 bg-red-50/85 p-4 text-sm text-[#991B1B] sm:flex-row sm:items-center"
         >
           <span className="flex items-center gap-2">
-            <AlertCircle className="h-4 w-4 shrink-0" />
+            <AlertCircle
+              className="h-[18px] w-[18px] shrink-0"
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
             <span>{error}</span>
           </span>
-          <Button
-            variant="outline"
-            size="sm"
+          <button
+            type="button"
             onClick={() => {
               setLoading(true);
               void reloadAssigned();
             }}
+            className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-red-200 bg-white px-4 text-xs font-medium text-[#991B1B] transition-colors hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]"
           >
-            <RefreshCw className="h-4 w-4" />
-            {t.common.retry}
-          </Button>
+            <RefreshCw
+              className="h-[18px] w-[18px] shrink-0"
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
+            <span>{t.common.retry}</span>
+          </button>
         </div>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+      {/* 5 Equal-Height Frosted Pastel-Tinted Lakeglass KPI Cards */}
+      <section
+        aria-label={t.officer.dashboardTitle}
+        className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-5"
+      >
         {metrics.map((metric) => {
           const Icon = metric.icon;
           return (
-            <Card
+            <div
               key={metric.label}
-              className={`border-[#DCD8CD] border-t-2 ${metric.borderClass} bg-[#FFFDF8]`}
+              className={`flex h-full items-center gap-3.5 rounded-2xl border border-[#123C3A]/10 bg-white/85 p-4 backdrop-blur-md shadow-[0_6px_22px_-14px_rgba(18,60,58,0.14)] ${metric.tintClass}`}
             >
-              <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-xs font-semibold uppercase tracking-wider text-[#455F59]">
+              <span
+                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white shadow-sm ${metric.iconClass}`}
+              >
+                <Icon
+                  className="h-[18px] w-[18px] shrink-0"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+              </span>
+              <div className="min-w-0">
+                <p className="jr-sans truncate text-xs font-medium text-[#52636A]">
                   {metric.label}
-                </CardTitle>
-                <Icon className={`h-4 w-4 ${metric.iconClass}`} />
-              </CardHeader>
-              <CardContent>
+                </p>
                 {loading ? (
-                  <Skeleton className="h-8 w-14" />
+                  <Skeleton className="mt-1 h-7 w-12 rounded-md" />
                 ) : (
-                  <div className={`font-serif text-2xl font-bold ${metric.valueClass}`}>
+                  <p className="jr-sans text-2xl font-semibold leading-tight tracking-tight text-[#123C3A] tabular-nums">
                     <AnimatedCounter value={metric.value} />
-                  </div>
+                  </p>
                 )}
-              </CardContent>
-            </Card>
+              </div>
+            </div>
           );
         })}
-      </div>
+      </section>
 
+      {/* Lower Row — Recent Assignments & Recent Notifications */}
       <div className="grid gap-6 lg:grid-cols-2">
-        <Card className="border-[#DCD8CD] bg-[#FFFDF8]">
-          <CardHeader className="flex flex-row items-center justify-between gap-2 border-b border-[#DCD8CD]/70 pb-4">
-            <CardTitle className="text-base font-semibold text-[#0F382F]">
+        <section className="rounded-2xl border border-[#123C3A]/10 bg-white/85 p-6 backdrop-blur-md shadow-[0_6px_22px_-14px_rgba(18,60,58,0.12)]">
+          <div className="mb-4 flex items-center justify-between gap-2 border-b border-[#123C3A]/8 pb-4">
+            <h2 className="jr-sans text-base font-semibold tracking-tight text-[#123C3A]">
               {t.officer.recentAssignments}
-            </CardTitle>
+            </h2>
             <Link
               href="/officer/complaints"
-              className="inline-flex items-center gap-1 text-xs font-semibold text-[#1E6F64] transition-colors hover:text-[#0F382F]"
+              className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-[#187C68] transition-colors hover:bg-[#8DDDD0]/20 hover:text-[#123C3A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]"
             >
-              {t.common.viewAll}
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </CardHeader>
-          <CardContent className="pt-4">
-            {loading ? (
-              <div className="space-y-3" aria-label={t.officer.loadingAssignments}>
-                <Skeleton className="h-16 w-full rounded-xl" />
-                <Skeleton className="h-16 w-full rounded-xl" />
-                <Skeleton className="h-16 w-full rounded-xl" />
-              </div>
-            ) : complaints.length === 0 ? (
-              <EmptyState
-                icon={<ClipboardList className="h-6 w-6" />}
-                title={t.officer.noAssignments}
-                description={t.officer.dashboardSubtitle}
+              <span>{t.common.viewAll}</span>
+              <ArrowRight
+                className="h-[18px] w-[18px] shrink-0"
+                strokeWidth={1.75}
+                aria-hidden="true"
               />
-            ) : (
-              <div className="divide-y divide-[#DCD8CD]">
-                {complaints.map((c) => (
-                  <Link
-                    key={c._id}
-                    href={`/officer/complaints/${c._id}`}
-                    className="flex flex-col justify-between gap-2 rounded-lg py-3.5 transition-colors hover:bg-[#EEEAE0]/60 sm:flex-row sm:items-center sm:px-2.5"
-                  >
-                    <div className="min-w-0 space-y-0.5">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono text-xs font-semibold text-[#1E6F64]">
-                          {c.complaintId}
-                        </span>
-                        {c.wardName && (
-                          <span className="text-[11px] text-[#6A7E78]">
-                            • {c.wardName}
-                          </span>
-                        )}
-                      </div>
-                      <p className="truncate text-sm font-semibold text-[#0F382F]">
-                        {translateCategory(locale, c.category)}
-                      </p>
-                      <p className="line-clamp-1 text-xs text-[#455F59]">
-                        {c.description}
-                      </p>
-                    </div>
-                    <div className="flex shrink-0 flex-wrap items-center gap-1.5 sm:flex-col sm:items-end">
-                      <Badge variant={PRIORITY_VARIANT[c.priority] ?? "secondary"}>
-                        {translatePriority(locale, c.priority)}
-                      </Badge>
-                      <span className="text-[11px] text-[#6A7E78]">
-                        {translateStatus(locale, c.status)}
-                      </span>
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
+            </Link>
+          </div>
 
-        <Card className="border-[#DCD8CD] bg-[#FFFDF8]">
-          <CardHeader className="flex flex-row items-center justify-between gap-2 border-b border-[#DCD8CD]/70 pb-4">
-            <CardTitle className="flex items-center gap-2 text-base font-semibold text-[#0F382F]">
-              <Bell className="h-4 w-4 text-[#1E6F64]" />
-              {t.officer.recentNotifications}
-            </CardTitle>
+          {loading ? (
+            <div className="space-y-3" aria-label={t.officer.loadingAssignments}>
+              <Skeleton className="h-16 w-full rounded-xl" />
+              <Skeleton className="h-16 w-full rounded-xl" />
+              <Skeleton className="h-16 w-full rounded-xl" />
+            </div>
+          ) : complaints.length === 0 ? (
+            <EmptyState
+              icon={
+                <ClipboardList
+                  className="h-[18px] w-[18px] shrink-0"
+                  strokeWidth={1.75}
+                />
+              }
+              title={t.officer.noAssignments}
+              description={t.officer.dashboardSubtitle}
+            />
+          ) : (
+            <div className="divide-y divide-[#123C3A]/8">
+              {complaints.map((c) => (
+                <Link
+                  key={c._id}
+                  href={`/officer/complaints/${c._id}`}
+                  className="flex flex-col justify-between gap-2.5 rounded-xl py-3.5 transition-colors hover:bg-[#F7F8F3]/80 sm:flex-row sm:items-center sm:px-3"
+                >
+                  <div className="min-w-0 space-y-0.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-xs font-semibold text-[#187C68] tabular-nums">
+                        {c.complaintId}
+                      </span>
+                      {c.wardName && (
+                        <span className="text-[11px] text-[#52636A]">
+                          • {c.wardName}
+                        </span>
+                      )}
+                    </div>
+                    <p className="truncate text-sm font-semibold text-[#123C3A]">
+                      {translateCategory(locale, c.category)}
+                    </p>
+                    <p className="line-clamp-1 text-xs text-[#52636A]">
+                      {c.description}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 flex-wrap items-center gap-2 sm:flex-col sm:items-end">
+                    <span
+                      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
+                        STATUS_PILL_CLASSES[c.status] ??
+                        STATUS_PILL_CLASSES.pending
+                      }`}
+                    >
+                      {translateStatus(locale, c.status)}
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-xs font-medium text-[#187C68]">
+                      <span>{t.notifications.viewAction}</span>
+                      <span aria-hidden="true">→</span>
+                    </span>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section className="rounded-2xl border border-[#123C3A]/10 bg-white/85 p-6 backdrop-blur-md shadow-[0_6px_22px_-14px_rgba(18,60,58,0.12)]">
+          <div className="mb-4 flex items-center justify-between gap-2 border-b border-[#123C3A]/8 pb-4">
+            <h2 className="jr-sans flex items-center gap-2 text-base font-semibold tracking-tight text-[#123C3A]">
+              <Bell
+                className="h-[18px] w-[18px] shrink-0 text-[#187C68]"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+              <span>{t.officer.recentNotifications}</span>
+            </h2>
             <Link
               href="/officer/notifications"
-              className="inline-flex items-center gap-1 text-xs font-semibold text-[#1E6F64] transition-colors hover:text-[#0F382F]"
+              className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-[#187C68] transition-colors hover:bg-[#8DDDD0]/20 hover:text-[#123C3A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]"
             >
-              {t.common.viewAll}
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </CardHeader>
-          <CardContent className="pt-4">
-            {notifLoading ? (
-              <div className="space-y-3" aria-label={t.notifications.loading}>
-                <Skeleton className="h-14 w-full rounded-xl" />
-                <Skeleton className="h-14 w-full rounded-xl" />
-              </div>
-            ) : notifications.length === 0 ? (
-              <EmptyState
-                icon={<Bell className="h-6 w-6" />}
-                title={t.officer.noNotifications}
-                description={t.officer.notificationsSubtitle}
+              <span>{t.common.viewAll}</span>
+              <ArrowRight
+                className="h-[18px] w-[18px] shrink-0"
+                strokeWidth={1.75}
+                aria-hidden="true"
               />
-            ) : (
-              <div className="divide-y divide-[#DCD8CD]">
-                {notifications.map((n) => (
-                  <div
-                    key={n._id}
-                    className={`flex items-start justify-between gap-3 py-3 text-sm ${
-                      n.isRead ? "opacity-80" : "border-l-2 border-[#1E6F64] pl-3"
-                    }`}
-                  >
-                    <div className="min-w-0 space-y-0.5">
-                      <p className="font-medium text-[#0F382F]">{n.title}</p>
-                      <p className="text-xs leading-relaxed text-[#455F59]">
-                        {n.message}
-                      </p>
-                      <p className="text-[11px] text-[#6A7E78]">
-                        {new Date(n.createdAt).toLocaleString(dateLocale)}
-                      </p>
-                    </div>
+            </Link>
+          </div>
+
+          {notifLoading ? (
+            <div className="space-y-3" aria-label={t.notifications.loading}>
+              <Skeleton className="h-14 w-full rounded-xl" />
+              <Skeleton className="h-14 w-full rounded-xl" />
+            </div>
+          ) : notifications.length === 0 ? (
+            <EmptyState
+              icon={
+                <Bell
+                  className="h-[18px] w-[18px] shrink-0"
+                  strokeWidth={1.75}
+                />
+              }
+              title={t.officer.noNotifications}
+              description={t.officer.notificationsSubtitle}
+            />
+          ) : (
+            <div className="divide-y divide-[#123C3A]/8">
+              {notifications.map((n) => (
+                <div
+                  key={n._id}
+                  className={`flex items-start justify-between gap-3 py-3.5 text-sm ${
+                    n.isRead
+                      ? "opacity-75"
+                      : "rounded-r-xl border-l-2 border-[#187C68] bg-[#8DDDD0]/10 pl-3.5 pr-2"
+                  }`}
+                >
+                  <div className="min-w-0 space-y-0.5">
+                    <p className="font-semibold text-[#123C3A]">{n.title}</p>
+                    <p className="text-xs leading-relaxed text-[#52636A]">
+                      {n.message}
+                    </p>
+                    <p className="text-[11px] text-[#52636A]/80 tabular-nums">
+                      {new Date(n.createdAt).toLocaleString(dateLocale)}
+                    </p>
+                  </div>
                     {n.complaintId && (
                       <Link
                         href={`/officer/complaints/${n.complaintId}`}
-                        className="shrink-0 text-xs font-semibold text-[#1E6F64] hover:underline"
+                        className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-[#187C68] transition-colors hover:text-[#123C3A]"
                       >
-                        {t.notifications.viewAction}
+                        <span>{t.notifications.viewAction}</span>
+                        <span aria-hidden="true">→</span>
                       </Link>
                     )}
-                  </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
       </div>
     </div>
   );

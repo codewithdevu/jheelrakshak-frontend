@@ -4,15 +4,13 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertCircle,
   CheckCircle2,
+  ChevronDown,
   MapPin,
   RefreshCw,
   Users,
 } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { useLanguage } from "@/components/LanguageProvider";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
@@ -161,34 +159,40 @@ export default function AdminWardsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 border-b border-[#DCD8CD] pb-5 sm:flex-row sm:items-end">
+      {/* Clean Lakeglass Page Header */}
+      <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div className="space-y-1">
-          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#B85338]">
-            {t.nav.adminSubtitle}
-          </p>
-          <h1 className="font-serif text-2xl font-bold tracking-tight text-[#0F382F] sm:text-3xl">
+          <h1 className="jr-sans text-2xl font-semibold tracking-tight text-[#123C3A] sm:text-[28px]">
             {t.admin.wardsTitle}
           </h1>
-          <p className="text-sm text-[#455F59]">{t.admin.wardsSubtitle}</p>
+          <p className="text-sm text-[#52636A]">{t.admin.wardsSubtitle}</p>
         </div>
 
-        <Button
-          variant="outline"
-          size="sm"
+        <button
+          type="button"
           onClick={loadWardsAndOfficers}
           disabled={loading}
+          className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full border border-[#123C3A]/15 bg-white/80 px-5 text-xs font-medium text-[#123C3A] backdrop-blur-md transition-colors hover:bg-[#8DDDD0]/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] disabled:pointer-events-none disabled:opacity-60"
         >
-          <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-          {t.common.refresh}
-        </Button>
-      </div>
+          <RefreshCw
+            className={`h-[18px] w-[18px] shrink-0 ${loading ? "animate-spin" : ""}`}
+            strokeWidth={1.75}
+            aria-hidden="true"
+          />
+          <span>{t.common.refresh}</span>
+        </button>
+      </header>
 
       {success && (
         <div
           role="status"
-          className="flex items-center gap-2 rounded-xl border border-[#1E6F64]/35 bg-[#1E6F64]/10 p-3.5 text-sm text-[#0F382F]"
+          className="flex items-center gap-2.5 rounded-2xl border border-[#187C68]/25 bg-[#8DDDD0]/20 p-4 text-sm text-[#123C3A] backdrop-blur-md"
         >
-          <CheckCircle2 className="h-4 w-4 shrink-0 text-[#1E6F64]" />
+          <CheckCircle2
+            className="h-[18px] w-[18px] shrink-0 text-[#187C68]"
+            strokeWidth={1.75}
+            aria-hidden="true"
+          />
           <span>{success}</span>
         </div>
       )}
@@ -196,97 +200,140 @@ export default function AdminWardsPage() {
       {actionError && (
         <div
           role="alert"
-          className="flex items-center gap-2 rounded-xl border border-[#B85338]/35 bg-[#B85338]/10 p-3.5 text-sm text-[#8F351F]"
+          className="flex items-center gap-2.5 rounded-2xl border border-red-200/90 bg-red-50/85 p-4 text-sm text-[#991B1B]"
         >
-          <AlertCircle className="h-4 w-4 shrink-0" />
+          <AlertCircle
+            className="h-[18px] w-[18px] shrink-0"
+            strokeWidth={1.75}
+            aria-hidden="true"
+          />
           <span>{actionError}</span>
         </div>
       )}
 
-      <Card className="border-[#DCD8CD] bg-[#FFFDF8]">
-        <CardHeader className="border-b border-[#DCD8CD]/70 pb-4">
-          <CardTitle className="text-base text-[#0F382F]">
+      <section className="rounded-2xl border border-[#123C3A]/10 bg-white/85 p-6 backdrop-blur-md shadow-[0_6px_22px_-14px_rgba(18,60,58,0.12)]">
+        <div className="mb-4 flex items-center justify-between gap-2 border-b border-[#123C3A]/8 pb-4">
+          <h2 className="jr-sans text-base font-semibold tracking-tight text-[#123C3A]">
             {t.admin.configuredWardsTitle}
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="pt-4">
-          {loading ? (
-            <div className="space-y-3" aria-label={t.admin.loadingWards}>
-              <Skeleton className="h-20 w-full rounded-xl" />
-              <Skeleton className="h-20 w-full rounded-xl" />
-            </div>
-          ) : loadError ? (
-            <div
-              role="alert"
-              className="flex flex-col items-start justify-between gap-3 rounded-xl border border-[#B85338]/35 bg-[#B85338]/10 p-4 text-sm text-[#8F351F] sm:flex-row sm:items-center"
+          </h2>
+          {!loading && !loadError && (
+            <span className="inline-flex h-6 items-center rounded-full border border-[#123C3A]/10 bg-[#F7F8F3] px-2.5 text-[11px] font-semibold text-[#123C3A] tabular-nums">
+              {wards.length}
+            </span>
+          )}
+        </div>
+
+        {loading ? (
+          <div className="space-y-3" aria-label={t.admin.loadingWards}>
+            <Skeleton className="h-20 w-full rounded-xl" />
+            <Skeleton className="h-20 w-full rounded-xl" />
+          </div>
+        ) : loadError ? (
+          <div
+            role="alert"
+            className="flex flex-col items-start justify-between gap-3 rounded-xl border border-red-200/90 bg-red-50/85 p-4 text-sm text-[#991B1B] sm:flex-row sm:items-center"
+          >
+            <span className="flex items-center gap-2">
+              <AlertCircle
+                className="h-[18px] w-[18px] shrink-0"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+              <span>{loadError}</span>
+            </span>
+            <button
+              type="button"
+              onClick={loadWardsAndOfficers}
+              className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-red-200 bg-white px-4 text-xs font-medium text-[#991B1B] transition-colors hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]"
             >
-              <span className="flex items-center gap-2">
-                <AlertCircle className="h-4 w-4 shrink-0" />
-                <span>{loadError}</span>
-              </span>
-              <Button variant="outline" size="sm" onClick={loadWardsAndOfficers}>
-                <RefreshCw className="h-4 w-4" />
-                {t.common.retry}
-              </Button>
-            </div>
-          ) : wards.length === 0 ? (
-            <EmptyState
-              icon={<MapPin className="h-6 w-6" />}
-              title={t.admin.noWardsSeeded}
-            />
-          ) : (
-            <div className="divide-y divide-[#DCD8CD]">
-              {wards.map((w) => {
-                const currentOfficerId = w.assignedOfficer?._id ?? "";
-                const draftOfficerId = officerDrafts[w._id] ?? currentOfficerId;
-                const currentOfficerInactive =
-                  Boolean(w.assignedOfficer) &&
-                  (w.assignedOfficer?.isActive === false ||
-                    !activeOfficers.some(
-                      (o) => o._id === w.assignedOfficer?._id
-                    ));
-                const isSaving = savingWardId === w._id;
-                const hasChange = draftOfficerId !== currentOfficerId;
+              <RefreshCw
+                className="h-[18px] w-[18px] shrink-0"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+              <span>{t.common.retry}</span>
+            </button>
+          </div>
+        ) : wards.length === 0 ? (
+          <EmptyState
+            icon={
+              <MapPin
+                className="h-[18px] w-[18px] shrink-0"
+                strokeWidth={1.75}
+              />
+            }
+            title={t.admin.noWardsSeeded}
+          />
+        ) : (
+          <div className="divide-y divide-[#123C3A]/8">
+            {wards.map((w) => {
+              const currentOfficerId = w.assignedOfficer?._id ?? "";
+              const draftOfficerId = officerDrafts[w._id] ?? currentOfficerId;
+              const currentOfficerInactive =
+                Boolean(w.assignedOfficer) &&
+                (w.assignedOfficer?.isActive === false ||
+                  !activeOfficers.some(
+                    (o) => o._id === w.assignedOfficer?._id
+                  ));
+              const isSaving = savingWardId === w._id;
+              const hasChange = draftOfficerId !== currentOfficerId;
 
-                return (
-                  <div
-                    key={w._id}
-                    className="flex flex-col justify-between gap-4 py-4 lg:flex-row lg:items-center"
-                  >
-                    <div className="space-y-1.5">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono text-xs font-semibold text-[#1E6F64]">
-                          {w.code}
-                        </span>
-                        <span className="font-semibold text-[#0F382F]">
-                          {w.name}
-                        </span>
-                        <Badge variant={w.isDemo ? "gold" : "secondary"}>
-                          {w.isDemo
-                            ? t.admin.demoBoundaryBadge
-                            : t.admin.officialBadge}
-                        </Badge>
-                        <Badge variant={w.isActive ? "success" : "outline"}>
-                          {w.isActive
-                            ? t.admin.activeBadge
-                            : t.admin.inactiveBadge}
-                        </Badge>
-                      </div>
-                      <p className="flex flex-wrap items-center gap-1.5 text-xs text-[#455F59]">
-                        <Users className="h-3.5 w-3.5 text-[#1E6F64]" />
-                        <span>
-                          {t.admin.assignedOfficerLabel}{" "}
-                          <strong className="text-[#0F382F]">
-                            {w.assignedOfficer?.name || t.admin.unassignedLabel}
-                          </strong>
-                          {currentOfficerInactive
-                            ? ` (${t.admin.inactiveBadge})`
-                            : ""}
-                        </span>
-                      </p>
-                    </div>
-
+              return (
+                <div
+                  key={w._id}
+                  className="flex flex-col justify-between gap-4 py-4 first:pt-1 last:pb-1 lg:flex-row lg:items-center"
+                >
+                  <div className="space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-xs font-semibold text-[#187C68] tabular-nums">
+                        {w.code}
+                      </span>
+                      <span className="font-semibold text-[#123C3A]">
+                        {w.name}
+                      </span>
+                      <span
+                        className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
+                          w.isDemo
+                            ? "border border-amber-200/90 bg-amber-50/90 text-amber-800"
+                            : "border border-[#187C68]/25 bg-[#8DDDD0]/25 text-[#123C3A]"
+                        }`}
+                      >
+                        {w.isDemo
+                          ? t.admin.demoBoundaryBadge
+                          : t.admin.officialBadge}
+                      </span>
+                      <span
+                        className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
+                          w.isActive
+                            ? "border border-[#187C68]/25 bg-[#187C68]/12 text-[#123C3A]"
+                            : "border border-[#123C3A]/12 bg-[#F7F8F3] text-[#52636A]"
+                        }`}
+                      >
+                        {w.isActive
+                          ? t.admin.activeBadge
+                          : t.admin.inactiveBadge}
+                      </span>
+                    </div>
+                    <p className="flex flex-wrap items-center gap-1.5 text-xs text-[#52636A]">
+                      <Users
+                        className="h-[18px] w-[18px] shrink-0 text-[#187C68]"
+                        strokeWidth={1.75}
+                        aria-hidden="true"
+                      />
+                      <span>
+                        {t.admin.assignedOfficerLabel}{" "}
+                        <strong className="font-medium text-[#123C3A]">
+                          {w.assignedOfficer?.name || t.admin.unassignedLabel}
+                        </strong>
+                        {currentOfficerInactive
+                          ? ` (${t.admin.inactiveBadge})`
+                          : ""}
+                      </span>
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="relative flex items-center">
                       <select
                         id={`ward-officer-${w._id}`}
                         name={`assignedOfficer-${w._id}`}
@@ -299,7 +346,7 @@ export default function AdminWardsPage() {
                             [w._id]: e.target.value,
                           }))
                         }
-                        className="h-9 min-w-[200px] max-w-full rounded-xl border border-[#DCD8CD] bg-[#FFFDF8] px-3 text-sm text-[#0F382F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E6F64] disabled:cursor-not-allowed disabled:bg-[#EEEAE0] disabled:text-[#6A7E78]"
+                        className="h-9 min-w-[200px] max-w-full appearance-none rounded-xl border border-[#123C3A]/15 bg-white pl-3.5 pr-9 text-xs font-medium text-[#123C3A] transition-colors focus-visible:border-[#187C68] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]/20 disabled:cursor-not-allowed disabled:bg-[#F7F8F3] disabled:text-[#52636A]/70"
                       >
                         {currentOfficerInactive && w.assignedOfficer && (
                           <option value={w.assignedOfficer._id} disabled>
@@ -317,35 +364,41 @@ export default function AdminWardsPage() {
                           </option>
                         ))}
                       </select>
-
-                      <Button
-                        size="sm"
-                        disabled={!w.isActive || isSaving || !hasChange}
-                        onClick={() => handleAssignOfficer(w)}
-                      >
-                        {isSaving
-                          ? t.admin.savingButton
-                          : t.admin.assignOfficerButton}
-                      </Button>
-
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        disabled={isSaving}
-                        onClick={() => toggleActive(w)}
-                      >
-                        {w.isActive
-                          ? t.admin.deactivateButton
-                          : t.admin.activateButton}
-                      </Button>
+                      <ChevronDown
+                        className="pointer-events-none absolute right-2.5 h-[18px] w-[18px] shrink-0 text-[#52636A]"
+                        strokeWidth={1.75}
+                        aria-hidden="true"
+                      />
                     </div>
+
+                    <button
+                      type="button"
+                      disabled={!w.isActive || isSaving || !hasChange}
+                      onClick={() => handleAssignOfficer(w)}
+                      className="inline-flex h-9 cursor-pointer items-center justify-center rounded-full bg-[#123C3A] px-4 text-xs font-medium text-white shadow-[0_6px_14px_-8px_rgba(18,60,58,0.55)] transition-colors hover:bg-[#187C68] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-45"
+                    >
+                      {isSaving
+                        ? t.admin.savingButton
+                        : t.admin.assignOfficerButton}
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={isSaving}
+                      onClick={() => toggleActive(w)}
+                      className="inline-flex h-9 cursor-pointer items-center justify-center rounded-full border border-[#123C3A]/15 bg-white/85 px-4 text-xs font-medium text-[#123C3A] transition-colors hover:bg-[#8DDDD0]/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] disabled:pointer-events-none disabled:opacity-50"
+                    >
+                      {w.isActive
+                        ? t.admin.deactivateButton
+                        : t.admin.activateButton}
+                    </button>
                   </div>
-                );
-              })}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
     </div>
   );
 }
