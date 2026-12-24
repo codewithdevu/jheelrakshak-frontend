@@ -2,7 +2,14 @@
 
 import { useEffect } from "react";
 import L from "leaflet";
-import { Marker, Popup, TileLayer, ZoomControl, useMap } from "react-leaflet";
+import {
+  Circle,
+  Marker,
+  Popup,
+  TileLayer,
+  ZoomControl,
+  useMap,
+} from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import { useLanguage } from "@/components/LanguageProvider";
 import { SafeMapContainer } from "@/components/SafeMapContainer";
@@ -57,7 +64,7 @@ function createLakeglassIcon(
 function createUserLocationIcon() {
   return L.divIcon({
     className: "jr-user-pin",
-    html: `<div style="width:14px;height:14px;border-radius:9999px;background:#187C68;border:2.5px solid #FFFFFF;box-shadow:0 0 0 6px rgba(141,221,208,0.45),0 2px 6px rgba(18,60,58,0.35);"></div>`,
+    html: `<div style="width:14px;height:14px;border-radius:9999px;background:#2563EB;border:2.5px solid #FFFFFF;box-shadow:0 0 0 6px rgba(37,99,235,0.28),0 2px 6px rgba(18,60,58,0.35);"></div>`,
     iconSize: [14, 14],
     iconAnchor: [7, 7],
   });
@@ -113,6 +120,8 @@ export default function PublicComplaintsMap({
   onSelectComplaint,
   flyToTarget = null,
   userLocation = null,
+  userAccuracy = null,
+  mapLayer = "map",
 }: {
   complaints: PublicComplaint[];
   heightClass?: string;
@@ -122,6 +131,8 @@ export default function PublicComplaintsMap({
   onSelectComplaint?: (complaint: PublicComplaint) => void;
   flyToTarget?: { center: [number, number]; zoom: number; nonce: number } | null;
   userLocation?: [number, number] | null;
+  userAccuracy?: number | null;
+  mapLayer?: "map" | "satellite";
 }) {
   const { locale, t } = useLanguage();
   const dateLocale = locale === "hi" ? "hi-IN" : "en-IN";
@@ -146,17 +157,52 @@ export default function PublicComplaintsMap({
         <SafeMapContainer
           center={center}
           zoom={13}
+          maxZoom={mapLayer === "satellite" ? 19 : 20}
           zoomControl={!explorerMode}
           scrollWheelZoom={true}
           className="h-full w-full"
         >
-          <TileLayer
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-          />
+          {mapLayer === "satellite" ? (
+            <>
+              <TileLayer
+                key="esri-imagery"
+                attribution="Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics"
+                url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+                maxZoom={19}
+              />
+              <TileLayer
+                key="esri-labels"
+                url="https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}"
+                maxZoom={19}
+                opacity={0.85}
+              />
+            </>
+          ) : (
+            <TileLayer
+              key="carto-voyager"
+              attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
+              url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
+              subdomains="abcd"
+              maxZoom={20}
+              detectRetina={true}
+            />
+          )}
           {explorerMode && <ZoomControl position="bottomright" />}
           {explorerMode && <MapViewportController target={flyToTarget} />}
 
+          {userLocation && userAccuracy !== null && userAccuracy > 0 && (
+            <Circle
+              center={userLocation}
+              radius={userAccuracy}
+              pathOptions={{
+                color: "#2563EB",
+                weight: 1.5,
+                opacity: 0.35,
+                fillColor: "#2563EB",
+                fillOpacity: 0.12,
+              }}
+            />
+          )}
           {userLocation && (
             <Marker position={userLocation} icon={createUserLocationIcon()} />
           )}

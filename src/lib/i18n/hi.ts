@@ -273,7 +273,16 @@ export const hiDictionary: TranslationDictionary = {
     viewFullReport: "पूरी रिपोर्ट देखें",
     closeDetail: "विवरण बंद करें",
     resolvedOnPrefix: "निस्तारित",
-    locationDeniedError: "स्थान अनुमति अनुपलब्ध या अस्वीकृत है।",
+    locationDeniedError: "स्थान अनुमति अस्वीकृत है। अपना स्थान देखने के लिए अनुमति सक्षम करें।",
+    locationUnavailableError: "स्थान सिग्नल उपलब्ध नहीं है। कृपया ऊपर से झील चुनें।",
+    locationTimeoutError: "स्थान अनुरोध का समय समाप्त हो गया। पुनः प्रयास करें या ऊपर से झील चुनें।",
+    locationLowAccuracyWarning:
+      "स्थान की सटीकता कम है (±{accuracy})। अनुमानित स्थान के बजाय उदयपुर की झीलें दिखाई जा रही हैं।",
+    dismissNotice: "सूचना बंद करें",
+    layerMap: "मानचित्र",
+    layerSatellite: "सैटेलाइट",
+    layerToggleAriaLabel: "मानचित्र परत बदलें",
+    legendOpenShort: "खुला",
   },
   statuses: {
     pending: "लंबित",

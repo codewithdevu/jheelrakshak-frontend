@@ -274,7 +274,16 @@ export const enDictionary: TranslationDictionary = {
     viewFullReport: "View Full Report",
     closeDetail: "Close details",
     resolvedOnPrefix: "Resolved",
-    locationDeniedError: "Location permission unavailable or denied.",
+    locationDeniedError: "Location permission denied. Enable location access to center on your position.",
+    locationUnavailableError: "Location signal unavailable. Try moving to an open area or pick a lake above.",
+    locationTimeoutError: "Location request timed out. Please try again or pick a lake above.",
+    locationLowAccuracyWarning:
+      "Low location accuracy (±{accuracy}). Showing Udaipur lakes instead of an approximate IP location.",
+    dismissNotice: "Dismiss notice",
+    layerMap: "Map",
+    layerSatellite: "Satellite",
+    layerToggleAriaLabel: "Switch map layer",
+    legendOpenShort: "Open",
   },
   statuses: {
     pending: "Pending",

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
@@ -10,6 +10,7 @@ import {
   Calendar,
   Crosshair,
   Info,
+  Layers,
   Loader2,
   MapPin,
   RefreshCw,
@@ -141,8 +142,37 @@ export function LakeMapExplorer({
   const [userLocation, setUserLocation] = useState<[number, number] | null>(
     null
   );
+  const [userAccuracy, setUserAccuracy] = useState<number | null>(null);
+  const [mapLayer, setMapLayer] = useState<"map" | "satellite">("map");
   const [locating, setLocating] = useState(false);
-  const [locationError, setLocationError] = useState<string | null>(null);
+  const [locationNotice, setLocationNotice] = useState<{
+    kind: "error" | "warning";
+    message: string;
+  } | null>(null);
+  const watchIdRef = useRef<number | null>(null);
+  const watchTimerRef = useRef<number | null>(null);
+  const bestFixRef = useRef<GeolocationPosition | null>(null);
+
+  function stopLocationWatch() {
+    if (
+      watchIdRef.current !== null &&
+      typeof navigator !== "undefined" &&
+      "geolocation" in navigator
+    ) {
+      navigator.geolocation.clearWatch(watchIdRef.current);
+      watchIdRef.current = null;
+    }
+    if (watchTimerRef.current !== null) {
+      window.clearTimeout(watchTimerRef.current);
+      watchTimerRef.current = null;
+    }
+  }
+
+  useEffect(() => {
+    return () => {
+      stopLocationWatch();
+    };
+  }, []);
 
   const dateLocale = locale === "hi" ? "hi-IN" : "en-IN";
 
@@ -192,33 +222,100 @@ export function LakeMapExplorer({
     setStatus((prev) => (prev === nextStatus ? "" : nextStatus));
   }
 
-  function handleLocateMe() {
-    setLocationError(null);
-    if (typeof navigator === "undefined" || !("geolocation" in navigator)) {
-      setLocationError(t.publicMap.locationDeniedError);
+  function applyResolvedPosition(pos: GeolocationPosition) {
+    const accuracy = Math.round(pos.coords.accuracy);
+    setLocating(false);
+
+    if (accuracy > 1500) {
+      const formatted =
+        accuracy >= 1000
+          ? `${(accuracy / 1000).toFixed(1)} km`
+          : `${accuracy} m`;
+      setUserLocation(null);
+      setUserAccuracy(null);
+      setLocationNotice({
+        kind: "warning",
+        message: t.publicMap.locationLowAccuracyWarning.replace(
+          "{accuracy}",
+          formatted
+        ),
+      });
       return;
     }
+
+    const coords: [number, number] = [
+      pos.coords.latitude,
+      pos.coords.longitude,
+    ];
+    setUserLocation(coords);
+    setUserAccuracy(accuracy);
+    setActiveLakeId("");
+    setFlyToTarget((prev) => ({
+      center: coords,
+      zoom: 15,
+      nonce: (prev?.nonce ?? 0) + 1,
+    }));
+  }
+
+  function handleLocateMe() {
+    stopLocationWatch();
+    bestFixRef.current = null;
+    setLocationNotice(null);
+
+    if (typeof navigator === "undefined" || !("geolocation" in navigator)) {
+      setLocationNotice({
+        kind: "error",
+        message: t.publicMap.locationUnavailableError,
+      });
+      return;
+    }
+
     setLocating(true);
-    navigator.geolocation.getCurrentPosition(
+
+    // Watch briefly (up to 8s) so coarse/cached IP readings can refine to GPS (<= 100m).
+    watchTimerRef.current = window.setTimeout(() => {
+      const best = bestFixRef.current;
+      stopLocationWatch();
+      if (best) {
+        applyResolvedPosition(best);
+      } else {
+        setLocating(false);
+        setLocationNotice({
+          kind: "error",
+          message: t.publicMap.locationTimeoutError,
+        });
+      }
+    }, 8000);
+
+    watchIdRef.current = navigator.geolocation.watchPosition(
       (pos) => {
-        const coords: [number, number] = [
-          pos.coords.latitude,
-          pos.coords.longitude,
-        ];
-        setUserLocation(coords);
-        setActiveLakeId("");
-        setFlyToTarget((prev) => ({
-          center: coords,
-          zoom: 15,
-          nonce: (prev?.nonce ?? 0) + 1,
-        }));
-        setLocating(false);
+        if (
+          !bestFixRef.current ||
+          pos.coords.accuracy < bestFixRef.current.coords.accuracy
+        ) {
+          bestFixRef.current = pos;
+        }
+        if (pos.coords.accuracy <= 100) {
+          stopLocationWatch();
+          applyResolvedPosition(pos);
+        }
       },
-      () => {
+      (geoErr) => {
+        stopLocationWatch();
+        if (bestFixRef.current) {
+          applyResolvedPosition(bestFixRef.current);
+          return;
+        }
         setLocating(false);
-        setLocationError(t.publicMap.locationDeniedError);
+        const message =
+          geoErr.code === geoErr.PERMISSION_DENIED
+            ? t.publicMap.locationDeniedError
+            : geoErr.code === geoErr.TIMEOUT
+              ? t.publicMap.locationTimeoutError
+              : t.publicMap.locationUnavailableError;
+        setLocationNotice({ kind: "error", message });
       },
-      { enableHighAccuracy: true, timeout: 10000 }
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
     );
   }
 
@@ -297,13 +394,15 @@ export function LakeMapExplorer({
           onSelectComplaint={handleSelectComplaint}
           flyToTarget={flyToTarget}
           userLocation={userLocation}
+          userAccuracy={userAccuracy}
+          mapLayer={mapLayer}
         />
       )}
 
       {/* Floating Top Control Bar */}
       <div className="pointer-events-none absolute left-3 right-3 top-3 z-[400] flex flex-col gap-2 md:left-4 md:right-4 md:top-4 md:flex-row md:items-center md:justify-between">
-        {/* Left: Lake Quick-Jump Pills (scrollable on mobile) */}
-        <div className="jr-no-scrollbar pointer-events-auto flex max-w-full flex-nowrap items-center gap-1.5 overflow-x-auto rounded-full border border-[#123C3A]/10 bg-white/80 p-1 shadow-sm backdrop-blur-md">
+        {/* Left: Lake Quick-Jump Pills (scrollable on mobile with right breathing room) */}
+        <div className="jr-no-scrollbar pointer-events-auto flex max-w-full flex-nowrap items-center gap-1.5 overflow-x-auto scroll-px-3 rounded-full border border-[#123C3A]/10 bg-white/80 py-1 pl-1.5 pr-4 shadow-sm backdrop-blur-md">
           {UDAIPUR_LAKE_PRESETS.map((lake) => {
             const label = lake.id === "all" ? t.publicMap.allLakes : lake.label;
             const active = activeLakeId === lake.id;
@@ -313,7 +412,7 @@ export function LakeMapExplorer({
                 type="button"
                 aria-pressed={active}
                 onClick={() => handleLakeJump(lake)}
-                className={`shrink-0 cursor-pointer whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] ${
+                className={`shrink-0 cursor-pointer whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] ${
                   active
                     ? "bg-[#123C3A] text-white shadow-xs"
                     : "text-[#52636A] hover:bg-[#8DDDD0]/20 hover:text-[#123C3A]"
@@ -323,14 +422,15 @@ export function LakeMapExplorer({
               </button>
             );
           })}
+          <span aria-hidden="true" className="w-1.5 shrink-0" />
         </div>
 
         {/* Right: Status Filter Toggles + My Location GPS */}
-        <div className="pointer-events-auto flex max-w-full flex-nowrap items-center gap-1.5">
+        <div className="pointer-events-auto flex max-w-full flex-nowrap items-center gap-2">
           <div
             role="group"
             aria-label={t.publicMap.statusLabel}
-            className="jr-no-scrollbar flex min-w-0 max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-full border border-[#123C3A]/10 bg-white/80 p-1 shadow-sm backdrop-blur-md"
+            className="jr-no-scrollbar flex min-w-0 max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-full border border-[#123C3A]/10 bg-white/85 p-1 shadow-sm backdrop-blur-md"
           >
             {statusButtons.map((btn) => {
               const active = status === btn.key;
@@ -358,7 +458,7 @@ export function LakeMapExplorer({
             disabled={locating}
             aria-label={t.publicMap.myLocation}
             title={t.publicMap.myLocation}
-            className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#123C3A]/10 bg-white/80 text-[#123C3A] shadow-sm backdrop-blur-md transition-colors hover:bg-white hover:text-[#187C68] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] disabled:opacity-60"
+            className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#123C3A]/10 bg-white/85 text-[#123C3A] shadow-sm backdrop-blur-md transition-colors hover:bg-white hover:text-[#187C68] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] disabled:opacity-60"
           >
             {locating ? (
               <Loader2
@@ -377,57 +477,102 @@ export function LakeMapExplorer({
         </div>
       </div>
 
-      {/* Subtle status toast / live report count chip below top controls */}
-      <div className="pointer-events-none absolute left-3 top-[106px] z-[400] flex flex-wrap items-center gap-2 md:left-4 md:top-[68px]">
-        <span
-          role="status"
-          aria-live="polite"
-          className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-[#123C3A]/10 bg-white/80 px-3 py-1 text-[11px] font-medium text-[#123C3A] shadow-xs backdrop-blur-md tabular-nums"
+      {/* Dismissible geolocation warning/error toast (only visible when triggered) */}
+      {locationNotice && (
+        <div
+          role="alert"
+          className={`pointer-events-auto absolute left-3 right-3 top-[106px] z-[400] flex items-start justify-between gap-2 rounded-2xl border px-3 py-2 text-[11px] font-medium shadow-sm backdrop-blur-md md:left-4 md:right-auto md:top-[68px] md:max-w-md ${
+            locationNotice.kind === "warning"
+              ? "border-amber-200 bg-amber-50/95 text-amber-900"
+              : "border-red-200 bg-red-50/95 text-red-900"
+          }`}
         >
-          {loading
-            ? t.publicMap.loadingReports
-            : formatLocalizedReportCount(locale, complaints.length)}
-        </span>
-        {locationError && (
-          <span
-            role="alert"
-            className="pointer-events-auto rounded-full border border-amber-200 bg-amber-50/90 px-3 py-1 text-[11px] font-medium text-amber-800 shadow-xs backdrop-blur-md"
+          <span className="leading-snug">{locationNotice.message}</span>
+          <button
+            type="button"
+            onClick={() => setLocationNotice(null)}
+            aria-label={t.publicMap.dismissNotice}
+            className="inline-flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-full opacity-75 transition-opacity hover:opacity-100"
           >
-            {locationError}
-          </span>
-        )}
-      </div>
+            <X className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+          </button>
+        </div>
+      )}
 
-      {/* Floating Bottom-Left Legend */}
-      <div className="pointer-events-auto absolute bottom-3 left-3 z-[400] max-w-[calc(100%-5.5rem)] rounded-xl border border-[#123C3A]/10 bg-white/80 px-3.5 py-2 text-xs text-[#52636A] shadow-sm backdrop-blur-md md:bottom-4 md:left-4">
-        <ul
-          aria-label={t.publicMap.legendAriaLabel}
-          className="flex flex-wrap items-center gap-x-3.5 gap-y-1"
-        >
-          <li className="inline-flex items-center gap-1.5">
-            <span
-              aria-hidden="true"
-              className="inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-[#123C3A] ring-1 ring-white"
-            />
-            <span>{t.publicMap.legendOpenCritical}</span>
-          </li>
-          <li className="inline-flex items-center gap-1.5">
-            <span
-              aria-hidden="true"
-              className="inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-[#187C68] ring-1 ring-white"
-            />
-            <span>{translateStatus(locale, "in_progress")}</span>
-          </li>
-          <li className="inline-flex items-center gap-1.5">
-            <span
-              aria-hidden="true"
-              className="inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-[#8DDDD0] ring-1 ring-[#123C3A]"
-            />
-            <span>{translateStatus(locale, "resolved")}</span>
-          </li>
-        </ul>
+      {/* Compact Map / Satellite Layer Toggle (bottom-right above zoom controls) */}
+      <button
+        type="button"
+        onClick={() =>
+          setMapLayer((prev) => (prev === "map" ? "satellite" : "map"))
+        }
+        aria-label={t.publicMap.layerToggleAriaLabel}
+        aria-pressed={mapLayer === "satellite"}
+        title={t.publicMap.layerToggleAriaLabel}
+        className="pointer-events-auto absolute bottom-[118px] right-4 z-[400] inline-flex h-[34px] cursor-pointer items-center gap-1.5 rounded-[10px] border border-[#123C3A]/12 bg-white/90 px-2.5 text-[11px] font-semibold text-[#123C3A] shadow-[0_4px_12px_-4px_rgba(18,60,58,0.18)] backdrop-blur-md transition-colors hover:border-[#187C68]/40 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]"
+      >
+        <Layers
+          className="h-3.5 w-3.5 shrink-0 text-[#187C68]"
+          strokeWidth={2}
+          aria-hidden="true"
+        />
+        <span className="whitespace-nowrap">
+          {mapLayer === "map"
+            ? t.publicMap.layerSatellite
+            : t.publicMap.layerMap}
+        </span>
+      </button>
+
+      {/* Compact Single-Line Bottom-Left Legend + Inline Report Count */}
+      <div className="pointer-events-auto absolute bottom-8 left-2.5 z-[400] max-w-[calc(100%-4.25rem)] rounded-xl border border-[#123C3A]/10 bg-white/88 px-2.5 py-1.5 text-[11px] text-[#52636A] shadow-sm backdrop-blur-md sm:bottom-4 sm:left-4 sm:max-w-[calc(100%-9rem)] sm:px-3 sm:py-2">
+        <div className="jr-no-scrollbar flex flex-nowrap items-center gap-x-2.5 overflow-x-auto whitespace-nowrap">
+          <ul
+            aria-label={t.publicMap.legendAriaLabel}
+            className="flex shrink-0 flex-nowrap items-center gap-x-2.5 whitespace-nowrap"
+          >
+            <li className="inline-flex shrink-0 items-center gap-1">
+              <span
+                aria-hidden="true"
+                className="inline-block h-2 w-2 shrink-0 rounded-full bg-[#123C3A] ring-1 ring-white"
+              />
+              <span className="sm:hidden">{t.publicMap.legendOpenShort}</span>
+              <span className="hidden sm:inline">
+                {t.publicMap.legendOpenCritical}
+              </span>
+            </li>
+            <li className="inline-flex shrink-0 items-center gap-1">
+              <span
+                aria-hidden="true"
+                className="inline-block h-2 w-2 shrink-0 rounded-full bg-[#187C68] ring-1 ring-white"
+              />
+              <span>{translateStatus(locale, "in_progress")}</span>
+            </li>
+            <li className="inline-flex shrink-0 items-center gap-1">
+              <span
+                aria-hidden="true"
+                className="inline-block h-2 w-2 shrink-0 rounded-full bg-[#8DDDD0] ring-1 ring-[#123C3A]"
+              />
+              <span>{translateStatus(locale, "resolved")}</span>
+            </li>
+          </ul>
+          <span
+            aria-hidden="true"
+            className="h-3 w-px shrink-0 bg-[#123C3A]/15"
+          />
+          <span
+            role="status"
+            aria-live="polite"
+            className="shrink-0 font-semibold text-[#123C3A] tabular-nums"
+          >
+            {loading
+              ? t.publicMap.loadingReports
+              : formatLocalizedReportCount(locale, complaints.length)}
+          </span>
+        </div>
         <p className="mt-1 hidden max-w-[540px] items-start gap-1 text-[10px] leading-snug text-[#52636A]/85 sm:flex">
-          <Info className="mt-0.5 h-3 w-3 shrink-0 text-[#187C68]" aria-hidden="true" />
+          <Info
+            className="mt-0.5 h-3 w-3 shrink-0 text-[#187C68]"
+            aria-hidden="true"
+          />
           <span>{t.publicMap.disclaimer}</span>
         </p>
       </div>

@@ -13,6 +13,7 @@ import {
   Plus,
   RefreshCw,
   Search,
+  X,
 } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { useLanguage } from "@/components/LanguageProvider";
@@ -97,6 +98,7 @@ export default function CitizenComplaintsListPage() {
   const [statusFilter, setStatusFilter] = useState<CitizenStatusFilter>("all");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const [isSearchExpanded, setIsSearchExpanded] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -189,83 +191,163 @@ export default function CitizenComplaintsListPage() {
 
   return (
     <div className="mx-auto w-full max-w-[1280px] space-y-5">
-      {/* Clean sans-serif page header (single "+ Report an Issue" CTA sits in seamless top bar) */}
-      <header className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
-        <div className="space-y-1">
+      {/* Clean sans-serif page header with inline report count */}
+      <header className="space-y-1">
+        <div className="flex flex-wrap items-center gap-2.5">
           <h1 className="jr-sans text-2xl font-semibold tracking-tight text-[#123C3A] sm:text-[28px]">
             {t.citizen.myComplaintsTitle}
           </h1>
-          <p className="text-sm text-[#52636A]">
-            {t.citizen.myComplaintsSubtitle}
-          </p>
+          {!loading && !error && (
+            <span className="inline-flex h-6 shrink-0 items-center rounded-full border border-[#123C3A]/10 bg-white/80 px-2.5 text-[11px] font-medium text-[#52636A] tabular-nums backdrop-blur-md">
+              {formatLocalizedReportCount(locale, filteredComplaints.length)}
+            </span>
+          )}
         </div>
-
-        {!loading && !error && (
-          <span className="inline-flex h-8 w-fit shrink-0 items-center rounded-full border border-[#123C3A]/10 bg-white/80 px-3.5 text-xs font-medium text-[#123C3A] tabular-nums backdrop-blur-md">
-            {formatLocalizedReportCount(locale, filteredComplaints.length)}
-          </span>
-        )}
+        <p className="text-sm text-[#52636A]">
+          {t.citizen.myComplaintsSubtitle}
+        </p>
       </header>
 
-      {/* Filter & Search Glass Bar */}
+      {/* Filter & Search Glass Bar — expandable search on mobile/tablet, spacious inline on desktop */}
       <section
         aria-label={t.citizen.submissionsTitle}
-        className="flex flex-wrap items-center gap-3 rounded-2xl border border-[#123C3A]/10 bg-white/80 p-3 backdrop-blur-md shadow-[0_6px_22px_-14px_rgba(18,60,58,0.12)]"
+        className="flex flex-col gap-3 rounded-2xl border border-[#123C3A]/10 bg-white/80 p-3 shadow-[0_6px_22px_-14px_rgba(18,60,58,0.12)] backdrop-blur-md lg:flex-row lg:items-center"
       >
-        {/* Left: rounded search input */}
-        <div className="relative flex w-full min-w-0 flex-1 items-center sm:min-w-[220px] sm:max-w-xs">
-          <Search
-            className="pointer-events-none absolute left-3 h-[18px] w-[18px] shrink-0 text-[#52636A]"
-            strokeWidth={1.75}
-            aria-hidden="true"
-          />
-          <input
-            id="complaints-search"
-            name="complaintsSearch"
-            type="search"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={t.citizen.searchComplaintsPlaceholder}
-            aria-label={t.citizen.searchComplaintsPlaceholder}
-            className="h-10 w-full rounded-full border border-[#123C3A]/10 bg-[#F7F8F3]/80 pl-10 pr-4 text-xs text-[#123C3A] placeholder:text-[#52636A]/75 transition-colors focus-visible:border-[#187C68] focus-visible:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]/20"
-          />
-        </div>
+        {/* Row 1 (mobile/tablet): Search toggle + status pills OR full-width expanded search */}
+        <div className="flex w-full min-w-0 items-center gap-2 lg:w-auto lg:flex-1">
+          {/* Mobile/tablet collapsed search icon button */}
+          {!isSearchExpanded && (
+            <button
+              type="button"
+              onClick={() => setIsSearchExpanded(true)}
+              aria-label={t.citizen.searchComplaintsPlaceholder}
+              title={t.citizen.searchComplaintsPlaceholder}
+              className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#123C3A]/10 bg-[#F7F8F3]/80 text-[#123C3A] transition-colors hover:border-[#187C68]/40 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]/25 lg:hidden"
+            >
+              <Search
+                className="h-4 w-4 shrink-0"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+            </button>
+          )}
 
-        {/* Middle: Status Pill Tabs */}
-        <div className="jr-no-scrollbar flex max-w-full flex-nowrap items-center gap-1.5 overflow-x-auto">
-          {STATUS_FILTERS.map((key) => {
-            const active = statusFilter === key;
-            const label =
-              key === "all"
-                ? t.citizen.filterAll
-                : translateStatus(locale, key);
-            return (
+          {/* Mobile/tablet expanded full-width search input */}
+          {isSearchExpanded && (
+            <div className="relative w-full lg:hidden">
+              <Search
+                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#52636A]"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+              <input
+                id="complaints-search-mobile"
+                name="complaintsSearchMobile"
+                type="search"
+                autoFocus
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") {
+                    setSearchQuery("");
+                    setIsSearchExpanded(false);
+                  }
+                }}
+                placeholder={t.citizen.searchComplaintsPlaceholder}
+                aria-label={t.citizen.searchComplaintsPlaceholder}
+                className="h-10 w-full rounded-full border border-[#187C68]/40 bg-white pl-10 pr-10 text-xs text-[#123C3A] placeholder:text-[#52636A]/75 transition-colors focus-visible:border-[#187C68] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]/20"
+              />
               <button
-                key={key}
                 type="button"
-                aria-pressed={active}
-                onClick={() => setStatusFilter(key)}
-                className={`h-9 cursor-pointer rounded-full px-3.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] ${
-                  active
-                    ? "bg-[#123C3A] text-white shadow-[0_6px_14px_-8px_rgba(18,60,58,0.55)]"
-                    : "text-[#52636A] hover:bg-[#8DDDD0]/15 hover:text-[#123C3A]"
-                }`}
+                onClick={() => {
+                  setSearchQuery("");
+                  setIsSearchExpanded(false);
+                }}
+                aria-label={t.common.clearFilters}
+                title={t.common.clearFilters}
+                className="absolute right-1.5 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-[#52636A] transition-colors hover:bg-[#123C3A]/8 hover:text-[#123C3A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]/25"
               >
-                {label}
+                <X className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
               </button>
-            );
-          })}
+            </div>
+          )}
+
+          {/* Desktop always-visible spacious search input */}
+          <div className="relative hidden lg:block lg:w-72 lg:shrink-0">
+            <Search
+              className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#52636A]"
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
+            <input
+              id="complaints-search"
+              name="complaintsSearch"
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") {
+                  setSearchQuery("");
+                }
+              }}
+              placeholder={t.citizen.searchComplaintsPlaceholder}
+              aria-label={t.citizen.searchComplaintsPlaceholder}
+              className={`h-10 w-full rounded-full border border-[#123C3A]/10 bg-[#F7F8F3]/80 pl-10 text-xs text-[#123C3A] placeholder:text-[#52636A]/75 transition-colors focus-visible:border-[#187C68] focus-visible:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]/20 ${
+                searchQuery ? "pr-9" : "pr-4"
+              }`}
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                aria-label={t.common.clearFilters}
+                className="absolute right-2 top-1/2 inline-flex h-6 w-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-[#52636A] transition-colors hover:bg-[#123C3A]/8 hover:text-[#123C3A]"
+              >
+                <X className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+              </button>
+            )}
+          </div>
+
+          {/* Status Pill Tabs (hidden on mobile/tablet while search is expanded) */}
+          <div
+            className={`jr-no-scrollbar min-w-0 flex-1 flex-nowrap items-center gap-1.5 overflow-x-auto ${
+              isSearchExpanded ? "hidden lg:flex" : "flex"
+            }`}
+          >
+            {STATUS_FILTERS.map((key) => {
+              const active = statusFilter === key;
+              const label =
+                key === "all"
+                  ? t.citizen.filterAll
+                  : translateStatus(locale, key);
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setStatusFilter(key)}
+                  className={`h-9 shrink-0 cursor-pointer whitespace-nowrap rounded-full px-3.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] ${
+                    active
+                      ? "bg-[#123C3A] text-white shadow-[0_6px_14px_-8px_rgba(18,60,58,0.55)]"
+                      : "text-[#52636A] hover:bg-[#8DDDD0]/15 hover:text-[#123C3A]"
+                  }`}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
-        {/* Right: Category filter dropdown */}
-        <div className="relative ml-auto inline-flex w-full items-center sm:w-auto">
+        {/* Row 2 (mobile) / Right (desktop): Category filter dropdown */}
+        <div className="relative inline-flex w-full shrink-0 items-center sm:w-48 lg:ml-auto">
           <select
             id="complaints-category"
             name="complaintsCategory"
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
             aria-label={t.citizen.allCategories}
-            className="h-10 w-full appearance-none rounded-full border border-[#123C3A]/10 bg-[#F7F8F3]/80 pl-4 pr-9 text-xs font-medium text-[#123C3A] transition-colors focus-visible:border-[#187C68] focus-visible:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]/20 sm:w-48"
+            className="h-10 w-full appearance-none rounded-full border border-[#123C3A]/10 bg-[#F7F8F3]/80 pl-4 pr-9 text-xs font-medium text-[#123C3A] transition-colors focus-visible:border-[#187C68] focus-visible:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]/20"
           >
             <option value="all">{t.citizen.allCategories}</option>
             {COMPLAINT_CATEGORIES.map((cat) => (
@@ -275,7 +357,7 @@ export default function CitizenComplaintsListPage() {
             ))}
           </select>
           <ChevronDown
-            className="pointer-events-none absolute right-3 h-[18px] w-[18px] shrink-0 text-[#52636A]"
+            className="pointer-events-none absolute right-3 h-4 w-4 shrink-0 text-[#52636A]"
             strokeWidth={1.75}
             aria-hidden="true"
           />
@@ -319,7 +401,7 @@ export default function CitizenComplaintsListPage() {
           </button>
         </div>
       ) : filteredComplaints.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[#123C3A]/15 bg-white/60 px-6 py-12 text-center backdrop-blur-md sm:py-14">
+        <div className="rounded-2xl border border-dashed border-[#123C3A]/15 bg-white/60 p-6 text-center backdrop-blur-md sm:p-10">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#8DDDD0]/20 text-[#123C3A] ring-4 ring-white/80">
             <Droplets
               className="h-[18px] w-[18px] shrink-0"

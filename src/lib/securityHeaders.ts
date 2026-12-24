@@ -85,7 +85,7 @@ export function buildCspPolicy(options: CspOptions = {}): string {
     `script-src ${scriptSrc}`,
     "script-src-attr 'none'",
     `style-src 'self' 'unsafe-inline' ${GOOGLE_IDENTITY_STYLE}`,
-    "img-src 'self' data: blob: https://res.cloudinary.com https://*.tile.openstreetmap.org",
+    "img-src 'self' data: blob: https://res.cloudinary.com https://*.tile.openstreetmap.org https://*.basemaps.cartocdn.com https://server.arcgisonline.com",
     "font-src 'self' data:",
     `connect-src ${connectSrc}`,
     "worker-src 'self' blob:",
