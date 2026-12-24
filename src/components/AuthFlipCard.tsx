@@ -336,7 +336,7 @@ export function AuthFlipCard({ initialMode }: { initialMode: AuthFlipMode }) {
   );
 
   return (
-    <div className="relative isolate flex min-h-screen w-full items-start justify-center px-4 pb-10 pt-8 sm:px-6 sm:pb-12 sm:pt-12 lg:items-center lg:bg-[#123C3A] lg:p-10 bg-[#F7F8F3]">
+    <div className="relative isolate flex min-h-dvh w-full items-center justify-center bg-[#F7F8F3] p-4 sm:p-6 lg:bg-[#123C3A] lg:p-10">
       {/* Desktop ambient blurred lake backdrop */}
       <div
         aria-hidden="true"
