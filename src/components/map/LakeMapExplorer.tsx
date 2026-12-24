@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
@@ -149,6 +149,30 @@ export function LakeMapExplorer({
     kind: "error" | "warning";
     message: string;
   } | null>(null);
+  const watchIdRef = useRef<number | null>(null);
+  const watchTimerRef = useRef<number | null>(null);
+  const bestFixRef = useRef<GeolocationPosition | null>(null);
+
+  function stopLocationWatch() {
+    if (
+      watchIdRef.current !== null &&
+      typeof navigator !== "undefined" &&
+      "geolocation" in navigator
+    ) {
+      navigator.geolocation.clearWatch(watchIdRef.current);
+      watchIdRef.current = null;
+    }
+    if (watchTimerRef.current !== null) {
+      window.clearTimeout(watchTimerRef.current);
+      watchTimerRef.current = null;
+    }
+  }
+
+  useEffect(() => {
+    return () => {
+      stopLocationWatch();
+    };
+  }, []);
 
   const dateLocale = locale === "hi" ? "hi-IN" : "en-IN";
 
@@ -198,8 +222,46 @@ export function LakeMapExplorer({
     setStatus((prev) => (prev === nextStatus ? "" : nextStatus));
   }
 
+  function applyResolvedPosition(pos: GeolocationPosition) {
+    const accuracy = Math.round(pos.coords.accuracy);
+    setLocating(false);
+
+    if (accuracy > 1500) {
+      const formatted =
+        accuracy >= 1000
+          ? `${(accuracy / 1000).toFixed(1)} km`
+          : `${accuracy} m`;
+      setUserLocation(null);
+      setUserAccuracy(null);
+      setLocationNotice({
+        kind: "warning",
+        message: t.publicMap.locationLowAccuracyWarning.replace(
+          "{accuracy}",
+          formatted
+        ),
+      });
+      return;
+    }
+
+    const coords: [number, number] = [
+      pos.coords.latitude,
+      pos.coords.longitude,
+    ];
+    setUserLocation(coords);
+    setUserAccuracy(accuracy);
+    setActiveLakeId("");
+    setFlyToTarget((prev) => ({
+      center: coords,
+      zoom: 15,
+      nonce: (prev?.nonce ?? 0) + 1,
+    }));
+  }
+
   function handleLocateMe() {
+    stopLocationWatch();
+    bestFixRef.current = null;
     setLocationNotice(null);
+
     if (typeof navigator === "undefined" || !("geolocation" in navigator)) {
       setLocationNotice({
         kind: "error",
@@ -207,43 +269,43 @@ export function LakeMapExplorer({
       });
       return;
     }
+
     setLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const accuracy = Math.round(pos.coords.accuracy);
+
+    // Watch briefly (up to 8s) so coarse/cached IP readings can refine to GPS (<= 100m).
+    watchTimerRef.current = window.setTimeout(() => {
+      const best = bestFixRef.current;
+      stopLocationWatch();
+      if (best) {
+        applyResolvedPosition(best);
+      } else {
         setLocating(false);
+        setLocationNotice({
+          kind: "error",
+          message: t.publicMap.locationTimeoutError,
+        });
+      }
+    }, 8000);
 
-        if (accuracy > 1500) {
-          const formatted =
-            accuracy >= 1000
-              ? `${(accuracy / 1000).toFixed(1)} km`
-              : `${accuracy} m`;
-          setUserLocation(null);
-          setUserAccuracy(null);
-          setLocationNotice({
-            kind: "warning",
-            message: t.publicMap.locationLowAccuracyWarning.replace(
-              "{accuracy}",
-              formatted
-            ),
-          });
-          return;
+    watchIdRef.current = navigator.geolocation.watchPosition(
+      (pos) => {
+        if (
+          !bestFixRef.current ||
+          pos.coords.accuracy < bestFixRef.current.coords.accuracy
+        ) {
+          bestFixRef.current = pos;
         }
-
-        const coords: [number, number] = [
-          pos.coords.latitude,
-          pos.coords.longitude,
-        ];
-        setUserLocation(coords);
-        setUserAccuracy(accuracy);
-        setActiveLakeId("");
-        setFlyToTarget((prev) => ({
-          center: coords,
-          zoom: 15,
-          nonce: (prev?.nonce ?? 0) + 1,
-        }));
+        if (pos.coords.accuracy <= 100) {
+          stopLocationWatch();
+          applyResolvedPosition(pos);
+        }
       },
       (geoErr) => {
+        stopLocationWatch();
+        if (bestFixRef.current) {
+          applyResolvedPosition(bestFixRef.current);
+          return;
+        }
         setLocating(false);
         const message =
           geoErr.code === geoErr.PERMISSION_DENIED
@@ -339,8 +401,8 @@ export function LakeMapExplorer({
 
       {/* Floating Top Control Bar */}
       <div className="pointer-events-none absolute left-3 right-3 top-3 z-[400] flex flex-col gap-2 md:left-4 md:right-4 md:top-4 md:flex-row md:items-center md:justify-between">
-        {/* Left: Lake Quick-Jump Pills (scrollable on mobile) */}
-        <div className="jr-no-scrollbar pointer-events-auto flex max-w-full flex-nowrap items-center gap-1.5 overflow-x-auto rounded-full border border-[#123C3A]/10 bg-white/80 p-1 shadow-sm backdrop-blur-md">
+        {/* Left: Lake Quick-Jump Pills (scrollable on mobile with right breathing room) */}
+        <div className="jr-no-scrollbar pointer-events-auto flex max-w-full flex-nowrap items-center gap-1.5 overflow-x-auto scroll-px-3 rounded-full border border-[#123C3A]/10 bg-white/80 py-1 pl-1.5 pr-4 shadow-sm backdrop-blur-md">
           {UDAIPUR_LAKE_PRESETS.map((lake) => {
             const label = lake.id === "all" ? t.publicMap.allLakes : lake.label;
             const active = activeLakeId === lake.id;
@@ -350,7 +412,7 @@ export function LakeMapExplorer({
                 type="button"
                 aria-pressed={active}
                 onClick={() => handleLakeJump(lake)}
-                className={`shrink-0 cursor-pointer whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] ${
+                className={`shrink-0 cursor-pointer whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] ${
                   active
                     ? "bg-[#123C3A] text-white shadow-xs"
                     : "text-[#52636A] hover:bg-[#8DDDD0]/20 hover:text-[#123C3A]"
@@ -360,6 +422,7 @@ export function LakeMapExplorer({
               </button>
             );
           })}
+          <span aria-hidden="true" className="w-1.5 shrink-0" />
         </div>
 
         {/* Right: Status Filter Toggles + My Location GPS */}
