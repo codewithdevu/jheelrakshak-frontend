@@ -39,12 +39,12 @@ export function AuthFlipCard({ initialMode }: { initialMode: AuthFlipMode }) {
   const { t } = useLanguage();
 
   const [mode, setMode] = useState<AuthFlipMode>(initialMode);
-  const [renderFlipped, setRenderFlipped] = useState<boolean>(
-    initialMode === "register"
-  );
-  const [flipPhase, setFlipPhase] = useState<"idle" | "prepare" | "animating">(
-    "idle"
-  );
+  const [flipPhase, setFlipPhase] = useState<
+    "idle" | "out" | "prepare-in" | "in"
+  >("idle");
+  const [flipDir, setFlipDir] = useState<"forward" | "back">("forward");
+  const [lockedHeight, setLockedHeight] = useState<number | null>(null);
+  const cardRef = useRef<HTMLDivElement | null>(null);
 
   // Login state
   const [loginEmail, setLoginEmail] = useState("");
@@ -63,6 +63,7 @@ export function AuthFlipCard({ initialMode }: { initialMode: AuthFlipMode }) {
   const [googleLoading, setGoogleLoading] = useState(false);
 
   const flipTimerRef = useRef<number | null>(null);
+  const midFlipTimerRef = useRef<number | null>(null);
   const rafRef = useRef<number | null>(null);
 
   const isFlipped = mode === "register";
@@ -74,6 +75,9 @@ export function AuthFlipCard({ initialMode }: { initialMode: AuthFlipMode }) {
       if (flipTimerRef.current !== null) {
         window.clearTimeout(flipTimerRef.current);
       }
+      if (midFlipTimerRef.current !== null) {
+        window.clearTimeout(midFlipTimerRef.current);
+      }
       if (rafRef.current !== null) {
         window.cancelAnimationFrame(rafRef.current);
       }
@@ -81,9 +85,13 @@ export function AuthFlipCard({ initialMode }: { initialMode: AuthFlipMode }) {
   }, []);
 
   const triggerFlipTo = useCallback((nextMode: AuthFlipMode) => {
-    const nextFlipped = nextMode === "register";
+    const nextDir: "forward" | "back" =
+      nextMode === "register" ? "forward" : "back";
     if (flipTimerRef.current !== null) {
       window.clearTimeout(flipTimerRef.current);
+    }
+    if (midFlipTimerRef.current !== null) {
+      window.clearTimeout(midFlipTimerRef.current);
     }
     if (rafRef.current !== null) {
       window.cancelAnimationFrame(rafRef.current);
@@ -94,6 +102,11 @@ export function AuthFlipCard({ initialMode }: { initialMode: AuthFlipMode }) {
       typeof window.matchMedia === "function" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+    const isDesktop =
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(min-width: 1024px)").matches;
+
     if (
       typeof document !== "undefined" &&
       document.activeElement instanceof HTMLElement
@@ -101,28 +114,39 @@ export function AuthFlipCard({ initialMode }: { initialMode: AuthFlipMode }) {
       document.activeElement.blur();
     }
 
-    if (prefersReduced) {
+    if (prefersReduced || isDesktop) {
       setMode(nextMode);
-      setRenderFlipped(nextFlipped);
       setFlipPhase("idle");
+      setLockedHeight(null);
       return;
     }
 
-    // 3-phase flip eliminates reverse-direction bounce (Register -> Login) and keeps text crisp at rest:
-    // 1) "prepare": enable 3D layer with transition: none at the CURRENT face angle (0deg or 180deg).
-    // 2) "animating" (after 2 rAFs): turn transition ON and rotate to the target angle.
-    // 3) "idle" (after 640ms): drop back to flat transform: none so text stays razor-sharp.
-    setFlipPhase("prepare");
-    rafRef.current = window.requestAnimationFrame(() => {
+    // Lock current card height during the flip so the outer frame never resizes mid-turn.
+    if (cardRef.current) {
+      setLockedHeight(Math.ceil(cardRef.current.getBoundingClientRect().height));
+    }
+
+    // Single-card 3D flip (only ONE face in the DOM at a time, slow & deliberate ~860ms total):
+    // 1) "out": rotate 0deg -> ±90deg (420ms, ease-in) until edge-on.
+    // 2) At 440ms (20ms safety buffer edge-on): swap React mode & snap to ∓90deg ("prepare-in").
+    // 3) Next 2 rAFs ("in"): rotate ∓90deg -> 0deg (420ms, ease-out).
+    // 4) At +450ms ("idle"): release transform & locked height for razor-sharp text at rest.
+    setFlipDir(nextDir);
+    setFlipPhase("out");
+
+    midFlipTimerRef.current = window.setTimeout(() => {
+      setMode(nextMode);
+      setFlipPhase("prepare-in");
       rafRef.current = window.requestAnimationFrame(() => {
-        setFlipPhase("animating");
-        setMode(nextMode);
-        setRenderFlipped(nextFlipped);
+        rafRef.current = window.requestAnimationFrame(() => {
+          setFlipPhase("in");
+          flipTimerRef.current = window.setTimeout(() => {
+            setFlipPhase("idle");
+            setLockedHeight(null);
+          }, 450);
+        });
       });
-    });
-    flipTimerRef.current = window.setTimeout(() => {
-      setFlipPhase("idle");
-    }, 640);
+    }, 440);
   }, []);
 
   useEffect(() => {
@@ -312,7 +336,7 @@ export function AuthFlipCard({ initialMode }: { initialMode: AuthFlipMode }) {
   );
 
   return (
-    <div className="relative isolate flex min-h-screen w-full items-start justify-center px-4 pb-10 pt-8 sm:px-6 sm:pb-12 sm:pt-12 lg:items-center lg:bg-[#123C3A] lg:p-10 bg-[#F7F8F3]">
+    <div className="relative isolate flex min-h-dvh w-full items-center justify-center bg-[#F7F8F3] p-4 sm:p-6 lg:bg-[#123C3A] lg:p-10">
       {/* Desktop ambient blurred lake backdrop */}
       <div
         aria-hidden="true"
@@ -339,19 +363,27 @@ export function AuthFlipCard({ initialMode }: { initialMode: AuthFlipMode }) {
         <div className="absolute left-1/2 top-1/3 h-48 w-48 -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(141,221,208,0.24)_0%,rgba(141,221,208,0)_72%)]" />
       </div>
 
-      {/* All-resolution fixed-size 3D flip scene (both faces share grid-area 1/1 -> ZERO height jump/shrink) */}
+      {/* Single solid 3D flip card — ONLY ONE face is mounted at a time (zero overlap/bleed ever) */}
       <div
         className="jr-flip-scene relative z-10 w-full max-w-[460px] lg:max-w-[1040px]"
         data-flip-phase={flipPhase}
+        data-flip-dir={flipDir}
       >
-        <div className="jr-flip-card w-full" data-flipped={renderFlipped}>
-          {/* FRONT FACE — Login */}
-          <div
-            data-active={!isFlipped}
-            aria-hidden={isFlipped}
-            inert={isFlipped}
-            className="jr-flip-face jr-flip-face-front jr-flip-glass flex h-full w-full flex-col lg:grid lg:min-h-[640px] lg:grid-cols-[minmax(0,0.96fr)_minmax(0,1.04fr)] lg:p-2.5"
-          >
+        <div
+          ref={cardRef}
+          className="jr-flip-card w-full"
+          style={
+            lockedHeight !== null
+              ? { minHeight: `${lockedHeight}px` }
+              : undefined
+          }
+        >
+          {!isFlipped ? (
+            /* LOGIN FACE */
+            <div
+              key="login-face"
+              className="jr-flip-glass flex min-h-[640px] w-full flex-col lg:grid lg:grid-cols-[minmax(0,0.96fr)_minmax(0,1.04fr)] lg:p-2.5"
+            >
             {/* Desktop left lake image */}
             <aside className="relative isolate hidden min-h-[620px] w-full flex-col items-center justify-end overflow-hidden rounded-[30px] bg-[#123C3A] p-9 text-center lg:flex">
               <Image
@@ -380,7 +412,8 @@ export function AuthFlipCard({ initialMode }: { initialMode: AuthFlipMode }) {
             <div className="flex h-full flex-1 flex-col p-6 sm:p-8 lg:px-14 lg:py-9">
               {renderTopBar()}
 
-              <main className="mx-auto flex w-full max-w-[400px] flex-1 flex-col justify-start pt-5 lg:pt-6">
+              <main className="mx-auto flex h-full w-full max-w-[400px] flex-1 flex-col justify-between pt-5 lg:pt-6">
+                <div>
                 <header className="space-y-2 pb-6">
                   <h1 className="jr-auth-heading text-[32px] font-medium leading-[1.15] tracking-[-0.025em] text-[#123C3A] sm:text-[36px]">
                     {t.auth.signInTitle}
@@ -498,8 +531,10 @@ export function AuthFlipCard({ initialMode }: { initialMode: AuthFlipMode }) {
                     </span>
                   </button>
                 </form>
+                </div>
 
-                <div className="my-5 flex items-center gap-3" aria-hidden="true">
+                <div className="pt-5">
+                <div className="mb-5 flex items-center gap-3" aria-hidden="true">
                   <div className="h-px flex-1 bg-[#DCE4E2]" />
                   <span className="text-xs font-medium text-[#52636A]/75">
                     {t.auth.orShort}
@@ -528,20 +563,20 @@ export function AuthFlipCard({ initialMode }: { initialMode: AuthFlipMode }) {
                   />
                 )}
 
-                <p className="mt-6 text-center text-[12px] leading-relaxed text-[#52636A]/85">
+                <p className="mt-4 text-center text-[12px] leading-relaxed text-[#52636A]/85">
                   {t.auth.signInSubtitle}
                 </p>
+                </div>
               </main>
             </div>
           </div>
 
-          {/* BACK FACE — Register */}
-          <div
-            data-active={isFlipped}
-            aria-hidden={!isFlipped}
-            inert={!isFlipped}
-            className="jr-flip-face jr-flip-face-back jr-flip-glass flex h-full w-full flex-col lg:grid lg:min-h-[640px] lg:grid-cols-[minmax(0,0.96fr)_minmax(0,1.04fr)] lg:p-2.5"
-          >
+          ) : (
+            /* REGISTER FACE */
+            <div
+              key="register-face"
+              className="jr-flip-glass flex min-h-[640px] w-full flex-col lg:grid lg:grid-cols-[minmax(0,0.96fr)_minmax(0,1.04fr)] lg:p-2.5"
+            >
             {/* Desktop left lake image */}
             <aside className="relative isolate hidden min-h-[620px] w-full flex-col items-center justify-end overflow-hidden rounded-[30px] bg-[#123C3A] p-9 text-center lg:flex">
               <Image
@@ -570,7 +605,8 @@ export function AuthFlipCard({ initialMode }: { initialMode: AuthFlipMode }) {
             <div className="flex h-full flex-1 flex-col p-6 sm:p-8 lg:px-14 lg:py-9">
               {renderTopBar()}
 
-              <main className="mx-auto flex w-full max-w-[400px] flex-1 flex-col justify-start pt-5 lg:pt-6">
+              <main className="mx-auto flex h-full w-full max-w-[400px] flex-1 flex-col justify-between pt-5 lg:pt-6">
+                <div>
                 <header className="space-y-2 pb-6">
                   <h1 className="jr-auth-heading text-[32px] font-medium leading-[1.15] tracking-[-0.025em] text-[#123C3A] sm:text-[36px]">
                     {t.auth.createAccountTitle}
@@ -737,8 +773,10 @@ export function AuthFlipCard({ initialMode }: { initialMode: AuthFlipMode }) {
                     </span>
                   </button>
                 </form>
+                </div>
 
-                <div className="my-5 flex items-center gap-3" aria-hidden="true">
+                <div className="pt-5">
+                <div className="mb-5 flex items-center gap-3" aria-hidden="true">
                   <div className="h-px flex-1 bg-[#DCE4E2]" />
                   <span className="text-xs font-medium text-[#52636A]/75">
                     {t.auth.orShort}
@@ -766,9 +804,11 @@ export function AuthFlipCard({ initialMode }: { initialMode: AuthFlipMode }) {
                     onError={(message) => setRegisterError(message)}
                   />
                 )}
+                </div>
               </main>
             </div>
           </div>
+          )}
         </div>
       </div>
     </div>
