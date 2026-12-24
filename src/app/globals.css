@@ -301,9 +301,9 @@ h1, h2, h3, h4, .font-display {
   font-family: var(--font-sans);
 }
 
-/* Lakeglass Geospatial Explorer (Mapbox / Felt-inspired subtle tile tint & controls) */
+/* Lakeglass Geospatial Explorer — keep CartoDB Voyager & Satellite imagery crisp and un-washed */
 .jr-map-explorer .leaflet-tile-pane {
-  filter: saturate(0.75) contrast(0.95);
+  filter: none;
 }
 
 .jr-map-explorer .leaflet-control-zoom {

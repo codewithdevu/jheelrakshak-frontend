@@ -244,6 +244,14 @@ export interface TranslationDictionary {
     closeDetail: string;
     resolvedOnPrefix: string;
     locationDeniedError: string;
+    locationUnavailableError: string;
+    locationTimeoutError: string;
+    locationLowAccuracyWarning: string;
+    dismissNotice: string;
+    layerMap: string;
+    layerSatellite: string;
+    layerToggleAriaLabel: string;
+    legendOpenShort: string;
   };
   statuses: {
     pending: string;

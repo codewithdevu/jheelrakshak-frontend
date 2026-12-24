@@ -189,33 +189,32 @@ export default function CitizenComplaintsListPage() {
 
   return (
     <div className="mx-auto w-full max-w-[1280px] space-y-5">
-      {/* Clean sans-serif page header (single "+ Report an Issue" CTA sits in seamless top bar) */}
-      <header className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
-        <div className="space-y-1">
+      {/* Clean sans-serif page header with inline report count */}
+      <header className="space-y-1">
+        <div className="flex flex-wrap items-center gap-2.5">
           <h1 className="jr-sans text-2xl font-semibold tracking-tight text-[#123C3A] sm:text-[28px]">
             {t.citizen.myComplaintsTitle}
           </h1>
-          <p className="text-sm text-[#52636A]">
-            {t.citizen.myComplaintsSubtitle}
-          </p>
+          {!loading && !error && (
+            <span className="inline-flex h-6 shrink-0 items-center rounded-full border border-[#123C3A]/10 bg-white/80 px-2.5 text-[11px] font-medium text-[#52636A] tabular-nums backdrop-blur-md">
+              {formatLocalizedReportCount(locale, filteredComplaints.length)}
+            </span>
+          )}
         </div>
-
-        {!loading && !error && (
-          <span className="inline-flex h-8 w-fit shrink-0 items-center rounded-full border border-[#123C3A]/10 bg-white/80 px-3.5 text-xs font-medium text-[#123C3A] tabular-nums backdrop-blur-md">
-            {formatLocalizedReportCount(locale, filteredComplaints.length)}
-          </span>
-        )}
+        <p className="text-sm text-[#52636A]">
+          {t.citizen.myComplaintsSubtitle}
+        </p>
       </header>
 
-      {/* Filter & Search Glass Bar */}
+      {/* Filter & Search Glass Bar — distinct stacked rows on mobile to prevent overlap */}
       <section
         aria-label={t.citizen.submissionsTitle}
-        className="flex flex-wrap items-center gap-3 rounded-2xl border border-[#123C3A]/10 bg-white/80 p-3 backdrop-blur-md shadow-[0_6px_22px_-14px_rgba(18,60,58,0.12)]"
+        className="flex flex-col gap-3 rounded-2xl border border-[#123C3A]/10 bg-white/80 p-3 shadow-[0_6px_22px_-14px_rgba(18,60,58,0.12)] backdrop-blur-md lg:flex-row lg:items-center"
       >
-        {/* Left: rounded search input */}
-        <div className="relative flex w-full min-w-0 flex-1 items-center sm:min-w-[220px] sm:max-w-xs">
+        {/* Row 1: Full-width search input */}
+        <div className="relative w-full lg:w-72 lg:shrink-0">
           <Search
-            className="pointer-events-none absolute left-3 h-[18px] w-[18px] shrink-0 text-[#52636A]"
+            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#52636A]"
             strokeWidth={1.75}
             aria-hidden="true"
           />
@@ -231,8 +230,8 @@ export default function CitizenComplaintsListPage() {
           />
         </div>
 
-        {/* Middle: Status Pill Tabs */}
-        <div className="jr-no-scrollbar flex max-w-full flex-nowrap items-center gap-1.5 overflow-x-auto">
+        {/* Row 2: Status Pill Tabs (horizontally scrollable on narrow screens) */}
+        <div className="jr-no-scrollbar flex w-full max-w-full flex-nowrap items-center gap-1.5 overflow-x-auto lg:w-auto lg:min-w-0">
           {STATUS_FILTERS.map((key) => {
             const active = statusFilter === key;
             const label =
@@ -245,7 +244,7 @@ export default function CitizenComplaintsListPage() {
                 type="button"
                 aria-pressed={active}
                 onClick={() => setStatusFilter(key)}
-                className={`h-9 cursor-pointer rounded-full px-3.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] ${
+                className={`h-9 shrink-0 cursor-pointer whitespace-nowrap rounded-full px-3.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] ${
                   active
                     ? "bg-[#123C3A] text-white shadow-[0_6px_14px_-8px_rgba(18,60,58,0.55)]"
                     : "text-[#52636A] hover:bg-[#8DDDD0]/15 hover:text-[#123C3A]"
@@ -257,15 +256,15 @@ export default function CitizenComplaintsListPage() {
           })}
         </div>
 
-        {/* Right: Category filter dropdown */}
-        <div className="relative ml-auto inline-flex w-full items-center sm:w-auto">
+        {/* Row 3 (mobile) / Right (desktop): Category filter dropdown */}
+        <div className="relative inline-flex w-full shrink-0 items-center sm:w-48 lg:ml-auto">
           <select
             id="complaints-category"
             name="complaintsCategory"
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
             aria-label={t.citizen.allCategories}
-            className="h-10 w-full appearance-none rounded-full border border-[#123C3A]/10 bg-[#F7F8F3]/80 pl-4 pr-9 text-xs font-medium text-[#123C3A] transition-colors focus-visible:border-[#187C68] focus-visible:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]/20 sm:w-48"
+            className="h-10 w-full appearance-none rounded-full border border-[#123C3A]/10 bg-[#F7F8F3]/80 pl-4 pr-9 text-xs font-medium text-[#123C3A] transition-colors focus-visible:border-[#187C68] focus-visible:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]/20"
           >
             <option value="all">{t.citizen.allCategories}</option>
             {COMPLAINT_CATEGORIES.map((cat) => (
@@ -275,7 +274,7 @@ export default function CitizenComplaintsListPage() {
             ))}
           </select>
           <ChevronDown
-            className="pointer-events-none absolute right-3 h-[18px] w-[18px] shrink-0 text-[#52636A]"
+            className="pointer-events-none absolute right-3 h-4 w-4 shrink-0 text-[#52636A]"
             strokeWidth={1.75}
             aria-hidden="true"
           />
@@ -319,7 +318,7 @@ export default function CitizenComplaintsListPage() {
           </button>
         </div>
       ) : filteredComplaints.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[#123C3A]/15 bg-white/60 px-6 py-12 text-center backdrop-blur-md sm:py-14">
+        <div className="rounded-2xl border border-dashed border-[#123C3A]/15 bg-white/60 p-6 text-center backdrop-blur-md sm:p-10">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#8DDDD0]/20 text-[#123C3A] ring-4 ring-white/80">
             <Droplets
               className="h-[18px] w-[18px] shrink-0"
