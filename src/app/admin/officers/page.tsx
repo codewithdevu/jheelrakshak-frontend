@@ -233,19 +233,19 @@ export default function AdminOfficersPage() {
   return (
     <div className="space-y-6">
       {/* Clean Lakeglass Page Header */}
-      <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div className="space-y-1">
-          <h1 className="jr-sans text-2xl font-semibold tracking-tight text-[#123C3A] sm:text-[28px]">
+      <header className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-end sm:gap-4">
+        <div className="min-w-0 space-y-1">
+          <h1 className="jr-sans text-2xl font-semibold tracking-tight text-[#123C3A] sm:text-3xl">
             {t.admin.officersTitle}
           </h1>
-          <p className="text-sm text-[#52636A]">{t.admin.officersSubtitle}</p>
+          <p className="break-words text-sm text-[#52636A]">{t.admin.officersSubtitle}</p>
         </div>
 
         <button
           type="button"
           onClick={loadData}
           disabled={loading}
-          className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full border border-[#123C3A]/15 bg-white/80 px-5 text-xs font-medium text-[#123C3A] backdrop-blur-md transition-colors hover:bg-[#8DDDD0]/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] disabled:pointer-events-none disabled:opacity-60"
+          className="inline-flex h-10 w-full shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full border border-[#123C3A]/15 bg-white/80 px-5 text-xs font-medium text-[#123C3A] backdrop-blur-md transition-colors hover:bg-[#8DDDD0]/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] disabled:pointer-events-none disabled:opacity-60 sm:w-auto"
         >
           <RefreshCw
             className={`h-[18px] w-[18px] shrink-0 ${loading ? "animate-spin" : ""}`}
@@ -286,7 +286,7 @@ export default function AdminOfficersPage() {
 
       {/* Create Officer Top Card */}
       <section className="overflow-hidden rounded-2xl border border-[#123C3A]/12 bg-white/90 shadow-sm backdrop-blur-md">
-        <div className="flex items-center gap-2.5 border-b border-[#123C3A]/8 bg-[#F7F8F3]/75 px-6 py-4">
+        <div className="flex items-center gap-2.5 border-b border-[#123C3A]/8 bg-[#F7F8F3]/75 px-4 py-3.5 sm:px-6 sm:py-4">
           <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-[#187C68] shadow-xs ring-1 ring-[#123C3A]/8">
             <UserPlus
               className="h-[18px] w-[18px] shrink-0"
@@ -299,7 +299,7 @@ export default function AdminOfficersPage() {
           </h2>
         </div>
 
-        <form onSubmit={handleCreate} className="space-y-5 p-6">
+        <form onSubmit={handleCreate} className="space-y-5 p-4 sm:p-6">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div className="space-y-1.5">
               <label
@@ -410,7 +410,7 @@ export default function AdminOfficersPage() {
             <button
               type="submit"
               disabled={creating}
-              className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#123C3A] px-6 text-xs font-medium text-white shadow-[0_8px_18px_-10px_rgba(18,60,58,0.6)] transition-colors hover:bg-[#187C68] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-60"
+              className="inline-flex h-11 w-full shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#123C3A] px-6 text-xs font-medium text-white shadow-[0_8px_18px_-10px_rgba(18,60,58,0.6)] transition-colors hover:bg-[#187C68] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-60 sm:h-10 sm:w-auto"
             >
               <UserPlus
                 className="h-[18px] w-[18px] shrink-0"
@@ -429,18 +429,18 @@ export default function AdminOfficersPage() {
 
       {/* Registered Officers List */}
       <section className="overflow-hidden rounded-2xl border border-[#123C3A]/12 bg-white/90 shadow-sm backdrop-blur-md">
-        <div className="flex items-center justify-between gap-2 border-b border-[#123C3A]/8 bg-[#F7F8F3]/75 px-6 py-4">
+        <div className="flex items-center justify-between gap-2 border-b border-[#123C3A]/8 bg-[#F7F8F3]/75 px-4 py-3.5 sm:px-6 sm:py-4">
           <h2 className="jr-sans text-base font-semibold tracking-tight text-[#123C3A]">
             {t.admin.registeredOfficersTitle}
           </h2>
           {!loading && !loadError && (
-            <span className="inline-flex h-6 items-center rounded-full border border-[#123C3A]/10 bg-white px-2.5 text-[11px] font-semibold text-[#123C3A] tabular-nums">
+            <span className="inline-flex h-6 shrink-0 items-center whitespace-nowrap rounded-full border border-[#123C3A]/10 bg-white px-2.5 text-[11px] font-semibold text-[#123C3A] tabular-nums">
               {officers.length}
             </span>
           )}
         </div>
 
-        <div className="px-6 py-2">
+        <div className="px-4 py-2 sm:px-6">
 
         {loading ? (
           <div className="space-y-3" aria-label={t.admin.loadingOfficers}>
@@ -499,7 +499,7 @@ export default function AdminOfficersPage() {
                   key={o._id}
                   className="flex flex-col justify-between gap-4 py-4 first:pt-1 last:pb-1 lg:flex-row lg:items-center"
                 >
-                  <div className="flex items-center gap-3.5">
+                  <div className="flex min-w-0 items-center gap-3.5">
                     <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#123C3A]/10 text-xs font-semibold text-[#123C3A] ring-1 ring-[#123C3A]/10">
                       {getOfficerInitials(o.name)}
                     </span>
@@ -526,7 +526,7 @@ export default function AdminOfficersPage() {
                           </span>
                         </span>
                       </div>
-                      <p className="text-xs text-[#52636A] tabular-nums">
+                      <p className="truncate text-xs text-[#52636A] tabular-nums">
                         {o.email}
                       </p>
                       <div className="flex flex-wrap items-center gap-1.5 text-xs">
@@ -554,8 +554,8 @@ export default function AdminOfficersPage() {
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2.5 lg:justify-end">
-                    <div className="relative flex items-center">
+                  <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto lg:justify-end">
+                    <div className="relative flex w-full items-center sm:w-auto">
                       <select
                         id={`officer-ward-${o._id}`}
                         name={`assignedWard-${o._id}`}
@@ -568,7 +568,7 @@ export default function AdminOfficersPage() {
                             [o._id]: e.target.value,
                           }))
                         }
-                        className="h-10 min-w-[220px] max-w-full appearance-none rounded-xl border border-[#123C3A]/15 bg-white pl-3.5 pr-9 text-xs font-medium text-[#123C3A] transition-colors focus:border-[#187C68] focus:outline-none focus:ring-2 focus:ring-[#187C68]/20 disabled:cursor-not-allowed disabled:bg-[#F7F8F3] disabled:text-[#52636A]/70"
+                        className="h-10 w-full appearance-none rounded-xl border border-[#123C3A]/15 bg-white pl-3.5 pr-9 text-xs font-medium text-[#123C3A] transition-colors focus:border-[#187C68] focus:outline-none focus:ring-2 focus:ring-[#187C68]/20 disabled:cursor-not-allowed disabled:bg-[#F7F8F3] disabled:text-[#52636A]/70 sm:w-[220px]"
                       >
                         {currentWardInactive && o.assignedWard && (
                           <option value={o.assignedWard._id} disabled>

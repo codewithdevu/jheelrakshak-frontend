@@ -213,7 +213,7 @@ export default function CitizenComplaintsListPage() {
         className="flex flex-wrap items-center gap-3 rounded-2xl border border-[#123C3A]/10 bg-white/80 p-3 backdrop-blur-md shadow-[0_6px_22px_-14px_rgba(18,60,58,0.12)]"
       >
         {/* Left: rounded search input */}
-        <div className="relative flex min-w-[220px] flex-1 items-center sm:max-w-xs">
+        <div className="relative flex w-full min-w-0 flex-1 items-center sm:min-w-[220px] sm:max-w-xs">
           <Search
             className="pointer-events-none absolute left-3 h-[18px] w-[18px] shrink-0 text-[#52636A]"
             strokeWidth={1.75}
@@ -232,7 +232,7 @@ export default function CitizenComplaintsListPage() {
         </div>
 
         {/* Middle: Status Pill Tabs */}
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="jr-no-scrollbar flex max-w-full flex-nowrap items-center gap-1.5 overflow-x-auto">
           {STATUS_FILTERS.map((key) => {
             const active = statusFilter === key;
             const label =
@@ -367,7 +367,7 @@ export default function CitizenComplaintsListPage() {
             return (
               <article
                 key={c._id}
-                className="group rounded-2xl border border-[#123C3A]/8 bg-white/85 p-5 backdrop-blur-md transition-all hover:border-[#187C68]/30 hover:shadow-[0_12px_28px_-16px_rgba(18,60,58,0.18)]"
+                className="group min-w-0 rounded-2xl border border-[#123C3A]/8 bg-white/85 p-4 backdrop-blur-md transition-all hover:border-[#187C68]/30 hover:shadow-[0_12px_28px_-16px_rgba(18,60,58,0.18)] sm:p-5"
               >
                 <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:gap-5">
                   {/* Left: Evidence thumbnail */}

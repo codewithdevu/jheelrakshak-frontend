@@ -190,7 +190,7 @@ export default function OfficerDashboardPage() {
       {/* 5 Equal-Height Frosted Pastel-Tinted Lakeglass KPI Cards */}
       <section
         aria-label={t.officer.dashboardTitle}
-        className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-5"
+        className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 sm:gap-4 xl:grid-cols-5"
       >
         {metrics.map((metric) => {
           const Icon = metric.icon;
@@ -226,8 +226,8 @@ export default function OfficerDashboardPage() {
       </section>
 
       {/* Lower Row — Recent Assignments & Recent Notifications */}
-      <div className="grid gap-6 lg:grid-cols-2">
-        <section className="rounded-2xl border border-[#123C3A]/10 bg-white/85 p-6 backdrop-blur-md shadow-[0_6px_22px_-14px_rgba(18,60,58,0.12)]">
+      <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-2">
+        <section className="min-w-0 rounded-2xl border border-[#123C3A]/10 bg-white/85 p-4 backdrop-blur-md shadow-[0_6px_22px_-14px_rgba(18,60,58,0.12)] sm:p-6">
           <div className="mb-4 flex items-center justify-between gap-2 border-b border-[#123C3A]/8 pb-4">
             <h2 className="jr-sans text-base font-semibold tracking-tight text-[#123C3A]">
               {t.officer.recentAssignments}
@@ -308,7 +308,7 @@ export default function OfficerDashboardPage() {
           )}
         </section>
 
-        <section className="rounded-2xl border border-[#123C3A]/10 bg-white/85 p-6 backdrop-blur-md shadow-[0_6px_22px_-14px_rgba(18,60,58,0.12)]">
+        <section className="min-w-0 rounded-2xl border border-[#123C3A]/10 bg-white/85 p-4 backdrop-blur-md shadow-[0_6px_22px_-14px_rgba(18,60,58,0.12)] sm:p-6">
           <div className="mb-4 flex items-center justify-between gap-2 border-b border-[#123C3A]/8 pb-4">
             <h2 className="jr-sans flex items-center gap-2 text-base font-semibold tracking-tight text-[#123C3A]">
               <Bell
@@ -352,15 +352,15 @@ export default function OfficerDashboardPage() {
               {notifications.map((n) => (
                 <div
                   key={n._id}
-                  className={`flex items-start justify-between gap-3 py-3.5 text-sm ${
+                  className={`flex flex-col gap-2 py-3.5 text-sm sm:flex-row sm:items-start sm:justify-between sm:gap-3 ${
                     n.isRead
                       ? "opacity-75"
                       : "rounded-r-xl border-l-2 border-[#187C68] bg-[#8DDDD0]/10 pl-3.5 pr-2"
                   }`}
                 >
                   <div className="min-w-0 space-y-0.5">
-                    <p className="font-semibold text-[#123C3A]">{n.title}</p>
-                    <p className="text-xs leading-relaxed text-[#52636A]">
+                    <p className="break-words font-semibold text-[#123C3A]">{n.title}</p>
+                    <p className="break-words text-xs leading-relaxed text-[#52636A]">
                       {n.message}
                     </p>
                     <p className="text-[11px] text-[#52636A]/80 tabular-nums">

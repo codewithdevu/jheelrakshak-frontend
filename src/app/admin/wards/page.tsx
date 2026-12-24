@@ -160,19 +160,19 @@ export default function AdminWardsPage() {
   return (
     <div className="space-y-6">
       {/* Clean Lakeglass Page Header */}
-      <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div className="space-y-1">
-          <h1 className="jr-sans text-2xl font-semibold tracking-tight text-[#123C3A] sm:text-[28px]">
+      <header className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-end sm:gap-4">
+        <div className="min-w-0 space-y-1">
+          <h1 className="jr-sans text-2xl font-semibold tracking-tight text-[#123C3A] sm:text-3xl">
             {t.admin.wardsTitle}
           </h1>
-          <p className="text-sm text-[#52636A]">{t.admin.wardsSubtitle}</p>
+          <p className="break-words text-sm text-[#52636A]">{t.admin.wardsSubtitle}</p>
         </div>
 
         <button
           type="button"
           onClick={loadWardsAndOfficers}
           disabled={loading}
-          className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full border border-[#123C3A]/15 bg-white/80 px-5 text-xs font-medium text-[#123C3A] backdrop-blur-md transition-colors hover:bg-[#8DDDD0]/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] disabled:pointer-events-none disabled:opacity-60"
+          className="inline-flex h-10 w-full shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full border border-[#123C3A]/15 bg-white/80 px-5 text-xs font-medium text-[#123C3A] backdrop-blur-md transition-colors hover:bg-[#8DDDD0]/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] disabled:pointer-events-none disabled:opacity-60 sm:w-auto"
         >
           <RefreshCw
             className={`h-[18px] w-[18px] shrink-0 ${loading ? "animate-spin" : ""}`}
@@ -211,7 +211,7 @@ export default function AdminWardsPage() {
         </div>
       )}
 
-      <section className="rounded-2xl border border-[#123C3A]/10 bg-white/85 p-6 backdrop-blur-md shadow-[0_6px_22px_-14px_rgba(18,60,58,0.12)]">
+      <section className="min-w-0 rounded-2xl border border-[#123C3A]/10 bg-white/85 p-4 backdrop-blur-md shadow-[0_6px_22px_-14px_rgba(18,60,58,0.12)] sm:p-6">
         <div className="mb-4 flex items-center justify-between gap-2 border-b border-[#123C3A]/8 pb-4">
           <h2 className="jr-sans text-base font-semibold tracking-tight text-[#123C3A]">
             {t.admin.configuredWardsTitle}
@@ -332,8 +332,8 @@ export default function AdminWardsPage() {
                     </p>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2">
-                    <div className="relative flex items-center">
+                  <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+                    <div className="relative flex w-full items-center sm:w-auto">
                       <select
                         id={`ward-officer-${w._id}`}
                         name={`assignedOfficer-${w._id}`}
@@ -346,7 +346,7 @@ export default function AdminWardsPage() {
                             [w._id]: e.target.value,
                           }))
                         }
-                        className="h-9 min-w-[200px] max-w-full appearance-none rounded-xl border border-[#123C3A]/15 bg-white pl-3.5 pr-9 text-xs font-medium text-[#123C3A] transition-colors focus-visible:border-[#187C68] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]/20 disabled:cursor-not-allowed disabled:bg-[#F7F8F3] disabled:text-[#52636A]/70"
+                        className="h-9 w-full appearance-none rounded-xl border border-[#123C3A]/15 bg-white pl-3.5 pr-9 text-xs font-medium text-[#123C3A] transition-colors focus-visible:border-[#187C68] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]/20 disabled:cursor-not-allowed disabled:bg-[#F7F8F3] disabled:text-[#52636A]/70 sm:min-w-[210px]"
                       >
                         {currentOfficerInactive && w.assignedOfficer && (
                           <option value={w.assignedOfficer._id} disabled>
