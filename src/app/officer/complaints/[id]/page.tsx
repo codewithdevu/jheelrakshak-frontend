@@ -227,7 +227,7 @@ function OfficerComplaintDetailContent() {
 
       {loading ? (
         <div
-          className="grid grid-cols-1 gap-6 lg:grid-cols-12"
+          className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-12"
           aria-label={t.citizen.detailLoading}
         >
           <div className="space-y-6 lg:col-span-8">
@@ -239,7 +239,7 @@ function OfficerComplaintDetailContent() {
           </div>
         </div>
       ) : error || !complaint ? (
-        <div className="rounded-2xl border border-[#123C3A]/10 bg-white/85 p-6 backdrop-blur-md">
+        <div className="rounded-2xl border border-[#123C3A]/10 bg-white/85 p-4 backdrop-blur-md sm:p-6">
           <EmptyState
             icon={
               <AlertCircle
@@ -290,11 +290,11 @@ function OfficerComplaintDetailContent() {
           )}
 
           {/* 12-Column Lakeglass Bento Grid */}
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
+          <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-12 lg:items-start">
             {/* LEFT (8 Cols): Compact Header + Evidence / Resolution Upload */}
             <div className="space-y-6 lg:col-span-8">
               {/* 1. Compact Header Card */}
-              <section className="rounded-2xl border border-[#123C3A]/10 bg-white/85 p-6 backdrop-blur-md shadow-[0_6px_22px_-14px_rgba(18,60,58,0.12)]">
+              <section className="min-w-0 rounded-2xl border border-[#123C3A]/10 bg-white/85 p-4 backdrop-blur-md shadow-[0_6px_22px_-14px_rgba(18,60,58,0.12)] sm:p-6">
                 <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
                   <div className="min-w-0 space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
@@ -352,7 +352,7 @@ function OfficerComplaintDetailContent() {
                   </div>
                 </div>
 
-                <p className="mt-3 text-sm leading-relaxed text-[#52636A]">
+                <p className="mt-3 break-words text-sm leading-relaxed text-[#52636A]">
                   {complaint.description}
                 </p>
 
@@ -446,7 +446,7 @@ function OfficerComplaintDetailContent() {
                   resolutionNotes={complaint.resolutionNotes}
                 />
               ) : (
-                <section className="rounded-2xl border border-[#123C3A]/10 bg-white/85 p-6 backdrop-blur-md shadow-[0_6px_22px_-14px_rgba(18,60,58,0.12)]">
+                <section className="min-w-0 rounded-2xl border border-[#123C3A]/10 bg-white/85 p-4 backdrop-blur-md shadow-[0_6px_22px_-14px_rgba(18,60,58,0.12)] sm:p-6">
                   <div className="mb-4 flex items-center justify-between gap-2 border-b border-[#123C3A]/8 pb-3.5">
                     <h2 className="jr-sans text-base font-semibold tracking-tight text-[#123C3A]">
                       {t.citizen.beforeEvidence}
@@ -468,7 +468,7 @@ function OfficerComplaintDetailContent() {
 
               {/* Resolution Upload Form (in_progress only) */}
               {complaint.status === "in_progress" && (
-                <section className="rounded-2xl border border-[#123C3A]/10 bg-white/85 p-6 backdrop-blur-md shadow-[0_6px_22px_-14px_rgba(18,60,58,0.12)]">
+                <section className="min-w-0 rounded-2xl border border-[#123C3A]/10 bg-white/85 p-4 backdrop-blur-md shadow-[0_6px_22px_-14px_rgba(18,60,58,0.12)] sm:p-6">
                   <div className="mb-5 flex items-center gap-2 border-b border-[#123C3A]/8 pb-4">
                     <CheckCircle2
                       className="h-[18px] w-[18px] shrink-0 text-[#187C68]"
@@ -494,7 +494,7 @@ function OfficerComplaintDetailContent() {
                       </label>
                       <label
                         htmlFor="after-photo"
-                        className="group flex cursor-pointer flex-col items-center justify-center gap-2.5 rounded-2xl border border-dashed border-[#123C3A]/20 bg-[linear-gradient(180deg,rgba(141,221,208,0.12)_0%,rgba(247,248,243,0.75)_100%)] p-6 text-center transition-colors hover:border-[#187C68]/60 hover:bg-[linear-gradient(180deg,rgba(141,221,208,0.2)_0%,rgba(247,248,243,0.85)_100%)]"
+                        className="group flex cursor-pointer flex-col items-center justify-center gap-2.5 rounded-2xl border border-dashed border-[#123C3A]/20 bg-[linear-gradient(180deg,rgba(141,221,208,0.12)_0%,rgba(247,248,243,0.75)_100%)] p-4 text-center transition-colors hover:border-[#187C68]/60 hover:bg-[linear-gradient(180deg,rgba(141,221,208,0.2)_0%,rgba(247,248,243,0.85)_100%)] sm:p-6"
                       >
                         <span className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-white text-[#187C68] shadow-sm transition-transform duration-200 group-hover:scale-105">
                           <Camera
@@ -604,7 +604,7 @@ function OfficerComplaintDetailContent() {
                     <button
                       type="submit"
                       disabled={resolving || !afterFile || !confirmed}
-                      className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#123C3A] px-6 text-sm font-medium text-white shadow-[0_10px_22px_-12px_rgba(18,60,58,0.58)] transition-colors hover:bg-[#187C68] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50"
+                      className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#123C3A] px-6 text-sm font-medium text-white shadow-[0_10px_22px_-12px_rgba(18,60,58,0.58)] transition-colors hover:bg-[#187C68] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 sm:w-auto"
                     >
                       <CheckCircle2
                         className="h-[18px] w-[18px] shrink-0"

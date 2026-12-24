@@ -323,7 +323,7 @@ export default function CitizenDashboardPage() {
       {/* Top Row — 4 soft pastel-tinted frosted glass KPI cards */}
       <section
         aria-label={t.landing.statsHeading}
-        className="grid grid-cols-2 gap-3.5 sm:gap-4 lg:grid-cols-4"
+        className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4"
       >
         {kpiCards.map((card) => {
           const Icon = card.icon;
@@ -357,9 +357,9 @@ export default function CitizenDashboardPage() {
       </section>
 
       {/* Middle Bento Section — 8 Cols Weekly Reports + 4 Cols Lake Status */}
-      <section className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+      <section className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-12">
         {/* Left (8 Cols) — Weekly lake reports capsule bar chart */}
-        <div className="flex flex-col justify-between rounded-2xl border border-[#123C3A]/8 bg-white/80 p-5 backdrop-blur-md shadow-[0_6px_22px_-14px_rgba(18,60,58,0.12)] lg:col-span-8">
+        <div className="flex min-w-0 flex-col justify-between rounded-2xl border border-[#123C3A]/8 bg-white/80 p-4 backdrop-blur-md shadow-[0_6px_22px_-14px_rgba(18,60,58,0.12)] sm:p-5 lg:col-span-8">
           <div className="flex flex-wrap items-start justify-between gap-2 pb-4">
             <div>
               <h2 className="jr-sans text-base font-semibold tracking-tight text-[#123C3A]">
@@ -445,7 +445,7 @@ export default function CitizenDashboardPage() {
         </div>
 
         {/* Right (4 Cols) — Lake status card */}
-        <div className="flex flex-col justify-between rounded-2xl border border-[#123C3A]/8 bg-white/80 p-5 backdrop-blur-md shadow-[0_6px_22px_-14px_rgba(18,60,58,0.12)] lg:col-span-4">
+        <div className="flex min-w-0 flex-col justify-between rounded-2xl border border-[#123C3A]/8 bg-white/80 p-4 backdrop-blur-md shadow-[0_6px_22px_-14px_rgba(18,60,58,0.12)] sm:p-5 lg:col-span-4">
           <div>
             <div className="pb-3">
               <h2 className="jr-sans text-base font-semibold tracking-tight text-[#123C3A]">
@@ -511,8 +511,8 @@ export default function CitizenDashboardPage() {
       </section>
 
       {/* Bottom Row — Recent reports clean table */}
-      <section className="overflow-hidden rounded-2xl border border-[#123C3A]/8 bg-white/80 backdrop-blur-md shadow-[0_6px_22px_-14px_rgba(18,60,58,0.12)]">
-        <div className="flex flex-col justify-between gap-3 border-b border-[#123C3A]/8 px-5 py-4 sm:flex-row sm:items-center">
+      <section className="min-w-0 overflow-hidden rounded-2xl border border-[#123C3A]/8 bg-white/80 backdrop-blur-md shadow-[0_6px_22px_-14px_rgba(18,60,58,0.12)]">
+        <div className="flex flex-col justify-between gap-3 border-b border-[#123C3A]/8 px-4 py-3.5 sm:flex-row sm:items-center sm:px-5 sm:py-4">
           <h2 className="jr-sans text-base font-semibold tracking-tight text-[#123C3A]">
             {t.citizen.recentReports}
           </h2>
@@ -601,7 +601,7 @@ export default function CitizenDashboardPage() {
           </p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[680px] border-collapse text-left text-sm">
+            <table className="w-full min-w-[540px] border-collapse text-left text-sm">
               <thead>
                 <tr className="border-b border-[#123C3A]/8 bg-[#F7F8F3]/60 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#52636A]">
                   <th className="px-5 py-3">{t.citizen.colIssue}</th>

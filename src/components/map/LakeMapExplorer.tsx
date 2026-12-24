@@ -121,7 +121,7 @@ export interface LakeMapExplorerProps {
 }
 
 export function LakeMapExplorer({
-  heightClass = "h-[calc(100vh-84px)] min-h-[540px]",
+  heightClass = "h-[calc(100dvh-84px)] min-h-[380px]",
 }: LakeMapExplorerProps) {
   const { locale, t } = useLanguage();
   const [complaints, setComplaints] = useState<PublicComplaint[]>([]);
@@ -303,7 +303,7 @@ export function LakeMapExplorer({
       {/* Floating Top Control Bar */}
       <div className="pointer-events-none absolute left-3 right-3 top-3 z-[400] flex flex-col gap-2 md:left-4 md:right-4 md:top-4 md:flex-row md:items-center md:justify-between">
         {/* Left: Lake Quick-Jump Pills (scrollable on mobile) */}
-        <div className="jr-no-scrollbar pointer-events-auto flex items-center gap-1.5 overflow-x-auto rounded-full border border-[#123C3A]/10 bg-white/80 p-1 shadow-sm backdrop-blur-md">
+        <div className="jr-no-scrollbar pointer-events-auto flex max-w-full flex-nowrap items-center gap-1.5 overflow-x-auto rounded-full border border-[#123C3A]/10 bg-white/80 p-1 shadow-sm backdrop-blur-md">
           {UDAIPUR_LAKE_PRESETS.map((lake) => {
             const label = lake.id === "all" ? t.publicMap.allLakes : lake.label;
             const active = activeLakeId === lake.id;
@@ -326,11 +326,11 @@ export function LakeMapExplorer({
         </div>
 
         {/* Right: Status Filter Toggles + My Location GPS */}
-        <div className="pointer-events-auto flex flex-wrap items-center gap-1.5 md:flex-nowrap">
+        <div className="pointer-events-auto flex max-w-full flex-nowrap items-center gap-1.5">
           <div
             role="group"
             aria-label={t.publicMap.statusLabel}
-            className="flex items-center gap-1 rounded-full border border-[#123C3A]/10 bg-white/80 p-1 shadow-sm backdrop-blur-md"
+            className="jr-no-scrollbar flex min-w-0 max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-full border border-[#123C3A]/10 bg-white/80 p-1 shadow-sm backdrop-blur-md"
           >
             {statusButtons.map((btn) => {
               const active = status === btn.key;

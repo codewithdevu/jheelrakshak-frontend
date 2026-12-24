@@ -319,19 +319,19 @@ export default function AdminManualReviewPage() {
   return (
     <div className="space-y-6">
       {/* Clean Lakeglass Page Header */}
-      <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="jr-sans text-2xl font-semibold tracking-tight text-[#123C3A] sm:text-[28px]">
+      <header className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-end sm:gap-4">
+        <div className="min-w-0 space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="jr-sans text-2xl font-semibold tracking-tight text-[#123C3A] sm:text-3xl">
               {t.admin.manualReviewTitle}
             </h1>
-            <span className="inline-flex h-6 items-center rounded-full border border-amber-200/90 bg-amber-50/90 px-2.5 text-[11px] font-semibold text-amber-800 tabular-nums">
+            <span className="inline-flex h-6 shrink-0 items-center whitespace-nowrap rounded-full border border-amber-200/90 bg-amber-50/90 px-2.5 text-[11px] font-semibold text-amber-800 tabular-nums">
               {loading
                 ? "—"
                 : `${complaints.length} ${t.admin.pendingCountSuffix}`}
             </span>
           </div>
-          <p className="text-sm text-[#52636A]">
+          <p className="break-words text-sm text-[#52636A]">
             {t.admin.manualReviewSubtitle}
           </p>
         </div>
@@ -340,7 +340,7 @@ export default function AdminManualReviewPage() {
           type="button"
           onClick={() => void loadQueue(false)}
           disabled={loading}
-          className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full border border-[#123C3A]/15 bg-white/80 px-5 text-xs font-medium text-[#123C3A] backdrop-blur-md transition-colors hover:bg-[#8DDDD0]/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] disabled:pointer-events-none disabled:opacity-60"
+          className="inline-flex h-10 w-full shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full border border-[#123C3A]/15 bg-white/80 px-5 text-xs font-medium text-[#123C3A] backdrop-blur-md transition-colors hover:bg-[#8DDDD0]/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] disabled:pointer-events-none disabled:opacity-60 sm:w-auto"
         >
           <RefreshCw
             className={`h-[18px] w-[18px] shrink-0 ${loading ? "animate-spin" : ""}`}
@@ -487,7 +487,7 @@ export default function AdminManualReviewPage() {
             return (
               <article
                 key={complaint._id}
-                className="rounded-2xl border border-[#123C3A]/10 bg-white/85 p-6 backdrop-blur-md shadow-[0_6px_22px_-14px_rgba(18,60,58,0.12)]"
+                className="min-w-0 rounded-2xl border border-[#123C3A]/10 bg-white/85 p-4 backdrop-blur-md shadow-[0_6px_22px_-14px_rgba(18,60,58,0.12)] sm:p-6"
               >
                 <div className="mb-4 flex flex-col justify-between gap-3 border-b border-[#123C3A]/8 pb-4 sm:flex-row sm:items-center">
                   <div className="space-y-1.5">
@@ -567,7 +567,7 @@ export default function AdminManualReviewPage() {
                         />
                         <span>{t.admin.reasonLabel}</span>
                       </p>
-                      <p className="text-sm text-[#123C3A]">
+                      <p className="break-words text-sm text-[#123C3A]">
                         {complaint.manualReviewReason ||
                           t.admin.defaultReviewReason}
                       </p>
@@ -582,7 +582,7 @@ export default function AdminManualReviewPage() {
                   </div>
 
                   {complaint.description && (
-                    <p className="text-sm leading-relaxed text-[#52636A]">
+                    <p className="break-words text-sm leading-relaxed text-[#52636A]">
                       {complaint.description}
                     </p>
                   )}

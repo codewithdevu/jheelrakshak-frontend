@@ -192,10 +192,10 @@ export default function AdminDashboardPage() {
       {/* 4 Uniform Equal-Height Lakeglass Bento KPI Cards */}
       <section
         aria-label={t.admin.dashboardTitle}
-        className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
+        className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
       >
         {/* 1. Total Complaints */}
-        <div className="flex h-full items-start gap-4 rounded-2xl border border-[#123C3A]/12 bg-gradient-to-br from-[#8DDDD0]/28 via-white/95 to-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+        <div className="flex h-full items-center gap-3.5 rounded-2xl border border-[#123C3A]/12 bg-gradient-to-br from-[#8DDDD0]/28 via-white/95 to-white p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md sm:items-start sm:gap-4 sm:p-5">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-[#123C3A] shadow-sm ring-1 ring-[#123C3A]/8">
             <ClipboardList
               className="h-[18px] w-[18px] shrink-0"
@@ -210,7 +210,7 @@ export default function AdminDashboardPage() {
             {loading ? (
               <Skeleton className="h-9 w-14 rounded-md" />
             ) : (
-              <p className="jr-sans text-3xl font-bold leading-tight tracking-tight text-[#123C3A] tabular-nums">
+              <p className="jr-sans text-2xl font-bold leading-tight tracking-tight text-[#123C3A] tabular-nums sm:text-3xl">
                 <AnimatedCounter value={s?.total ?? 0} />
               </p>
             )}
@@ -223,7 +223,7 @@ export default function AdminDashboardPage() {
                 {loading ? "—" : s?.manualReview ?? 0}
               </Link>
               {!loading && (s?.demoFallback ?? 0) > 0 && (
-                <span className="ml-2 inline-flex items-center rounded-full border border-[#123C3A]/10 bg-white/90 px-2 py-0.5 text-[10px] font-medium text-[#52636A] tabular-nums">
+                <span className="ml-2 inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-[#123C3A]/10 bg-white/90 px-2 py-0.5 text-[10px] font-medium text-[#52636A] tabular-nums">
                   {t.admin.demoFallbackCountLabel} {s?.demoFallback}
                 </span>
               )}
@@ -232,7 +232,7 @@ export default function AdminDashboardPage() {
         </div>
 
         {/* 2. Resolution Rate */}
-        <div className="flex h-full items-start gap-4 rounded-2xl border border-[#123C3A]/12 bg-gradient-to-br from-[#187C68]/16 via-white/95 to-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+        <div className="flex h-full items-center gap-3.5 rounded-2xl border border-[#123C3A]/12 bg-gradient-to-br from-[#187C68]/16 via-white/95 to-white p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md sm:items-start sm:gap-4 sm:p-5">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-[#187C68] shadow-sm ring-1 ring-[#123C3A]/8">
             <CheckCircle2
               className="h-[18px] w-[18px] shrink-0"
@@ -247,7 +247,7 @@ export default function AdminDashboardPage() {
             {loading ? (
               <Skeleton className="h-9 w-16 rounded-md" />
             ) : (
-              <p className="jr-sans text-3xl font-bold leading-tight tracking-tight text-[#123C3A] tabular-nums">
+              <p className="jr-sans text-2xl font-bold leading-tight tracking-tight text-[#123C3A] tabular-nums sm:text-3xl">
                 {s?.resolutionRate ?? 0}%
               </p>
             )}
@@ -261,7 +261,7 @@ export default function AdminDashboardPage() {
         </div>
 
         {/* 3. Avg Resolution Time */}
-        <div className="flex h-full items-start gap-4 rounded-2xl border border-[#123C3A]/12 bg-gradient-to-br from-[#8DDDD0]/14 via-[#F7F8F3]/90 to-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+        <div className="flex h-full items-center gap-3.5 rounded-2xl border border-[#123C3A]/12 bg-gradient-to-br from-[#8DDDD0]/14 via-[#F7F8F3]/90 to-white p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md sm:items-start sm:gap-4 sm:p-5">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-[#123C3A] shadow-sm ring-1 ring-[#123C3A]/8">
             <Clock
               className="h-[18px] w-[18px] shrink-0"
@@ -276,9 +276,9 @@ export default function AdminDashboardPage() {
             {loading ? (
               <Skeleton className="h-9 w-20 rounded-md" />
             ) : (
-              <p className="jr-sans text-3xl font-bold leading-tight tracking-tight text-[#123C3A] tabular-nums">
+              <p className="jr-sans text-2xl font-bold leading-tight tracking-tight text-[#123C3A] tabular-nums sm:text-3xl">
                 {s?.avgResolutionHours ?? 0}{" "}
-                <span className="text-lg font-semibold text-[#52636A]">
+                <span className="text-base font-semibold text-[#52636A] sm:text-lg">
                   {t.admin.hoursSuffix}
                 </span>
               </p>
@@ -294,7 +294,7 @@ export default function AdminDashboardPage() {
 
         {/* 4. High Priority */}
         <div
-          className={`flex h-full items-start gap-4 rounded-2xl border border-[#123C3A]/12 p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${
+          className={`flex h-full items-center gap-3.5 rounded-2xl border border-[#123C3A]/12 p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md sm:items-start sm:gap-4 sm:p-5 ${
             highPriorityCount > 0
               ? "bg-gradient-to-br from-rose-100/60 via-white/95 to-white"
               : "bg-gradient-to-br from-[#123C3A]/6 via-white/95 to-white"
@@ -318,12 +318,12 @@ export default function AdminDashboardPage() {
             {loading ? (
               <Skeleton className="h-9 w-14 rounded-md" />
             ) : (
-              <div className="flex items-center gap-2">
-                <p className="jr-sans text-3xl font-bold leading-tight tracking-tight text-[#123C3A] tabular-nums">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="jr-sans text-2xl font-bold leading-tight tracking-tight text-[#123C3A] tabular-nums sm:text-3xl">
                   <AnimatedCounter value={highPriorityCount} />
                 </p>
                 {highPriorityCount > 0 && (
-                  <span className="inline-flex items-center rounded-full border border-amber-200/90 bg-amber-50/90 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
+                  <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-amber-200/90 bg-amber-50/90 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
                     {t.officer.highPriority}
                   </span>
                 )}
@@ -340,8 +340,8 @@ export default function AdminDashboardPage() {
       </section>
 
       {/* Lower Row 1 — Balanced Equal-Height Ward & Zone Analytics (7) + Geographic Hotspots (5) */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <section className="flex h-full flex-col rounded-2xl border border-[#123C3A]/12 bg-white/90 p-6 shadow-sm backdrop-blur-md lg:col-span-7">
+      <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-12">
+        <section className="flex h-full min-w-0 flex-col rounded-2xl border border-[#123C3A]/12 bg-white/90 p-4 shadow-sm backdrop-blur-md sm:p-6 lg:col-span-7">
           <div className="mb-5 flex items-center gap-2 border-b border-[#123C3A]/8 pb-4">
             <TrendingUp
               className="h-[18px] w-[18px] shrink-0 text-[#187C68]"
@@ -433,7 +433,7 @@ export default function AdminDashboardPage() {
           </div>
         </section>
 
-        <section className="flex h-full flex-col rounded-2xl border border-[#123C3A]/12 bg-white/90 p-6 shadow-sm backdrop-blur-md lg:col-span-5">
+        <section className="flex h-full min-w-0 flex-col rounded-2xl border border-[#123C3A]/12 bg-white/90 p-4 shadow-sm backdrop-blur-md sm:p-6 lg:col-span-5">
           <div className="mb-5 flex items-center justify-between gap-2 border-b border-[#123C3A]/8 pb-4">
             <div className="flex items-center gap-2">
               <Flame
@@ -481,7 +481,7 @@ export default function AdminDashboardPage() {
                 return (
                   <div
                     key={idx}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-[#123C3A]/8 bg-[#F7F8F3]/85 px-4 py-3 text-sm transition-colors hover:bg-[#8DDDD0]/12"
+                    className="flex flex-col gap-2.5 rounded-xl border border-[#123C3A]/8 bg-[#F7F8F3]/85 px-3.5 py-3 text-sm transition-colors hover:bg-[#8DDDD0]/12 sm:flex-row sm:items-center sm:justify-between sm:px-4"
                   >
                     <div className="flex min-w-0 items-center gap-3">
                       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#8DDDD0]/25 text-[#123C3A]">
@@ -508,7 +508,7 @@ export default function AdminDashboardPage() {
                         </p>
                       </div>
                     </div>
-                    <span className="inline-flex shrink-0 items-center rounded-full border border-[#123C3A]/10 bg-white px-3 py-1 text-xs font-semibold text-[#123C3A] shadow-2xs tabular-nums">
+                    <span className="inline-flex w-fit shrink-0 items-center whitespace-nowrap rounded-full border border-[#123C3A]/10 bg-white px-3 py-1 text-xs font-semibold text-[#123C3A] shadow-2xs tabular-nums">
                       {formatLocalizedReportCount(locale, h.count)}
                     </span>
                   </div>
@@ -520,7 +520,7 @@ export default function AdminDashboardPage() {
       </div>
 
       {/* Lower Row 2 — Officer Performance */}
-      <section className="rounded-2xl border border-[#123C3A]/12 bg-white/90 p-6 shadow-sm backdrop-blur-md">
+      <section className="min-w-0 rounded-2xl border border-[#123C3A]/12 bg-white/90 p-4 shadow-sm backdrop-blur-md sm:p-6">
         <div className="mb-4 flex items-center justify-between gap-2 border-b border-[#123C3A]/8 pb-4">
           <h2 className="jr-sans text-base font-semibold tracking-tight text-[#123C3A]">
             {t.admin.officerPerformanceTitle}
@@ -554,8 +554,8 @@ export default function AdminDashboardPage() {
             title={t.admin.noOfficerMetrics}
           />
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[520px] border-collapse text-left text-sm">
+          <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+            <table className="w-full min-w-[540px] border-collapse text-left text-sm">
               <thead className="border-b border-[#123C3A]/10 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#52636A]">
                 <tr>
                   <th className="py-3 pr-4">{t.admin.tableOfficer}</th>
@@ -594,7 +594,7 @@ export default function AdminDashboardPage() {
 
       {/* Recent Intake Queue */}
       {data && data.recentComplaints?.length > 0 && (
-        <section className="rounded-2xl border border-[#123C3A]/12 bg-white/90 p-6 shadow-sm backdrop-blur-md">
+        <section className="min-w-0 rounded-2xl border border-[#123C3A]/12 bg-white/90 p-4 shadow-sm backdrop-blur-md sm:p-6">
           <div className="mb-4 border-b border-[#123C3A]/8 pb-4">
             <h2 className="jr-sans text-base font-semibold tracking-tight text-[#123C3A]">
               {t.admin.recentComplaintsTitle}

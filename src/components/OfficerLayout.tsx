@@ -191,7 +191,7 @@ export function OfficerLayout({ children }: { children: React.ReactNode }) {
     : null;
 
   return (
-    <div className="min-h-screen overflow-x-clip bg-[#F7F8F3] text-[#123C3A] bg-[radial-gradient(circle_at_10%_10%,rgba(141,221,208,0.18),transparent_40%),radial-gradient(circle_at_88%_14%,rgba(24,124,104,0.08),transparent_38%),radial-gradient(circle_at_70%_92%,rgba(141,221,208,0.14),transparent_44%)] lg:flex">
+    <div className="min-h-screen overflow-x-hidden bg-[#F7F8F3] text-[#123C3A] bg-[radial-gradient(circle_at_10%_10%,rgba(141,221,208,0.18),transparent_40%),radial-gradient(circle_at_88%_14%,rgba(24,124,104,0.08),transparent_38%),radial-gradient(circle_at_70%_92%,rgba(141,221,208,0.14),transparent_44%)] lg:flex">
       {/* Full-height frosted Lakeglass sidebar (sticky top-0, w-[250px]) */}
       <aside
         aria-label="Officer portal"
@@ -401,7 +401,7 @@ export function OfficerLayout({ children }: { children: React.ReactNode }) {
       {/* Right column: seamless minimal top header + main canvas */}
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 h-[64px] shrink-0 border-b border-[#123C3A]/8 bg-[#F7F8F3]/85 backdrop-blur-md lg:static lg:bg-transparent lg:backdrop-blur-none">
-          <div className="flex h-full items-center justify-between gap-2 px-4 sm:px-6 lg:px-8">
+          <div className="flex h-full items-center justify-between gap-2 px-3 sm:px-6 lg:px-8">
             <div className="flex min-w-0 items-center gap-2">
               <div className="flex min-w-0 items-center gap-2 lg:hidden">
                 <Link
@@ -462,8 +462,8 @@ export function OfficerLayout({ children }: { children: React.ReactNode }) {
         <main
           className={`min-w-0 flex-1 ${
             isNavActive("/officer/map")
-              ? "w-full px-3 pb-3 pt-3 sm:px-5 sm:pb-4"
-              : "mx-auto w-full max-w-[1280px] px-4 pb-6 pt-4 sm:px-6 sm:pb-8 lg:px-8"
+              ? "w-full px-2.5 pb-3 pt-2.5 sm:px-5 sm:pb-4 sm:pt-3"
+              : "mx-auto w-full max-w-[1280px] px-3.5 pb-6 pt-4 sm:px-6 sm:pb-8 lg:px-8"
           }`}
         >
           {children}

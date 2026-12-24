@@ -22,7 +22,7 @@ export function BeforeAfterComparison({
   const dateLocale = locale === "hi" ? "hi-IN" : "en-IN";
 
   return (
-    <section className="rounded-2xl border border-[#123C3A]/10 bg-white/85 p-6 backdrop-blur-md shadow-[0_6px_22px_-14px_rgba(18,60,58,0.12)]">
+    <section className="rounded-2xl border border-[#123C3A]/10 bg-white/85 p-4 backdrop-blur-md shadow-[0_6px_22px_-14px_rgba(18,60,58,0.12)] sm:p-6">
       <div className="mb-5 flex items-center gap-2 border-b border-[#123C3A]/8 pb-4">
         <CheckCircle2
           className="h-[18px] w-[18px] shrink-0 text-[#187C68]"
@@ -92,7 +92,7 @@ export function BeforeAfterComparison({
             <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#52636A]">
               {t.citizen.officerNotesLabel}
             </p>
-            <p className="mt-1.5 text-sm leading-relaxed text-[#123C3A]">
+            <p className="mt-1.5 break-words text-sm leading-relaxed text-[#123C3A]">
               {resolutionNotes}
             </p>
           </div>

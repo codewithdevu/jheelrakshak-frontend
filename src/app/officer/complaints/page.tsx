@@ -223,7 +223,7 @@ export default function OfficerComplaintsPage() {
       {/* Complaints List / Table */}
       <section className="overflow-hidden rounded-2xl border border-[#123C3A]/10 bg-white/85 backdrop-blur-md shadow-[0_6px_22px_-14px_rgba(18,60,58,0.12)]">
         {loading ? (
-          <div className="space-y-3 p-6" aria-label={t.officer.loadingComplaints}>
+          <div className="space-y-3 p-4 sm:p-6" aria-label={t.officer.loadingComplaints}>
             <Skeleton className="h-14 w-full rounded-xl" />
             <Skeleton className="h-14 w-full rounded-xl" />
             <Skeleton className="h-14 w-full rounded-xl" />
@@ -231,7 +231,7 @@ export default function OfficerComplaintsPage() {
         ) : error ? (
           <div
             role="alert"
-            className="flex flex-col items-start justify-between gap-3 p-6 text-sm text-[#991B1B] sm:flex-row sm:items-center"
+            className="flex flex-col items-start justify-between gap-3 p-4 text-sm text-[#991B1B] sm:flex-row sm:items-center sm:p-6"
           >
             <span className="flex items-center gap-2">
               <AlertCircle
@@ -323,7 +323,7 @@ export default function OfficerComplaintsPage() {
 
             {/* Desktop / Tablet clean table */}
             <div className="hidden overflow-x-auto md:block">
-              <table className="w-full min-w-[640px] border-collapse text-left text-sm">
+              <table className="w-full min-w-[540px] border-collapse text-left text-sm">
                 <thead className="border-b border-[#123C3A]/8 bg-[#F7F8F3]/80 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#52636A]">
                   <tr>
                     <th className="px-5 py-3">{t.officer.tableId}</th>

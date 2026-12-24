@@ -169,7 +169,7 @@ export default function ReportIssuePage() {
   return (
     <div className="mx-auto w-full max-w-3xl">
       <div className="overflow-hidden rounded-2xl border border-[#123C3A]/10 bg-white/85 backdrop-blur-md shadow-[0_8px_28px_-16px_rgba(18,60,58,0.16)]">
-        <header className="space-y-1.5 border-b border-[#123C3A]/8 px-5 py-5 sm:px-7 sm:py-6">
+        <header className="space-y-1.5 border-b border-[#123C3A]/8 px-4 py-4 sm:px-7 sm:py-6">
           <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#187C68]">
             {t.meta.civicEdition}
           </p>
@@ -181,7 +181,7 @@ export default function ReportIssuePage() {
           </p>
         </header>
 
-        <div className="p-5 sm:p-7">
+        <div className="p-4 sm:p-7">
           <form onSubmit={handleSubmit} noValidate className="space-y-8">
             {error && (
               <div
@@ -272,7 +272,7 @@ export default function ReportIssuePage() {
                 </span>
                 <label
                   htmlFor="photo"
-                  className="group flex cursor-pointer flex-col items-center justify-center gap-2.5 rounded-2xl border border-dashed border-[#123C3A]/20 bg-[linear-gradient(180deg,rgba(141,221,208,0.12)_0%,rgba(247,248,243,0.75)_100%)] p-6 text-center transition-colors hover:border-[#187C68]/60 hover:bg-[linear-gradient(180deg,rgba(141,221,208,0.2)_0%,rgba(247,248,243,0.85)_100%)]"
+                  className="group flex cursor-pointer flex-col items-center justify-center gap-2.5 rounded-2xl border border-dashed border-[#123C3A]/20 bg-[linear-gradient(180deg,rgba(141,221,208,0.12)_0%,rgba(247,248,243,0.75)_100%)] p-4 text-center transition-colors hover:border-[#187C68]/60 hover:bg-[linear-gradient(180deg,rgba(141,221,208,0.2)_0%,rgba(247,248,243,0.85)_100%)] sm:p-6"
                 >
                   <span className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-white text-[#187C68] shadow-sm transition-transform duration-200 group-hover:scale-105">
                     <Camera
