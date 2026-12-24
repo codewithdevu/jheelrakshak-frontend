@@ -360,13 +360,15 @@ h1, h2, h3, h4, .font-display {
   scrollbar-width: none;
 }
 
-/* All-resolution GPU-friendly 3D flip card between Login and Register.
- * - Fixed shared height via CSS grid single-cell stacking (never shrinks/jumps on flip).
- * - 3-phase flip ("idle" | "prepare" | "animating"):
- *   - "idle": flat transform: none so Chrome/Safari render 100% razor-sharp vector text.
- *   - "prepare": enables perspective/preserve-3d and snaps to start angle with transition: none
- *     (prevents reverse-direction bounce when flipping Register -> Login).
- *   - "animating": runs smooth 600ms rotateY around center center with zero vertical drift. */
+/* Mobile/tablet (< 1024px) GPU-friendly single-card 3D flip between Login and Register.
+ * Desktop (>= 1024px) switches instantaneously with no 3D rotation.
+ * Only ONE face is ever mounted in the DOM at a time:
+ * - "idle": flat transform: none so Chrome/Safari render 100% razor-sharp vector text.
+ * - "out" (0 -> 420ms): rotates edge-on (0deg -> ±90deg, ease-in) until invisible.
+ * - At 440ms (after a 20ms edge-on buffer): swaps React mode while completely edge-on.
+ * - "prepare-in": snaps immediately (transition: none) to ∓90deg.
+ * - "in" (440 -> 860ms): rotates smoothly back to 0deg (ease-out).
+ * Guarantees zero face overlap, zero backface bleed, zero focus warnings, and zero blur at rest. */
 .jr-flip-scene {
   perspective: none;
   -webkit-perspective: none;
@@ -374,71 +376,54 @@ h1, h2, h3, h4, .font-display {
 
 .jr-flip-card {
   position: relative;
-  display: grid;
-  align-items: stretch;
   transform-origin: center center;
-  transform-style: flat;
-  -webkit-transform-style: flat;
+  transform: none;
   transition: none;
 }
 
-.jr-flip-face {
-  grid-area: 1 / 1;
-  min-width: 0;
-  height: 100%;
-  transform-origin: center center;
-}
+@media (max-width: 1023px) {
+  .jr-flip-scene[data-flip-phase="out"],
+  .jr-flip-scene[data-flip-phase="prepare-in"],
+  .jr-flip-scene[data-flip-phase="in"] {
+    perspective: 1400px;
+    -webkit-perspective: 1400px;
+  }
 
-.jr-flip-face[data-active="false"] {
-  visibility: hidden;
-  pointer-events: none;
-}
+  .jr-flip-scene[data-flip-phase="out"] .jr-flip-card {
+    transition: transform 420ms cubic-bezier(0.4, 0, 1, 1);
+  }
 
-.jr-flip-scene[data-flip-phase="prepare"],
-.jr-flip-scene[data-flip-phase="animating"] {
-  perspective: 1400px;
-  -webkit-perspective: 1400px;
-}
+  .jr-flip-scene[data-flip-phase="out"][data-flip-dir="forward"] .jr-flip-card {
+    transform: rotateY(90deg);
+  }
 
-.jr-flip-scene[data-flip-phase="prepare"] .jr-flip-card,
-.jr-flip-scene[data-flip-phase="animating"] .jr-flip-card {
-  transform-style: preserve-3d;
-  -webkit-transform-style: preserve-3d;
-}
+  .jr-flip-scene[data-flip-phase="out"][data-flip-dir="back"] .jr-flip-card {
+    transform: rotateY(-90deg);
+  }
 
-.jr-flip-scene[data-flip-phase="prepare"] .jr-flip-card {
-  transition: none;
-}
+  .jr-flip-scene[data-flip-phase="prepare-in"] .jr-flip-card {
+    transition: none;
+  }
 
-.jr-flip-scene[data-flip-phase="animating"] .jr-flip-card {
-  transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
-}
+  .jr-flip-scene[data-flip-phase="prepare-in"][data-flip-dir="forward"] .jr-flip-card {
+    transform: rotateY(-90deg);
+  }
 
-.jr-flip-scene[data-flip-phase="prepare"] .jr-flip-face,
-.jr-flip-scene[data-flip-phase="animating"] .jr-flip-face {
-  visibility: visible;
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
-}
+  .jr-flip-scene[data-flip-phase="prepare-in"][data-flip-dir="back"] .jr-flip-card {
+    transform: rotateY(90deg);
+  }
 
-.jr-flip-scene[data-flip-phase="prepare"] .jr-flip-face-front,
-.jr-flip-scene[data-flip-phase="animating"] .jr-flip-face-front {
-  transform: rotateY(0deg) translateZ(0.1px);
-}
+  .jr-flip-scene[data-flip-phase="in"] .jr-flip-card {
+    transform: rotateY(0deg);
+    transition: transform 420ms cubic-bezier(0, 0, 0.2, 1);
+  }
 
-.jr-flip-scene[data-flip-phase="prepare"] .jr-flip-face-back,
-.jr-flip-scene[data-flip-phase="animating"] .jr-flip-face-back {
-  transform: rotateY(180deg) translateZ(0.1px);
-}
-
-.jr-flip-scene[data-flip-phase="prepare"] .jr-flip-card[data-flipped="true"],
-.jr-flip-scene[data-flip-phase="animating"] .jr-flip-card[data-flipped="true"] {
-  transform: rotateY(180deg);
-}
-
-.jr-flip-scene[data-flip-phase="prepare"] .jr-flip-card[data-flipped="false"],
-.jr-flip-scene[data-flip-phase="animating"] .jr-flip-card[data-flipped="false"] {
-  transform: rotateY(0deg);
+  .jr-flip-scene[data-flip-phase="out"] .jr-flip-glass::after,
+  .jr-flip-scene[data-flip-phase="prepare-in"] .jr-flip-glass::after,
+  .jr-flip-scene[data-flip-phase="in"] .jr-flip-glass::after {
+    animation-play-state: paused;
+    opacity: 0;
+  }
 }
 
 /* Soft animated Lakeglass ambient backdrop + glossy glass card sheen (< 1024px) */
@@ -533,41 +518,19 @@ h1, h2, h3, h4, .font-display {
 
 @media (prefers-reduced-motion: reduce) {
   .jr-flip-scene,
-  .jr-flip-scene[data-flip-phase="prepare"],
-  .jr-flip-scene[data-flip-phase="animating"] {
+  .jr-flip-scene[data-flip-phase="out"],
+  .jr-flip-scene[data-flip-phase="prepare-in"],
+  .jr-flip-scene[data-flip-phase="in"] {
     perspective: none !important;
     -webkit-perspective: none !important;
   }
 
   .jr-flip-card,
-  .jr-flip-scene[data-flip-phase="prepare"] .jr-flip-card,
-  .jr-flip-scene[data-flip-phase="animating"] .jr-flip-card,
-  .jr-flip-scene[data-flip-phase="prepare"] .jr-flip-card[data-flipped="true"],
-  .jr-flip-scene[data-flip-phase="animating"] .jr-flip-card[data-flipped="true"],
-  .jr-flip-scene[data-flip-phase="prepare"] .jr-flip-card[data-flipped="false"],
-  .jr-flip-scene[data-flip-phase="animating"] .jr-flip-card[data-flipped="false"] {
+  .jr-flip-scene[data-flip-phase="out"] .jr-flip-card,
+  .jr-flip-scene[data-flip-phase="prepare-in"] .jr-flip-card,
+  .jr-flip-scene[data-flip-phase="in"] .jr-flip-card {
     transform: none !important;
-    transform-style: flat !important;
-    -webkit-transform-style: flat !important;
     transition: none !important;
-  }
-
-  .jr-flip-scene[data-flip-phase="prepare"] .jr-flip-face-front,
-  .jr-flip-scene[data-flip-phase="animating"] .jr-flip-face-front,
-  .jr-flip-scene[data-flip-phase="prepare"] .jr-flip-face-back,
-  .jr-flip-scene[data-flip-phase="animating"] .jr-flip-face-back {
-    transform: none !important;
-  }
-
-  .jr-flip-face,
-  .jr-flip-scene[data-flip-phase="prepare"] .jr-flip-face,
-  .jr-flip-scene[data-flip-phase="animating"] .jr-flip-face {
-    opacity: 1;
-    transition: opacity 180ms ease !important;
-  }
-
-  .jr-flip-face[aria-hidden="true"] {
-    opacity: 0 !important;
   }
 
   .jr-auth-orb-a,
