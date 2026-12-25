@@ -427,18 +427,26 @@ export function computeWardBounds(
   return computeBounds(points);
 }
 
+let cachedWebGLSupport: boolean | null = null;
+
 export function isWebGLSupported(): boolean {
   if (typeof window === "undefined" || typeof document === "undefined") {
     return false;
   }
+  if (cachedWebGLSupport !== null) {
+    return cachedWebGLSupport;
+  }
   try {
     const canvas = document.createElement("canvas");
-    const gl =
-      canvas.getContext("webgl2") ||
+    const gl = (canvas.getContext("webgl2") ||
       canvas.getContext("webgl") ||
-      canvas.getContext("experimental-webgl");
-    return Boolean(gl);
+      canvas.getContext("experimental-webgl")) as WebGLRenderingContext | null;
+    const supported = Boolean(gl);
+    gl?.getExtension("WEBGL_lose_context")?.loseContext();
+    cachedWebGLSupport = supported;
+    return supported;
   } catch {
+    cachedWebGLSupport = false;
     return false;
   }
 }

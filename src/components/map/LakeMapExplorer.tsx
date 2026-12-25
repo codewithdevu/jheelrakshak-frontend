@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { preconnect } from "react-dom";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
@@ -18,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { useLanguage } from "@/components/LanguageProvider";
+import { ScrollablePillBar } from "@/components/map/ScrollablePillBar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PublicComplaint, publicApi } from "@/lib/api";
 import {
@@ -26,6 +28,7 @@ import {
   translatePriority,
   translateStatus,
 } from "@/lib/i18n";
+import { getMapTilerKey } from "@/lib/mapStyle";
 import { resolvePublicMapViewState } from "@/lib/publicMapState";
 
 interface LakePreset {
@@ -176,6 +179,10 @@ export function LakeMapExplorer({
 
   const dateLocale = locale === "hi" ? "hi-IN" : "en-IN";
 
+  if (getMapTilerKey()) {
+    preconnect("https://api.maptiler.com", { crossOrigin: "anonymous" });
+  }
+
   useEffect(() => {
     let active = true;
     publicApi
@@ -319,7 +326,7 @@ export function LakeMapExplorer({
     );
   }
 
-  function handleSelectComplaint(complaint: PublicComplaint) {
+  const handleSelectComplaint = useCallback((complaint: PublicComplaint) => {
     setSelectedComplaint(complaint);
     setFlyToTarget((prev) => ({
       center: [
@@ -329,7 +336,7 @@ export function LakeMapExplorer({
       zoom: 15,
       nonce: (prev?.nonce ?? 0) + 1,
     }));
-  }
+  }, []);
 
   function handleRetry() {
     setLoading(true);
@@ -400,9 +407,12 @@ export function LakeMapExplorer({
       )}
 
       {/* Floating Top Control Bar */}
-      <div className="pointer-events-none absolute left-3 right-3 top-3 z-[400] flex flex-col gap-2 md:left-4 md:right-4 md:top-4 md:flex-row md:items-center md:justify-between">
-        {/* Left: Lake Quick-Jump Pills (scrollable on mobile with right breathing room) */}
-        <div className="jr-no-scrollbar pointer-events-auto flex max-w-full flex-nowrap items-center gap-1.5 overflow-x-auto scroll-px-3 rounded-full border border-[#123C3A]/10 bg-white/85 p-1 shadow-sm backdrop-blur-md">
+      <div className="pointer-events-none absolute left-3 right-3 top-3 z-[400] flex flex-col gap-2 md:left-4 md:right-4 md:top-4 md:flex-row md:items-center md:justify-between md:gap-3">
+        {/* Left: Lake Quick-Jump Pills (inner scroll track keeps equal left/right outer gutters) */}
+        <ScrollablePillBar
+          ariaLabel={t.publicMap.allLakes}
+          trackClassName="gap-1.5"
+        >
           {UDAIPUR_LAKE_PRESETS.map((lake) => {
             const label = lake.id === "all" ? t.publicMap.allLakes : lake.label;
             const active = activeLakeId === lake.id;
@@ -411,7 +421,14 @@ export function LakeMapExplorer({
                 key={lake.id}
                 type="button"
                 aria-pressed={active}
-                onClick={() => handleLakeJump(lake)}
+                onClick={(e) => {
+                  e.currentTarget.scrollIntoView({
+                    behavior: "smooth",
+                    inline: "nearest",
+                    block: "nearest",
+                  });
+                  handleLakeJump(lake);
+                }}
                 className={`shrink-0 cursor-pointer whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] ${
                   active
                     ? "bg-[#123C3A] text-white shadow-xs"
@@ -422,15 +439,14 @@ export function LakeMapExplorer({
               </button>
             );
           })}
-          <span aria-hidden="true" className="w-1 shrink-0 sm:hidden" />
-        </div>
+        </ScrollablePillBar>
 
         {/* Right: Status Filter Toggles + My Location GPS */}
-        <div className="pointer-events-auto flex max-w-full flex-nowrap items-center gap-2">
-          <div
+        <div className="pointer-events-auto flex min-w-0 max-w-full shrink-0 flex-nowrap items-center gap-2">
+          <ScrollablePillBar
             role="group"
-            aria-label={t.publicMap.statusLabel}
-            className="jr-no-scrollbar flex min-w-0 max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-full border border-[#123C3A]/10 bg-white/85 p-1 shadow-sm backdrop-blur-md"
+            ariaLabel={t.publicMap.statusLabel}
+            trackClassName="gap-1"
           >
             {statusButtons.map((btn) => {
               const active = status === btn.key;
@@ -439,7 +455,14 @@ export function LakeMapExplorer({
                   key={btn.key}
                   type="button"
                   aria-pressed={active}
-                  onClick={() => handleStatusToggle(btn.key)}
+                  onClick={(e) => {
+                    e.currentTarget.scrollIntoView({
+                      behavior: "smooth",
+                      inline: "nearest",
+                      block: "nearest",
+                    });
+                    handleStatusToggle(btn.key);
+                  }}
                   className={`shrink-0 cursor-pointer whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] ${
                     active
                       ? "bg-[#187C68] text-white"
@@ -450,7 +473,7 @@ export function LakeMapExplorer({
                 </button>
               );
             })}
-          </div>
+          </ScrollablePillBar>
 
           <button
             type="button"
@@ -523,11 +546,11 @@ export function LakeMapExplorer({
       </button>
 
       {/* Compact Single-Line Bottom-Left Legend + Inline Report Count */}
-      <div className="pointer-events-auto absolute bottom-12 left-2.5 z-[400] max-w-[calc(100%-3.75rem)] rounded-xl border border-[#123C3A]/10 bg-white/94 px-2 py-1 text-[10.5px] text-[#52636A] shadow-sm sm:bottom-4 sm:left-4 sm:max-w-[calc(100%-9rem)] sm:px-3 sm:py-2 sm:text-[11px]">
-        <div className="jr-no-scrollbar flex flex-nowrap items-center gap-x-1.5 overflow-x-auto whitespace-nowrap sm:gap-x-2.5">
+      <div className="pointer-events-auto absolute bottom-12 left-2.5 z-[400] max-w-[calc(100%-3.5rem)] overflow-hidden rounded-xl border border-[#123C3A]/10 bg-white/94 px-2 py-1 text-[10px] text-[#52636A] shadow-sm sm:bottom-4 sm:left-4 sm:max-w-[calc(100%-17.5rem)] sm:px-3 sm:py-2 sm:text-[11px] lg:max-w-[calc(100%-18.5rem)]">
+        <div className="jr-no-scrollbar flex flex-nowrap items-center gap-x-1 overflow-x-auto whitespace-nowrap sm:gap-x-2.5">
           <ul
             aria-label={t.publicMap.legendAriaLabel}
-            className="flex shrink-0 flex-nowrap items-center gap-x-1.5 whitespace-nowrap sm:gap-x-2.5"
+            className="flex shrink-0 flex-nowrap items-center gap-x-1 whitespace-nowrap sm:gap-x-2.5"
           >
             <li className="inline-flex shrink-0 items-center gap-1">
               <span

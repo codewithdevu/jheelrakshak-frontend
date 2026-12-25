@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { preconnect } from "react-dom";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import {
@@ -16,7 +17,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { useLanguage } from "@/components/LanguageProvider";
-import { OFFICER_PRIORITY_COLORS } from "@/components/OfficerComplaintsMap";
+import { ScrollablePillBar } from "@/components/map/ScrollablePillBar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError, complaintsApi } from "@/lib/api";
 import {
@@ -25,6 +26,10 @@ import {
   translatePriority,
   translateStatus,
 } from "@/lib/i18n";
+import {
+  OFFICER_PRIORITY_MARKER_COLORS as OFFICER_PRIORITY_COLORS,
+  getMapTilerKey,
+} from "@/lib/mapStyle";
 import type { Complaint } from "@/types/complaint";
 
 interface LakePreset {
@@ -98,6 +103,10 @@ export default function OfficerMapPage() {
   const [mapLayer, setMapLayer] = useState<"map" | "satellite">("map");
 
   const dateLocale = locale === "hi" ? "hi-IN" : "en-IN";
+
+  if (getMapTilerKey()) {
+    preconnect("https://api.maptiler.com", { crossOrigin: "anonymous" });
+  }
 
   const loadMap = useCallback(async () => {
     setLoading(true);
@@ -247,9 +256,12 @@ export default function OfficerMapPage() {
       )}
 
       {/* Floating Top Control Bar */}
-      <div className="pointer-events-none absolute left-3 right-3 top-3 z-[400] flex flex-col gap-2 md:left-4 md:right-4 md:top-4 md:flex-row md:items-center md:justify-between">
+      <div className="pointer-events-none absolute left-3 right-3 top-3 z-[400] flex flex-col gap-2 md:left-4 md:right-4 md:top-4 md:flex-row md:items-center md:justify-between md:gap-3">
         {/* Left: Lake Quick-Jump Pills */}
-        <div className="jr-no-scrollbar pointer-events-auto flex max-w-full flex-nowrap items-center gap-1.5 overflow-x-auto rounded-full border border-[#123C3A]/10 bg-white/80 p-1 shadow-sm backdrop-blur-md">
+        <ScrollablePillBar
+          ariaLabel={t.publicMap.allLakes}
+          trackClassName="gap-1.5"
+        >
           {UDAIPUR_LAKE_PRESETS.map((lake) => {
             const label = lake.id === "all" ? t.publicMap.allLakes : lake.label;
             const active = activeLakeId === lake.id;
@@ -258,8 +270,15 @@ export default function OfficerMapPage() {
                 key={lake.id}
                 type="button"
                 aria-pressed={active}
-                onClick={() => handleLakeJump(lake)}
-                className={`shrink-0 cursor-pointer whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] ${
+                onClick={(e) => {
+                  e.currentTarget.scrollIntoView({
+                    behavior: "smooth",
+                    inline: "nearest",
+                    block: "nearest",
+                  });
+                  handleLakeJump(lake);
+                }}
+                className={`shrink-0 cursor-pointer whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] ${
                   active
                     ? "bg-[#123C3A] text-white shadow-xs"
                     : "text-[#52636A] hover:bg-[#8DDDD0]/20 hover:text-[#123C3A]"
@@ -269,14 +288,14 @@ export default function OfficerMapPage() {
               </button>
             );
           })}
-        </div>
+        </ScrollablePillBar>
 
         {/* Right: Status Filter Toggles + My Location GPS */}
-        <div className="pointer-events-auto flex max-w-full flex-nowrap items-center gap-1.5">
-          <div
+        <div className="pointer-events-auto flex min-w-0 max-w-full shrink-0 flex-nowrap items-center gap-1.5">
+          <ScrollablePillBar
             role="group"
-            aria-label={t.officer.statusFilterLabel}
-            className="jr-no-scrollbar flex min-w-0 max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-full border border-[#123C3A]/10 bg-white/80 p-1 shadow-sm backdrop-blur-md"
+            ariaLabel={t.officer.statusFilterLabel}
+            trackClassName="gap-1"
           >
             {statusButtons.map((btn) => {
               const active = status === btn.key;
@@ -285,7 +304,14 @@ export default function OfficerMapPage() {
                   key={btn.key}
                   type="button"
                   aria-pressed={active}
-                  onClick={() => handleStatusToggle(btn.key)}
+                  onClick={(e) => {
+                    e.currentTarget.scrollIntoView({
+                      behavior: "smooth",
+                      inline: "nearest",
+                      block: "nearest",
+                    });
+                    handleStatusToggle(btn.key);
+                  }}
                   className={`shrink-0 cursor-pointer whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] ${
                     active
                       ? "bg-[#187C68] text-white"
@@ -296,7 +322,7 @@ export default function OfficerMapPage() {
                 </button>
               );
             })}
-          </div>
+          </ScrollablePillBar>
 
           <button
             type="button"
@@ -359,9 +385,9 @@ export default function OfficerMapPage() {
       {/* Floating Bottom-Left Priority Legend + Inline Count */}
       <div
         aria-label={t.officer.priorityLegendTitle}
-        className="pointer-events-auto absolute bottom-12 left-2.5 z-[400] max-w-[calc(100%-3.75rem)] rounded-xl border border-[#123C3A]/10 bg-white/94 px-2 py-1 text-[10.5px] text-[#52636A] shadow-sm sm:bottom-4 sm:left-4 sm:max-w-[calc(100%-9rem)] sm:px-3 sm:py-2 sm:text-[11px]"
+        className="pointer-events-auto absolute bottom-12 left-2.5 z-[400] max-w-[calc(100%-3.5rem)] overflow-hidden rounded-xl border border-[#123C3A]/10 bg-white/94 px-2 py-1 text-[10px] text-[#52636A] shadow-sm sm:bottom-4 sm:left-4 sm:max-w-[calc(100%-17.5rem)] sm:px-3 sm:py-2 sm:text-[11px] lg:max-w-[calc(100%-18.5rem)]"
       >
-        <div className="jr-no-scrollbar flex flex-nowrap items-center gap-x-1.5 overflow-x-auto whitespace-nowrap sm:gap-x-2.5">
+        <div className="jr-no-scrollbar flex flex-nowrap items-center gap-x-1 overflow-x-auto whitespace-nowrap sm:gap-x-2.5">
           {PRIORITY_LEGEND_KEYS.map((key) => (
             <span
               key={key}
