@@ -351,6 +351,57 @@ h1, h2, h3, h4, .font-display {
   color: #187C68 !important;
 }
 
+/* Lakeglass MapLibre GL JS controls & popups */
+.jr-maplibre-host .maplibregl-ctrl-group {
+  border-radius: 12px !important;
+  overflow: hidden;
+  border: 1px solid rgba(18, 60, 58, 0.12) !important;
+  background: rgba(255, 255, 255, 0.92) !important;
+  box-shadow: 0 6px 18px -6px rgba(18, 60, 58, 0.2) !important;
+}
+
+.jr-maplibre-host .maplibregl-ctrl-group button {
+  width: 34px !important;
+  height: 34px !important;
+  border-color: rgba(18, 60, 58, 0.08) !important;
+}
+
+.jr-maplibre-host .maplibregl-ctrl-group button:hover {
+  background-color: rgba(141, 221, 208, 0.22) !important;
+}
+
+.jr-maplibre-host .maplibregl-ctrl-bottom-right {
+  margin-bottom: 0;
+  margin-right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.jr-maplibre-host .maplibregl-ctrl-bottom-right .maplibregl-ctrl-group {
+  margin: 0 12px 10px 0 !important;
+}
+
+.jr-maplibre-host .maplibregl-ctrl-attrib {
+  background: rgba(255, 255, 255, 0.85) !important;
+  border-radius: 8px 0 0 0;
+  color: #52636A !important;
+  font-size: 10px !important;
+  padding: 2px 8px !important;
+}
+
+.jr-maplibre-host .maplibregl-ctrl-attrib a {
+  color: #187C68 !important;
+}
+
+.jr-maplibre-host .maplibregl-popup-content {
+  border-radius: 14px !important;
+  border: 1px solid rgba(18, 60, 58, 0.1) !important;
+  padding: 12px 14px !important;
+  box-shadow: 0 12px 28px -10px rgba(18, 60, 58, 0.24) !important;
+  font-family: var(--font-sans);
+}
+
 .jr-no-scrollbar::-webkit-scrollbar {
   display: none;
 }

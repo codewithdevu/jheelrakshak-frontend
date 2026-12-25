@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import {
   AlertCircle,
   CheckCircle2,
@@ -16,6 +17,18 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { filterActiveOfficers } from "@/lib/adminOperations";
 import { AdminOfficer, AdminWard, ApiError, adminApi } from "@/lib/api";
+import type { MapWardBoundary } from "@/lib/mapStyle";
+
+const LakeglassMap = dynamic(
+  () =>
+    import("@/components/map/LakeglassMap").then((mod) => ({
+      default: mod.LakeglassMap,
+    })),
+  {
+    ssr: false,
+    loading: () => <Skeleton className="h-[340px] w-full rounded-xl" />,
+  }
+);
 
 export default function AdminWardsPage() {
   const { refreshAuth } = useAuth();
@@ -30,8 +43,25 @@ export default function AdminWardsPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const [selectedWardId, setSelectedWardId] = useState<string | null>(null);
 
   const activeOfficers = useMemo(() => filterActiveOfficers(officers), [officers]);
+  const wardBoundaries = useMemo<MapWardBoundary[]>(
+    () =>
+      wards.map((w) => ({
+        id: w._id,
+        name: w.name,
+        code: w.code,
+        isDemo: w.isDemo,
+        officerName: w.assignedOfficer?.name ?? null,
+        boundary: w.boundary,
+      })),
+    [wards]
+  );
+  const selectedWard = useMemo(
+    () => wards.find((w) => w._id === selectedWardId) ?? null,
+    [wards, selectedWardId]
+  );
 
   const syncDrafts = useCallback((list: AdminWard[]) => {
     const next: Record<string, string> = {};
@@ -211,6 +241,47 @@ export default function AdminWardsPage() {
         </div>
       )}
 
+      {!loading && !loadError && wards.length > 0 && (
+        <section className="min-w-0 rounded-2xl border border-[#123C3A]/10 bg-white/85 p-4 shadow-[0_6px_22px_-14px_rgba(18,60,58,0.12)] backdrop-blur-md sm:p-6">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="jr-sans text-base font-semibold tracking-tight text-[#123C3A]">
+                {t.admin.wardBoundariesMapTitle}
+              </h2>
+              <p className="text-xs text-[#52636A]">
+                {selectedWard
+                  ? `${selectedWard.name} (${selectedWard.code})${
+                      selectedWard.assignedOfficer
+                        ? ` — ${selectedWard.assignedOfficer.name}`
+                        : ""
+                    }`
+                  : t.publicMap.disclaimer}
+              </p>
+            </div>
+            {selectedWard && (
+              <span className="rounded-full border border-[#187C68]/25 bg-[#8DDDD0]/25 px-2.5 py-0.5 text-[11px] font-medium text-[#123C3A]">
+                {selectedWard.isDemo
+                  ? t.statuses.demoZoneBadge
+                  : t.statuses.officialBadge}
+              </span>
+            )}
+          </div>
+          <div className="h-[340px] w-full overflow-hidden rounded-xl border border-[#123C3A]/12 bg-[#EBF2EF]">
+            <LakeglassMap
+              zoom={11}
+              wards={wardBoundaries}
+              selectedWardId={selectedWardId}
+              onSelectWard={setSelectedWardId}
+              autoFitWards
+              showNavigationControl
+              showCompass
+              cluster={false}
+              tileErrorMessage={t.publicMap.tileErrorNotice}
+            />
+          </div>
+        </section>
+      )}
+
       <section className="min-w-0 rounded-2xl border border-[#123C3A]/10 bg-white/85 p-4 backdrop-blur-md shadow-[0_6px_22px_-14px_rgba(18,60,58,0.12)] sm:p-6">
         <div className="mb-4 flex items-center justify-between gap-2 border-b border-[#123C3A]/8 pb-4">
           <h2 className="jr-sans text-base font-semibold tracking-tight text-[#123C3A]">
@@ -278,21 +349,30 @@ export default function AdminWardsPage() {
               const isSaving = savingWardId === w._id;
               const hasChange = draftOfficerId !== currentOfficerId;
 
+              const selectedOfficerOption = activeOfficers.find(
+                (o) => o._id === draftOfficerId
+              );
+              const selectTitle = selectedOfficerOption
+                ? `${selectedOfficerOption.name} (${selectedOfficerOption.email})`
+                : w.assignedOfficer
+                  ? `${w.assignedOfficer.name}${w.assignedOfficer.email ? ` (${w.assignedOfficer.email})` : ""}`
+                  : t.admin.unassignedLabel;
+
               return (
                 <div
                   key={w._id}
                   className="flex flex-col justify-between gap-4 py-4 first:pt-1 last:pb-1 lg:flex-row lg:items-center"
                 >
-                  <div className="space-y-1.5">
+                  <div className="min-w-0 flex-1 space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-xs font-semibold text-[#187C68] tabular-nums">
+                      <span className="shrink-0 font-mono text-xs font-semibold text-[#187C68] tabular-nums">
                         {w.code}
                       </span>
-                      <span className="font-semibold text-[#123C3A]">
+                      <span className="min-w-0 font-semibold text-[#123C3A]">
                         {w.name}
                       </span>
                       <span
-                        className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
+                        className={`inline-flex shrink-0 whitespace-nowrap items-center rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
                           w.isDemo
                             ? "border border-amber-200/90 bg-amber-50/90 text-amber-800"
                             : "border border-[#187C68]/25 bg-[#8DDDD0]/25 text-[#123C3A]"
@@ -303,7 +383,7 @@ export default function AdminWardsPage() {
                           : t.admin.officialBadge}
                       </span>
                       <span
-                        className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
+                        className={`inline-flex shrink-0 whitespace-nowrap items-center rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
                           w.isActive
                             ? "border border-[#187C68]/25 bg-[#187C68]/12 text-[#123C3A]"
                             : "border border-[#123C3A]/12 bg-[#F7F8F3] text-[#52636A]"
@@ -314,13 +394,13 @@ export default function AdminWardsPage() {
                           : t.admin.inactiveBadge}
                       </span>
                     </div>
-                    <p className="flex flex-wrap items-center gap-1.5 text-xs text-[#52636A]">
+                    <p className="flex min-w-0 items-center gap-1.5 text-xs text-[#52636A]">
                       <Users
                         className="h-[18px] w-[18px] shrink-0 text-[#187C68]"
                         strokeWidth={1.75}
                         aria-hidden="true"
                       />
-                      <span>
+                      <span className="min-w-0 truncate" title={selectTitle}>
                         {t.admin.assignedOfficerLabel}{" "}
                         <strong className="font-medium text-[#123C3A]">
                           {w.assignedOfficer?.name || t.admin.unassignedLabel}
@@ -328,16 +408,22 @@ export default function AdminWardsPage() {
                         {currentOfficerInactive
                           ? ` (${t.admin.inactiveBadge})`
                           : ""}
+                        {w.assignedOfficer?.email && (
+                          <span className="ml-1 text-[#52636A]/85">
+                            ({w.assignedOfficer.email})
+                          </span>
+                        )}
                       </span>
                     </p>
                   </div>
 
-                  <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-                    <div className="relative flex w-full items-center sm:w-auto">
+                  <div className="flex w-full min-w-0 flex-wrap items-center gap-2 lg:w-auto lg:shrink-0 lg:flex-nowrap">
+                    <div className="relative flex w-full min-w-0 items-center sm:w-[240px]">
                       <select
                         id={`ward-officer-${w._id}`}
                         name={`assignedOfficer-${w._id}`}
                         aria-label={`${t.admin.assignOfficerButton}: ${w.name}`}
+                        title={selectTitle}
                         value={draftOfficerId}
                         disabled={!w.isActive || isSaving}
                         onChange={(e) =>
@@ -346,7 +432,7 @@ export default function AdminWardsPage() {
                             [w._id]: e.target.value,
                           }))
                         }
-                        className="h-9 w-full appearance-none rounded-xl border border-[#123C3A]/15 bg-white pl-3.5 pr-9 text-xs font-medium text-[#123C3A] transition-colors focus-visible:border-[#187C68] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]/20 disabled:cursor-not-allowed disabled:bg-[#F7F8F3] disabled:text-[#52636A]/70 sm:min-w-[210px]"
+                        className="h-9 w-full truncate appearance-none rounded-xl border border-[#123C3A]/15 bg-white pl-3.5 pr-9 text-xs font-medium text-[#123C3A] transition-colors focus-visible:border-[#187C68] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]/20 disabled:cursor-not-allowed disabled:bg-[#F7F8F3] disabled:text-[#52636A]/70"
                       >
                         {currentOfficerInactive && w.assignedOfficer && (
                           <option value={w.assignedOfficer._id} disabled>

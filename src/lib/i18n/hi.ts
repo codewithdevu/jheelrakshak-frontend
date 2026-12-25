@@ -283,6 +283,8 @@ export const hiDictionary: TranslationDictionary = {
     layerSatellite: "सैटेलाइट",
     layerToggleAriaLabel: "मानचित्र परत बदलें",
     legendOpenShort: "खुला",
+    tileErrorNotice:
+      "मानचित्र टाइल लोड नहीं हो सकीं। अपना कनेक्शन जाँचें — शिकायत मार्कर अभी भी उपलब्ध हैं।",
   },
   statuses: {
     pending: "लंबित",
@@ -584,6 +586,7 @@ export const hiDictionary: TranslationDictionary = {
     wardsTitle: "वार्ड प्रबंधन",
     wardsSubtitle:
       "नगर वार्ड बहुभुज, सक्रिय स्थिति और नियुक्त वार्ड अधिकारी प्रबंधित करें।",
+    wardBoundariesMapTitle: "वार्ड सीमा मानचित्र",
     configuredWardsTitle: "कॉन्फ़िगर किए गए वार्ड",
     loadingWards: "वार्ड लोड हो रहे हैं...",
     noWardsSeeded:

@@ -40,7 +40,7 @@ const UDAIPUR_LAKE_PRESETS: LakePreset[] = [
   {
     id: "all",
     label: "All Lakes",
-    center: [24.5854, 73.7025],
+    center: [24.5854, 73.681],
     zoom: 13,
     image: "/images/fateh-sagar-lake-udaipur.jpeg",
   },
@@ -402,7 +402,7 @@ export function LakeMapExplorer({
       {/* Floating Top Control Bar */}
       <div className="pointer-events-none absolute left-3 right-3 top-3 z-[400] flex flex-col gap-2 md:left-4 md:right-4 md:top-4 md:flex-row md:items-center md:justify-between">
         {/* Left: Lake Quick-Jump Pills (scrollable on mobile with right breathing room) */}
-        <div className="jr-no-scrollbar pointer-events-auto flex max-w-full flex-nowrap items-center gap-1.5 overflow-x-auto scroll-px-3 rounded-full border border-[#123C3A]/10 bg-white/80 py-1 pl-1.5 pr-4 shadow-sm backdrop-blur-md">
+        <div className="jr-no-scrollbar pointer-events-auto flex max-w-full flex-nowrap items-center gap-1.5 overflow-x-auto scroll-px-3 rounded-full border border-[#123C3A]/10 bg-white/85 p-1 shadow-sm backdrop-blur-md">
           {UDAIPUR_LAKE_PRESETS.map((lake) => {
             const label = lake.id === "all" ? t.publicMap.allLakes : lake.label;
             const active = activeLakeId === lake.id;
@@ -422,7 +422,7 @@ export function LakeMapExplorer({
               </button>
             );
           })}
-          <span aria-hidden="true" className="w-1.5 shrink-0" />
+          <span aria-hidden="true" className="w-1 shrink-0 sm:hidden" />
         </div>
 
         {/* Right: Status Filter Toggles + My Location GPS */}
@@ -499,7 +499,7 @@ export function LakeMapExplorer({
         </div>
       )}
 
-      {/* Compact Map / Satellite Layer Toggle (bottom-right above zoom controls) */}
+      {/* Compact Map / Satellite Layer Toggle (bottom-right above MapLibre zoom + compass controls) */}
       <button
         type="button"
         onClick={() =>
@@ -508,7 +508,7 @@ export function LakeMapExplorer({
         aria-label={t.publicMap.layerToggleAriaLabel}
         aria-pressed={mapLayer === "satellite"}
         title={t.publicMap.layerToggleAriaLabel}
-        className="pointer-events-auto absolute bottom-[118px] right-4 z-[400] inline-flex h-[34px] cursor-pointer items-center gap-1.5 rounded-[10px] border border-[#123C3A]/12 bg-white/90 px-2.5 text-[11px] font-semibold text-[#123C3A] shadow-[0_4px_12px_-4px_rgba(18,60,58,0.18)] backdrop-blur-md transition-colors hover:border-[#187C68]/40 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]"
+        className="pointer-events-auto absolute bottom-[164px] right-3 z-[400] inline-flex h-[34px] cursor-pointer items-center gap-1.5 rounded-[12px] border border-[#123C3A]/12 bg-white/94 px-2.5 text-[11px] font-semibold text-[#123C3A] shadow-[0_6px_18px_-6px_rgba(18,60,58,0.2)] transition-colors hover:border-[#187C68]/40 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]"
       >
         <Layers
           className="h-3.5 w-3.5 shrink-0 text-[#187C68]"
@@ -523,16 +523,16 @@ export function LakeMapExplorer({
       </button>
 
       {/* Compact Single-Line Bottom-Left Legend + Inline Report Count */}
-      <div className="pointer-events-auto absolute bottom-8 left-2.5 z-[400] max-w-[calc(100%-4.25rem)] rounded-xl border border-[#123C3A]/10 bg-white/88 px-2.5 py-1.5 text-[11px] text-[#52636A] shadow-sm backdrop-blur-md sm:bottom-4 sm:left-4 sm:max-w-[calc(100%-9rem)] sm:px-3 sm:py-2">
-        <div className="jr-no-scrollbar flex flex-nowrap items-center gap-x-2.5 overflow-x-auto whitespace-nowrap">
+      <div className="pointer-events-auto absolute bottom-12 left-2.5 z-[400] max-w-[calc(100%-3.75rem)] rounded-xl border border-[#123C3A]/10 bg-white/94 px-2 py-1 text-[10.5px] text-[#52636A] shadow-sm sm:bottom-4 sm:left-4 sm:max-w-[calc(100%-9rem)] sm:px-3 sm:py-2 sm:text-[11px]">
+        <div className="jr-no-scrollbar flex flex-nowrap items-center gap-x-1.5 overflow-x-auto whitespace-nowrap sm:gap-x-2.5">
           <ul
             aria-label={t.publicMap.legendAriaLabel}
-            className="flex shrink-0 flex-nowrap items-center gap-x-2.5 whitespace-nowrap"
+            className="flex shrink-0 flex-nowrap items-center gap-x-1.5 whitespace-nowrap sm:gap-x-2.5"
           >
             <li className="inline-flex shrink-0 items-center gap-1">
               <span
                 aria-hidden="true"
-                className="inline-block h-2 w-2 shrink-0 rounded-full bg-[#123C3A] ring-1 ring-white"
+                className="inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-[#D97706] ring-1 ring-white"
               />
               <span className="sm:hidden">{t.publicMap.legendOpenShort}</span>
               <span className="hidden sm:inline">
@@ -542,14 +542,14 @@ export function LakeMapExplorer({
             <li className="inline-flex shrink-0 items-center gap-1">
               <span
                 aria-hidden="true"
-                className="inline-block h-2 w-2 shrink-0 rounded-full bg-[#187C68] ring-1 ring-white"
+                className="inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-[#123C3A] ring-1 ring-white"
               />
               <span>{translateStatus(locale, "in_progress")}</span>
             </li>
             <li className="inline-flex shrink-0 items-center gap-1">
               <span
                 aria-hidden="true"
-                className="inline-block h-2 w-2 shrink-0 rounded-full bg-[#8DDDD0] ring-1 ring-[#123C3A]"
+                className="inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-[#187C68] ring-1 ring-[#8DDDD0]"
               />
               <span>{translateStatus(locale, "resolved")}</span>
             </li>

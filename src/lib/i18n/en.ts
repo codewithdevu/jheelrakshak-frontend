@@ -284,6 +284,8 @@ export const enDictionary: TranslationDictionary = {
     layerSatellite: "Satellite",
     layerToggleAriaLabel: "Switch map layer",
     legendOpenShort: "Open",
+    tileErrorNotice:
+      "Map background tiles could not be loaded. Check your connection — complaint markers remain available.",
   },
   statuses: {
     pending: "Pending",
@@ -584,6 +586,7 @@ export const enDictionary: TranslationDictionary = {
     wardsTitle: "Ward Management",
     wardsSubtitle:
       "Manage municipal ward polygons, active status, and assigned ward officers.",
+    wardBoundariesMapTitle: "Ward Boundaries Map",
     configuredWardsTitle: "Configured Wards",
     loadingWards: "Loading wards...",
     noWardsSeeded:

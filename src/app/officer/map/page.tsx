@@ -8,6 +8,7 @@ import {
   ArrowRight,
   Calendar,
   Crosshair,
+  Layers,
   Loader2,
   MapPin,
   RefreshCw,
@@ -34,7 +35,7 @@ interface LakePreset {
 }
 
 const UDAIPUR_LAKE_PRESETS: LakePreset[] = [
-  { id: "all", label: "All Lakes", center: [24.5854, 73.7025], zoom: 13 },
+  { id: "all", label: "All Lakes", center: [24.5854, 73.681], zoom: 13 },
   { id: "pichola", label: "Lake Pichola", center: [24.572, 73.6795], zoom: 14 },
   { id: "fateh-sagar", label: "Fateh Sagar", center: [24.6015, 73.6725], zoom: 14 },
   { id: "swaroop-sagar", label: "Swaroop Sagar", center: [24.5877, 73.6766], zoom: 15 },
@@ -94,6 +95,7 @@ export default function OfficerMapPage() {
   );
   const [locating, setLocating] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
+  const [mapLayer, setMapLayer] = useState<"map" | "satellite">("map");
 
   const dateLocale = locale === "hi" ? "hi-IN" : "en-IN";
 
@@ -240,6 +242,7 @@ export default function OfficerMapPage() {
           onSelectComplaint={handleSelectComplaint}
           flyToTarget={flyToTarget}
           userLocation={userLocation}
+          mapLayer={mapLayer}
         />
       )}
 
@@ -320,35 +323,50 @@ export default function OfficerMapPage() {
         </div>
       </div>
 
-      {/* Live Report Count Chip + Geolocation Error */}
-      <div className="pointer-events-none absolute left-3 top-[106px] z-[400] flex flex-wrap items-center gap-2 md:left-4 md:top-[68px]">
-        <span
-          role="status"
-          aria-live="polite"
-          className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-[#123C3A]/10 bg-white/80 px-3 py-1 text-[11px] font-medium text-[#123C3A] shadow-xs backdrop-blur-md tabular-nums"
+      {/* Geolocation Error Banner (only when triggered) */}
+      {locationError && (
+        <div
+          role="alert"
+          className="pointer-events-auto absolute left-3 right-3 top-[106px] z-[400] max-w-md rounded-xl border border-amber-200 bg-amber-50/95 px-3 py-2 text-[11px] font-medium text-amber-900 shadow-sm md:left-4 md:right-auto md:top-[68px]"
         >
-          {loading
-            ? t.officer.loadingMarkers
-            : formatLocalizedReportCount(locale, complaints.length)}
-        </span>
-        {locationError && (
-          <span
-            role="alert"
-            className="pointer-events-auto rounded-full border border-amber-200 bg-amber-50/90 px-3 py-1 text-[11px] font-medium text-amber-800 shadow-xs backdrop-blur-md"
-          >
-            {locationError}
-          </span>
-        )}
-      </div>
+          {locationError}
+        </div>
+      )}
 
-      {/* Floating Bottom-Left Priority Legend */}
+      {/* Compact Map / Satellite Layer Toggle */}
+      <button
+        type="button"
+        onClick={() =>
+          setMapLayer((prev) => (prev === "map" ? "satellite" : "map"))
+        }
+        aria-label={t.publicMap.layerToggleAriaLabel}
+        aria-pressed={mapLayer === "satellite"}
+        title={t.publicMap.layerToggleAriaLabel}
+        className="pointer-events-auto absolute bottom-[164px] right-3 z-[400] inline-flex h-[34px] cursor-pointer items-center gap-1.5 rounded-[12px] border border-[#123C3A]/12 bg-white/94 px-2.5 text-[11px] font-semibold text-[#123C3A] shadow-[0_6px_18px_-6px_rgba(18,60,58,0.2)] transition-colors hover:border-[#187C68]/40 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]"
+      >
+        <Layers
+          className="h-3.5 w-3.5 shrink-0 text-[#187C68]"
+          strokeWidth={2}
+          aria-hidden="true"
+        />
+        <span className="whitespace-nowrap">
+          {mapLayer === "map"
+            ? t.publicMap.layerSatellite
+            : t.publicMap.layerMap}
+        </span>
+      </button>
+
+      {/* Floating Bottom-Left Priority Legend + Inline Count */}
       <div
         aria-label={t.officer.priorityLegendTitle}
-        className="pointer-events-auto absolute bottom-3 left-3 z-[400] max-w-[calc(100%-5.5rem)] rounded-xl border border-[#123C3A]/10 bg-white/85 px-3 py-1.5 text-xs text-[#52636A] shadow-sm backdrop-blur-md md:bottom-4 md:left-4"
+        className="pointer-events-auto absolute bottom-12 left-2.5 z-[400] max-w-[calc(100%-3.75rem)] rounded-xl border border-[#123C3A]/10 bg-white/94 px-2 py-1 text-[10.5px] text-[#52636A] shadow-sm sm:bottom-4 sm:left-4 sm:max-w-[calc(100%-9rem)] sm:px-3 sm:py-2 sm:text-[11px]"
       >
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <div className="jr-no-scrollbar flex flex-nowrap items-center gap-x-1.5 overflow-x-auto whitespace-nowrap sm:gap-x-2.5">
           {PRIORITY_LEGEND_KEYS.map((key) => (
-            <span key={key} className="inline-flex items-center gap-1.5">
+            <span
+              key={key}
+              className="inline-flex shrink-0 items-center gap-1"
+            >
               <span
                 className="inline-block h-2.5 w-2.5 shrink-0 rounded-full border border-white shadow-xs"
                 style={{ backgroundColor: OFFICER_PRIORITY_COLORS[key] }}
@@ -357,6 +375,19 @@ export default function OfficerMapPage() {
               <span>{translatePriority(locale, key)}</span>
             </span>
           ))}
+          <span
+            aria-hidden="true"
+            className="h-3 w-px shrink-0 bg-[#123C3A]/15"
+          />
+          <span
+            role="status"
+            aria-live="polite"
+            className="shrink-0 font-semibold text-[#123C3A] tabular-nums"
+          >
+            {loading
+              ? t.officer.loadingMarkers
+              : formatLocalizedReportCount(locale, complaints.length)}
+          </span>
         </div>
       </div>
 
