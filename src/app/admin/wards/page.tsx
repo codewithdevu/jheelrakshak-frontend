@@ -235,25 +235,25 @@ export default function AdminWardsPage() {
       {actionError && (
         <div
           role="alert"
-          className="flex items-center gap-2.5 rounded-2xl border border-red-200/90 bg-red-50/85 p-4 text-sm text-[#991B1B]"
+          className="flex items-start gap-2.5 rounded-2xl border border-red-200/90 bg-red-50/85 p-4 text-sm text-[#991B1B]"
         >
           <AlertCircle
-            className="h-[18px] w-[18px] shrink-0"
+            className="mt-0.5 h-[18px] w-[18px] shrink-0"
             strokeWidth={1.75}
             aria-hidden="true"
           />
-          <span>{actionError}</span>
+          <span className="min-w-0 break-words">{actionError}</span>
         </div>
       )}
 
       {!loading && !loadError && wards.length > 0 && (
         <section className="min-w-0 rounded-2xl border border-[#123C3A]/10 bg-white/85 p-4 shadow-[0_6px_22px_-14px_rgba(18,60,58,0.12)] backdrop-blur-md sm:p-6">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <div>
+            <div className="min-w-0">
               <h2 className="jr-sans text-base font-semibold tracking-tight text-[#123C3A]">
                 {t.admin.wardBoundariesMapTitle}
               </h2>
-              <p className="text-xs text-[#52636A]">
+              <p className="break-words text-xs text-[#52636A]">
                 {selectedWard
                   ? `${selectedWard.name} (${selectedWard.code})${
                       selectedWard.assignedOfficer
@@ -264,14 +264,14 @@ export default function AdminWardsPage() {
               </p>
             </div>
             {selectedWard && (
-              <span className="rounded-full border border-[#187C68]/25 bg-[#8DDDD0]/25 px-2.5 py-0.5 text-[11px] font-medium text-[#123C3A]">
+              <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-[#187C68]/25 bg-[#8DDDD0]/25 px-2.5 py-0.5 text-[11px] font-medium text-[#123C3A]">
                 {selectedWard.isDemo
                   ? t.statuses.demoZoneBadge
                   : t.statuses.officialBadge}
               </span>
             )}
           </div>
-          <div className="h-[340px] w-full overflow-hidden rounded-xl border border-[#123C3A]/12 bg-[#EBF2EF]">
+          <div className="h-[280px] w-full overflow-hidden rounded-xl border border-[#123C3A]/12 bg-[#EBF2EF] sm:h-[340px]">
             <LakeglassMap
               zoom={11}
               wards={wardBoundaries}
@@ -320,7 +320,7 @@ export default function AdminWardsPage() {
             <button
               type="button"
               onClick={loadWardsAndOfficers}
-              className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-red-200 bg-white px-4 text-xs font-medium text-[#991B1B] transition-colors hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]"
+              className="inline-flex h-10 w-full shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-red-200 bg-white px-4 text-xs font-medium text-[#991B1B] transition-colors hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] sm:h-9 sm:w-auto"
             >
               <RefreshCw
                 className="h-[18px] w-[18px] shrink-0"
@@ -466,7 +466,7 @@ export default function AdminWardsPage() {
                       type="button"
                       disabled={!w.isActive || isSaving || !hasChange}
                       onClick={() => handleAssignOfficer(w)}
-                      className="inline-flex h-9 cursor-pointer items-center justify-center rounded-full bg-[#123C3A] px-4 text-xs font-medium text-white shadow-[0_6px_14px_-8px_rgba(18,60,58,0.55)] transition-colors hover:bg-[#187C68] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-45"
+                      className="inline-flex h-10 flex-1 cursor-pointer items-center justify-center whitespace-nowrap rounded-full bg-[#123C3A] px-4 text-xs font-medium text-white shadow-[0_6px_14px_-8px_rgba(18,60,58,0.55)] transition-colors hover:bg-[#187C68] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-45 sm:h-9 sm:flex-none"
                     >
                       {isSaving
                         ? t.admin.savingButton
@@ -477,7 +477,7 @@ export default function AdminWardsPage() {
                       type="button"
                       disabled={isSaving}
                       onClick={() => toggleActive(w)}
-                      className="inline-flex h-9 cursor-pointer items-center justify-center rounded-full border border-[#123C3A]/15 bg-white/85 px-4 text-xs font-medium text-[#123C3A] transition-colors hover:bg-[#8DDDD0]/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] disabled:pointer-events-none disabled:opacity-50"
+                      className="inline-flex h-10 flex-1 cursor-pointer items-center justify-center whitespace-nowrap rounded-full border border-[#123C3A]/15 bg-white/85 px-4 text-xs font-medium text-[#123C3A] transition-colors hover:bg-[#8DDDD0]/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] disabled:pointer-events-none disabled:opacity-50 sm:h-9 sm:flex-none"
                     >
                       {w.isActive
                         ? t.admin.deactivateButton

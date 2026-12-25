@@ -56,6 +56,8 @@ export function buildConnectSources(options: CspOptions = {}): string[] {
     socketOrigin,
     GOOGLE_IDENTITY_ORIGIN,
     "https://api.maptiler.com",
+    "https://tile.openstreetmap.org",
+    "https://server.arcgisonline.com",
   ]);
 
   const wsOrigin = toWebSocketOrigin(socketOrigin);

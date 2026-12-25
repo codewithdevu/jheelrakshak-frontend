@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   AlertCircle,
   AlertTriangle,
+  ArrowRight,
   Calendar,
   CheckCircle2,
   ChevronDown,
@@ -354,14 +355,14 @@ export default function AdminManualReviewPage() {
       {successMessage && (
         <div
           role="status"
-          className="flex items-center gap-2.5 rounded-2xl border border-[#187C68]/25 bg-[#8DDDD0]/20 p-4 text-sm text-[#123C3A] backdrop-blur-md"
+          className="flex items-start gap-2.5 rounded-2xl border border-[#187C68]/25 bg-[#8DDDD0]/20 p-4 text-sm text-[#123C3A] backdrop-blur-md"
         >
           <CheckCircle2
-            className="h-[18px] w-[18px] shrink-0 text-[#187C68]"
+            className="mt-0.5 h-[18px] w-[18px] shrink-0 text-[#187C68]"
             strokeWidth={1.75}
             aria-hidden="true"
           />
-          <span>{successMessage}</span>
+          <span className="min-w-0 break-words">{successMessage}</span>
         </div>
       )}
 
@@ -370,18 +371,18 @@ export default function AdminManualReviewPage() {
           role="alert"
           className="flex flex-col items-start justify-between gap-3 rounded-2xl border border-red-200/90 bg-red-50/85 p-4 text-sm text-[#991B1B] sm:flex-row sm:items-center"
         >
-          <span className="flex items-center gap-2">
+          <span className="flex min-w-0 items-start gap-2">
             <AlertCircle
-              className="h-[18px] w-[18px] shrink-0"
+              className="mt-0.5 h-[18px] w-[18px] shrink-0"
               strokeWidth={1.75}
               aria-hidden="true"
             />
-            <span>{loadError}</span>
+            <span className="min-w-0 break-words">{loadError}</span>
           </span>
           <button
             type="button"
             onClick={() => void loadQueue(false)}
-            className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-red-200 bg-white px-4 text-xs font-medium text-[#991B1B] transition-colors hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]"
+            className="inline-flex h-10 w-full shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-red-200 bg-white px-4 text-xs font-medium text-[#991B1B] transition-colors hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] sm:h-9 sm:w-auto"
           >
             <span>{t.common.retry}</span>
           </button>
@@ -389,27 +390,45 @@ export default function AdminManualReviewPage() {
       )}
 
       {activeWards.length === 0 && !loading && !loadError && (
-        <div className="flex flex-col justify-between gap-3 rounded-2xl border border-amber-200/90 bg-amber-50/85 p-4 text-sm text-amber-900 backdrop-blur-md sm:flex-row sm:items-center">
-          <div className="flex items-start gap-2.5">
-            <AlertTriangle
-              className="mt-0.5 h-[18px] w-[18px] shrink-0 text-amber-700"
-              strokeWidth={1.75}
-              aria-hidden="true"
-            />
-            <span>{t.admin.noActiveWardsWarning}</span>
+        <aside
+          role="status"
+          aria-live="polite"
+          className="flex flex-col gap-3.5 rounded-2xl border border-[#123C3A]/10 border-l-[3px] border-l-amber-500/80 bg-white/92 p-4 shadow-[0_8px_24px_-16px_rgba(18,60,58,0.16)] backdrop-blur-md sm:flex-row sm:items-center sm:justify-between sm:gap-5 sm:px-5 sm:py-4"
+        >
+          <div className="flex min-w-0 items-start gap-3">
+            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-700 ring-1 ring-amber-200/80">
+              <AlertTriangle
+                className="h-[18px] w-[18px] shrink-0"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+            </span>
+            <div className="min-w-0 space-y-0.5">
+              <p className="jr-sans text-sm font-semibold leading-snug text-[#123C3A]">
+                {locale === "hi" ? "वार्ड सेटअप आवश्यक है" : "Ward Setup Required"}
+              </p>
+              <p className="break-words text-[13px] leading-relaxed text-[#52636A]">
+                {t.admin.noActiveWardsWarning}
+              </p>
+            </div>
           </div>
           <Link
             href="/admin/wards"
-            className="inline-flex h-9 shrink-0 items-center justify-center rounded-full border border-amber-300/90 bg-white px-4 text-xs font-medium text-amber-900 transition-colors hover:bg-amber-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]"
+            className="inline-flex h-10 w-full shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[#123C3A] px-4 text-xs font-medium text-white shadow-[0_6px_14px_-8px_rgba(18,60,58,0.5)] transition-colors hover:bg-[#187C68] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] focus-visible:ring-offset-2 sm:h-9 sm:w-auto"
           >
-            {t.admin.manageWards}
+            <span>{t.admin.manageWards}</span>
+            <ArrowRight
+              className="h-3.5 w-3.5 shrink-0"
+              strokeWidth={2}
+              aria-hidden="true"
+            />
           </Link>
-        </div>
+        </aside>
       )}
 
       {viewState === "loading" && (
         <div
-          className="space-y-4 rounded-2xl border border-[#123C3A]/10 bg-white/85 p-6 backdrop-blur-md shadow-[0_6px_22px_-14px_rgba(18,60,58,0.12)]"
+          className="space-y-4 rounded-2xl border border-[#123C3A]/10 bg-white/85 p-4 backdrop-blur-md shadow-[0_6px_22px_-14px_rgba(18,60,58,0.12)] sm:p-6"
           aria-label={t.admin.loadingQueue}
         >
           <Skeleton className="h-6 w-48 rounded-md" />
@@ -421,20 +440,20 @@ export default function AdminManualReviewPage() {
       {viewState === "error" && (
         <div
           role="alert"
-          className="flex flex-col items-start justify-between gap-3 rounded-2xl border border-red-200/90 bg-white/85 p-6 backdrop-blur-md sm:flex-row sm:items-center"
+          className="flex flex-col items-start justify-between gap-3 rounded-2xl border border-red-200/90 bg-white/85 p-4 backdrop-blur-md sm:flex-row sm:items-center sm:p-6"
         >
-          <span className="flex items-center gap-2 text-sm text-[#991B1B]">
+          <span className="flex min-w-0 items-start gap-2 text-sm text-[#991B1B]">
             <AlertCircle
-              className="h-[18px] w-[18px] shrink-0"
+              className="mt-0.5 h-[18px] w-[18px] shrink-0"
               strokeWidth={1.75}
               aria-hidden="true"
             />
-            <span>{loadError}</span>
+            <span className="min-w-0 break-words">{loadError}</span>
           </span>
           <button
             type="button"
             onClick={() => void loadQueue(false)}
-            className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-[#123C3A]/15 bg-white px-4 text-xs font-medium text-[#123C3A] transition-colors hover:bg-[#8DDDD0]/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]"
+            className="inline-flex h-10 w-full shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-[#123C3A]/15 bg-white px-4 text-xs font-medium text-[#123C3A] transition-colors hover:bg-[#8DDDD0]/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] sm:h-9 sm:w-auto"
           >
             <RefreshCw
               className="h-[18px] w-[18px] shrink-0"
@@ -447,7 +466,7 @@ export default function AdminManualReviewPage() {
       )}
 
       {viewState === "empty" && (
-        <div className="rounded-2xl border border-dashed border-[#123C3A]/15 bg-white/65 p-8 backdrop-blur-md">
+        <div className="rounded-2xl border border-dashed border-[#123C3A]/15 bg-white/65 p-5 backdrop-blur-md sm:p-8">
           <EmptyState
             icon={
               <ClipboardCheck
@@ -490,13 +509,13 @@ export default function AdminManualReviewPage() {
                 className="min-w-0 rounded-2xl border border-[#123C3A]/10 bg-white/85 p-4 backdrop-blur-md shadow-[0_6px_22px_-14px_rgba(18,60,58,0.12)] sm:p-6"
               >
                 <div className="mb-4 flex flex-col justify-between gap-3 border-b border-[#123C3A]/8 pb-4 sm:flex-row sm:items-center">
-                  <div className="space-y-1.5">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-xs font-semibold text-[#187C68] tabular-nums">
+                  <div className="min-w-0 space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                      <span className="shrink-0 font-mono text-xs font-semibold text-[#187C68] tabular-nums">
                         {complaint.complaintId}
                       </span>
                       <span
-                        className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
+                        className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
                           PRIORITY_PILL_CLASSES[complaint.priority] ??
                           PRIORITY_PILL_CLASSES.low
                         }`}
@@ -504,32 +523,32 @@ export default function AdminManualReviewPage() {
                         {translatePriority(locale, complaint.priority)}{" "}
                         {t.admin.prioritySuffix}
                       </span>
-                      <span className="inline-flex items-center rounded-full border border-amber-200/90 bg-amber-50/90 px-2.5 py-0.5 text-[11px] font-medium text-amber-800">
+                      <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-amber-200/90 bg-amber-50/90 px-2.5 py-0.5 text-[11px] font-medium text-amber-800">
                         {assignmentLabel}
                       </span>
                       {complaint.isPotentialDuplicate && (
-                        <span className="inline-flex items-center rounded-full border border-red-200/90 bg-red-50/90 px-2.5 py-0.5 text-[11px] font-medium text-[#991B1B]">
+                        <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-red-200/90 bg-red-50/90 px-2.5 py-0.5 text-[11px] font-medium text-[#991B1B]">
                           {t.admin.potentialDuplicateBadge}
                         </span>
                       )}
                       {complaint.isDemoWardFallback && (
-                        <span className="inline-flex items-center rounded-full border border-[#123C3A]/12 bg-[#F7F8F3] px-2.5 py-0.5 text-[11px] font-medium text-[#52636A]">
+                        <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-[#123C3A]/12 bg-[#F7F8F3] px-2.5 py-0.5 text-[11px] font-medium text-[#52636A]">
                           {t.admin.demoFallbackBadge}
                         </span>
                       )}
                     </div>
-                    <h2 className="jr-sans text-lg font-semibold tracking-tight text-[#123C3A]">
+                    <h2 className="jr-sans break-words text-lg font-semibold tracking-tight text-[#123C3A]">
                       {translateCategory(locale, complaint.category)}
                     </h2>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2 text-xs text-[#52636A] tabular-nums">
+                  <div className="flex shrink-0 items-center gap-2 text-xs text-[#52636A] tabular-nums">
                     <Calendar
                       className="h-[18px] w-[18px] shrink-0 text-[#187C68]"
                       strokeWidth={1.75}
                       aria-hidden="true"
                     />
-                    <span>
+                    <span className="whitespace-nowrap">
                       {t.common.submitted}:{" "}
                       {new Date(complaint.createdAt).toLocaleString(dateLocale)}
                     </span>
@@ -537,28 +556,28 @@ export default function AdminManualReviewPage() {
                 </div>
 
                 <div className="space-y-4">
-                  <div className="grid gap-4 md:grid-cols-3">
-                    <div className="space-y-1.5 rounded-xl border border-[#123C3A]/8 bg-[#F7F8F3]/80 p-4 text-xs">
+                  <div className="grid gap-3 md:grid-cols-3 md:gap-4">
+                    <div className="min-w-0 space-y-1.5 rounded-xl border border-[#123C3A]/8 bg-[#F7F8F3]/80 p-3.5 text-xs sm:p-4">
                       <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#52636A]">
                         {t.admin.locationLabel}
                       </p>
-                      <p className="flex items-center gap-1.5 font-mono text-sm font-medium text-[#123C3A] tabular-nums">
+                      <p className="flex min-w-0 items-center gap-1.5 font-mono text-sm font-medium text-[#123C3A] tabular-nums">
                         <MapPin
                           className="h-[18px] w-[18px] shrink-0 text-[#187C68]"
                           strokeWidth={1.75}
                           aria-hidden="true"
                         />
-                        <span>{coordsText}</span>
+                        <span className="min-w-0 break-words">{coordsText}</span>
                       </p>
                       {complaint.wardName && (
-                        <p className="text-[#52636A]">
+                        <p className="break-words text-[#52636A]">
                           {t.admin.matchedZonePrefix} {complaint.wardName}{" "}
                           {complaint.wardCode ? `(${complaint.wardCode})` : ""}
                         </p>
                       )}
                     </div>
 
-                    <div className="space-y-1.5 rounded-xl border border-amber-200/80 bg-amber-50/75 p-4 text-xs md:col-span-2">
+                    <div className="min-w-0 space-y-1.5 rounded-xl border border-[#123C3A]/8 border-l-[3px] border-l-amber-500/75 bg-[#F7F8F3]/85 p-3.5 text-xs sm:p-4 md:col-span-2">
                       <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-amber-800">
                         <ShieldAlert
                           className="h-[18px] w-[18px] shrink-0"
@@ -567,11 +586,11 @@ export default function AdminManualReviewPage() {
                         />
                         <span>{t.admin.reasonLabel}</span>
                       </p>
-                      <p className="break-words text-sm text-[#123C3A]">
+                      <p className="break-words text-sm leading-relaxed text-[#123C3A]">
                         {complaint.manualReviewReason ||
                           t.admin.defaultReviewReason}
                       </p>
-                      <p className="text-[#52636A]">
+                      <p className="break-words text-[#52636A]">
                         {t.admin.currentStatusLabel}{" "}
                         <span className="font-semibold text-[#123C3A]">
                           {assignmentLabel} (
@@ -587,9 +606,9 @@ export default function AdminManualReviewPage() {
                     </p>
                   )}
 
-                  <div className="rounded-xl border border-[#123C3A]/8 bg-[#F7F8F3]/80 p-4">
-                    <div className="grid gap-3 md:grid-cols-12 md:items-end">
-                      <div className="space-y-1.5 md:col-span-4">
+                  <div className="rounded-xl border border-[#123C3A]/8 bg-[#F7F8F3]/80 p-3.5 sm:p-4">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-12 xl:items-end">
+                      <div className="min-w-0 space-y-1.5 xl:col-span-4">
                         <label
                           htmlFor={`ward-${complaint._id}`}
                           className="block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#52636A]"
@@ -605,7 +624,7 @@ export default function AdminManualReviewPage() {
                             onChange={(e) =>
                               handleWardChange(complaint._id, e.target.value)
                             }
-                            className="h-10 w-full appearance-none rounded-xl border border-[#123C3A]/15 bg-white pl-3.5 pr-10 text-sm text-[#123C3A] transition-colors focus-visible:border-[#187C68] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]/20 disabled:cursor-not-allowed disabled:bg-[#F7F8F3] disabled:text-[#52636A]/70"
+                            className="h-10 w-full truncate appearance-none rounded-xl border border-[#123C3A]/15 bg-white pl-3.5 pr-10 text-sm text-[#123C3A] transition-colors focus-visible:border-[#187C68] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]/20 disabled:cursor-not-allowed disabled:bg-[#F7F8F3] disabled:text-[#52636A]/70"
                           >
                             <option value="">{t.admin.chooseWardOption}</option>
                             {activeWards.map((w) => {
@@ -631,7 +650,7 @@ export default function AdminManualReviewPage() {
                         </div>
                       </div>
 
-                      <div className="space-y-1.5 md:col-span-4">
+                      <div className="min-w-0 space-y-1.5 xl:col-span-4">
                         <label
                           htmlFor={`officer-${complaint._id}`}
                           className="block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#52636A]"
@@ -651,7 +670,7 @@ export default function AdminManualReviewPage() {
                             onChange={(e) =>
                               handleOfficerChange(complaint._id, e.target.value)
                             }
-                            className="h-10 w-full appearance-none rounded-xl border border-[#123C3A]/15 bg-white pl-3.5 pr-10 text-sm text-[#123C3A] transition-colors focus-visible:border-[#187C68] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]/20 disabled:cursor-not-allowed disabled:bg-[#F7F8F3] disabled:text-[#52636A]/70"
+                            className="h-10 w-full truncate appearance-none rounded-xl border border-[#123C3A]/15 bg-white pl-3.5 pr-10 text-sm text-[#123C3A] transition-colors focus-visible:border-[#187C68] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]/20 disabled:cursor-not-allowed disabled:bg-[#F7F8F3] disabled:text-[#52636A]/70"
                           >
                             <option value="">
                               {!sel.wardId
@@ -674,7 +693,7 @@ export default function AdminManualReviewPage() {
                         </div>
                       </div>
 
-                      <div className="space-y-1.5 md:col-span-2">
+                      <div className="min-w-0 space-y-1.5 xl:col-span-2">
                         <label
                           htmlFor={`note-${complaint._id}`}
                           className="block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#52636A]"
@@ -696,7 +715,7 @@ export default function AdminManualReviewPage() {
                         />
                       </div>
 
-                      <div className="md:col-span-2">
+                      <div className="flex items-end xl:col-span-2">
                         <button
                           type="button"
                           disabled={
@@ -706,7 +725,7 @@ export default function AdminManualReviewPage() {
                             matchingOfficers.length === 0
                           }
                           onClick={() => void handleAssign(complaint)}
-                          className="inline-flex h-10 w-full cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#123C3A] px-4 text-xs font-medium text-white shadow-[0_8px_18px_-10px_rgba(18,60,58,0.6)] transition-colors hover:bg-[#187C68] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50"
+                          className="inline-flex h-10 w-full cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[#123C3A] px-4 text-xs font-medium text-white shadow-[0_8px_18px_-10px_rgba(18,60,58,0.6)] transition-colors hover:bg-[#187C68] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50"
                         >
                           <UserCheck
                             className="h-[18px] w-[18px] shrink-0"

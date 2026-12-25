@@ -154,11 +154,11 @@ export default function AdminDashboardPage() {
   return (
     <div className="space-y-6">
       {/* Page Header — clean spacious jr-sans title (nav CTAs live in sidebar) */}
-      <header className="space-y-1">
+      <header className="min-w-0 space-y-1">
         <h1 className="jr-sans text-2xl font-semibold tracking-tight text-[#123C3A] sm:text-[28px]">
           {t.admin.dashboardTitle}
         </h1>
-        <p className="text-sm text-[#52636A]">{t.admin.dashboardSubtitle}</p>
+        <p className="break-words text-sm text-[#52636A]">{t.admin.dashboardSubtitle}</p>
       </header>
 
       {error && (
@@ -166,18 +166,18 @@ export default function AdminDashboardPage() {
           role="alert"
           className="flex flex-col items-start justify-between gap-3 rounded-2xl border border-red-200/90 bg-red-50/85 p-4 text-sm text-[#991B1B] sm:flex-row sm:items-center"
         >
-          <span className="flex items-center gap-2">
+          <span className="flex min-w-0 items-start gap-2">
             <AlertCircle
-              className="h-[18px] w-[18px] shrink-0"
+              className="mt-0.5 h-[18px] w-[18px] shrink-0"
               strokeWidth={1.75}
               aria-hidden="true"
             />
-            <span>{error}</span>
+            <span className="min-w-0 break-words">{error}</span>
           </span>
           <button
             type="button"
             onClick={loadAnalytics}
-            className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-red-200 bg-white px-4 text-xs font-medium text-[#991B1B] transition-colors hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]"
+            className="inline-flex h-10 w-full shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-red-200 bg-white px-4 text-xs font-medium text-[#991B1B] transition-colors hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] sm:h-9 sm:w-auto"
           >
             <RefreshCw
               className="h-[18px] w-[18px] shrink-0"
@@ -214,20 +214,22 @@ export default function AdminDashboardPage() {
                 <AnimatedCounter value={s?.total ?? 0} />
               </p>
             )}
-            <p className="jr-sans text-xs text-[#52636A]">
-              {t.admin.awaitingReview}{" "}
-              <Link
-                href="/admin/manual-review"
-                className="font-semibold text-[#187C68] underline-offset-2 hover:underline tabular-nums"
-              >
-                {loading ? "—" : s?.manualReview ?? 0}
-              </Link>
+            <div className="jr-sans flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#52636A]">
+              <span>
+                {t.admin.awaitingReview}{" "}
+                <Link
+                  href="/admin/manual-review"
+                  className="font-semibold text-[#187C68] underline-offset-2 hover:underline tabular-nums"
+                >
+                  {loading ? "—" : s?.manualReview ?? 0}
+                </Link>
+              </span>
               {!loading && (s?.demoFallback ?? 0) > 0 && (
-                <span className="ml-2 inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-[#123C3A]/10 bg-white/90 px-2 py-0.5 text-[10px] font-medium text-[#52636A] tabular-nums">
+                <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-[#123C3A]/10 bg-white/90 px-2 py-0.5 text-[10px] font-medium text-[#52636A] tabular-nums">
                   {t.admin.demoFallbackCountLabel} {s?.demoFallback}
                 </span>
               )}
-            </p>
+            </div>
           </div>
         </div>
 
@@ -296,7 +298,7 @@ export default function AdminDashboardPage() {
         <div
           className={`flex h-full items-center gap-3.5 rounded-2xl border border-[#123C3A]/12 p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md sm:items-start sm:gap-4 sm:p-5 ${
             highPriorityCount > 0
-              ? "bg-gradient-to-br from-rose-100/60 via-white/95 to-white"
+              ? "bg-gradient-to-br from-amber-100/45 via-white/95 to-white"
               : "bg-gradient-to-br from-[#123C3A]/6 via-white/95 to-white"
           }`}
         >
@@ -385,7 +387,7 @@ export default function AdminDashboardPage() {
                         w,
                         `official-${w._id ?? idx}`,
                         "bg-[#187C68]",
-                        <span className="inline-flex items-center rounded-full border border-[#187C68]/25 bg-[#8DDDD0]/25 px-2 py-0.5 text-[10px] font-semibold text-[#123C3A]">
+                        <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-[#187C68]/25 bg-[#8DDDD0]/25 px-2 py-0.5 text-[10px] font-semibold text-[#123C3A]">
                           {t.admin.officialBadge}
                         </span>
                       )
@@ -403,7 +405,7 @@ export default function AdminDashboardPage() {
                         w,
                         `demo-${w._id ?? idx}`,
                         "bg-[#8DDDD0]",
-                        <span className="inline-flex items-center rounded-full border border-amber-200/90 bg-amber-50/90 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
+                        <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-amber-200/90 bg-amber-50/90 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
                           {t.statuses.demoZoneBadge}
                         </span>
                       )
@@ -434,20 +436,20 @@ export default function AdminDashboardPage() {
         </section>
 
         <section className="flex h-full min-w-0 flex-col rounded-2xl border border-[#123C3A]/12 bg-white/90 p-4 shadow-sm backdrop-blur-md sm:p-6 lg:col-span-5">
-          <div className="mb-5 flex items-center justify-between gap-2 border-b border-[#123C3A]/8 pb-4">
-            <div className="flex items-center gap-2">
+          <div className="mb-5 flex flex-col items-start gap-1.5 border-b border-[#123C3A]/8 pb-4 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
+            <div className="flex min-w-0 items-center gap-2">
               <Flame
                 className="h-[18px] w-[18px] shrink-0 text-[#187C68]"
                 strokeWidth={1.75}
                 aria-hidden="true"
               />
-              <h2 className="jr-sans text-base font-semibold tracking-tight text-[#123C3A]">
+              <h2 className="jr-sans break-words text-base font-semibold tracking-tight text-[#123C3A]">
                 {t.admin.hotspotsTitle}
               </h2>
             </div>
             <Link
               href="/map"
-              className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-[#187C68] transition-colors hover:text-[#123C3A]"
+              className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs font-medium text-[#187C68] transition-colors hover:text-[#123C3A]"
             >
               <span>{locale === "hi" ? "लाइव मैप" : "Open Live Map"}</span>
               <span aria-hidden="true">→</span>
@@ -527,7 +529,7 @@ export default function AdminDashboardPage() {
           </h2>
           <Link
             href="/admin/officers"
-            className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-[#187C68] transition-colors hover:bg-[#8DDDD0]/20 hover:text-[#123C3A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]"
+            className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium text-[#187C68] transition-colors hover:bg-[#8DDDD0]/20 hover:text-[#123C3A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]"
           >
             <span>{t.nav.officers}</span>
             <ArrowRight
@@ -554,40 +556,48 @@ export default function AdminDashboardPage() {
             title={t.admin.noOfficerMetrics}
           />
         ) : (
-          <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-            <table className="w-full min-w-[540px] border-collapse text-left text-sm">
-              <thead className="border-b border-[#123C3A]/10 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#52636A]">
-                <tr>
-                  <th className="py-3 pr-4">{t.admin.tableOfficer}</th>
-                  <th className="px-4 py-3 text-right">{t.admin.tableAssigned}</th>
-                  <th className="px-4 py-3 text-right">{t.admin.tableResolved}</th>
-                  <th className="py-3 pl-4 text-right">{t.admin.tableRate}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#123C3A]/8">
-                {data.officerPerformance.map((o) => (
-                  <tr
-                    key={o._id}
-                    className="transition-colors hover:bg-[#F7F8F3]/75"
-                  >
-                    <td className="py-3.5 pr-4 font-medium text-[#123C3A]">
-                      {o.name || o.email}
-                    </td>
-                    <td className="px-4 py-3.5 text-right text-[#52636A] tabular-nums">
-                      {o.assigned}
-                    </td>
-                    <td className="px-4 py-3.5 text-right text-[#52636A] tabular-nums">
-                      {o.resolved}
-                    </td>
-                    <td className="py-3.5 pl-4 text-right font-semibold text-[#187C68] tabular-nums">
-                      {o.assigned
-                        ? `${Math.round((o.resolved / o.assigned) * 100)}%`
-                        : "0%"}
-                    </td>
+          <div className="-mx-4 overflow-x-auto overscroll-x-contain sm:mx-0">
+            <div className="inline-block min-w-full px-4 align-middle sm:px-0">
+              <table className="w-full min-w-[296px] border-collapse text-left text-xs sm:min-w-0 sm:text-sm">
+                <thead className="border-b border-[#123C3A]/10 text-[10px] font-semibold uppercase tracking-[0.06em] text-[#52636A] sm:text-[11px]">
+                  <tr>
+                    <th className="py-3 pr-2 sm:pr-4">{t.admin.tableOfficer}</th>
+                    <th className="whitespace-nowrap px-1.5 py-3 text-right sm:px-4">
+                      {t.admin.tableAssigned}
+                    </th>
+                    <th className="whitespace-nowrap px-1.5 py-3 text-right sm:px-4">
+                      {t.admin.tableResolved}
+                    </th>
+                    <th className="whitespace-nowrap py-3 pl-1.5 text-right sm:pl-4">
+                      {t.admin.tableRate}
+                    </th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-[#123C3A]/8">
+                  {data.officerPerformance.map((o) => (
+                    <tr
+                      key={o._id}
+                      className="transition-colors hover:bg-[#F7F8F3]/75"
+                    >
+                      <td className="py-3 pr-2 font-medium leading-snug text-[#123C3A] sm:py-3.5 sm:pr-4">
+                        {o.name || o.email}
+                      </td>
+                      <td className="whitespace-nowrap px-1.5 py-3 text-right text-[#52636A] tabular-nums sm:px-4 sm:py-3.5">
+                        {o.assigned}
+                      </td>
+                      <td className="whitespace-nowrap px-1.5 py-3 text-right text-[#52636A] tabular-nums sm:px-4 sm:py-3.5">
+                        {o.resolved}
+                      </td>
+                      <td className="whitespace-nowrap py-3 pl-1.5 text-right font-semibold text-[#187C68] tabular-nums sm:py-3.5 sm:pl-4">
+                        {o.assigned
+                          ? `${Math.round((o.resolved / o.assigned) * 100)}%`
+                          : "0%"}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
       </section>
@@ -607,26 +617,26 @@ export default function AdminDashboardPage() {
                 key={rc._id}
                 className="flex flex-col justify-between gap-2 rounded-xl border border-[#123C3A]/6 bg-[#F7F8F3]/75 px-4 py-3 text-sm sm:flex-row sm:items-center"
               >
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <span className="font-mono text-xs font-semibold text-[#187C68] tabular-nums">
+                <div className="flex min-w-0 flex-wrap items-center gap-2.5">
+                  <span className="shrink-0 font-mono text-xs font-semibold text-[#187C68] tabular-nums">
                     {rc.complaintId}
                   </span>
-                  <span className="font-medium text-[#123C3A]">
+                  <span className="min-w-0 break-words font-medium text-[#123C3A]">
                     {translateCategory(locale, rc.category)}
                   </span>
                 </div>
-                <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <span className="inline-flex items-center rounded-full border border-[#123C3A]/12 bg-white px-2.5 py-0.5 font-medium text-[#52636A]">
+                <div className="flex shrink-0 flex-wrap items-center gap-2 text-xs">
+                  <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-[#123C3A]/12 bg-white px-2.5 py-0.5 font-medium text-[#52636A]">
                     {translatePriority(locale, rc.priority)}
                   </span>
                   <span
-                    className={`inline-flex items-center rounded-full px-2.5 py-0.5 font-medium ${getStatusPillClass(
+                    className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2.5 py-0.5 font-medium ${getStatusPillClass(
                       rc.status
                     )}`}
                   >
                     {translateStatus(locale, rc.status)}
                   </span>
-                  <span className="text-[#52636A] tabular-nums">
+                  <span className="whitespace-nowrap text-[#52636A] tabular-nums">
                     {new Date(rc.createdAt).toLocaleDateString(dateLocale)}
                   </span>
                 </div>
