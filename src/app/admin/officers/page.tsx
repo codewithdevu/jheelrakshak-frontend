@@ -259,28 +259,28 @@ export default function AdminOfficersPage() {
       {actionSuccess && (
         <div
           role="status"
-          className="flex items-center gap-2.5 rounded-2xl border border-[#187C68]/25 bg-[#8DDDD0]/20 p-4 text-sm text-[#123C3A] backdrop-blur-md"
+          className="flex items-start gap-2.5 rounded-2xl border border-[#187C68]/25 bg-[#8DDDD0]/20 p-4 text-sm text-[#123C3A] backdrop-blur-md"
         >
           <CheckCircle2
-            className="h-[18px] w-[18px] shrink-0 text-[#187C68]"
+            className="mt-0.5 h-[18px] w-[18px] shrink-0 text-[#187C68]"
             strokeWidth={1.75}
             aria-hidden="true"
           />
-          <span>{actionSuccess}</span>
+          <span className="min-w-0 break-words">{actionSuccess}</span>
         </div>
       )}
 
       {actionError && (
         <div
           role="alert"
-          className="flex items-center gap-2.5 rounded-2xl border border-red-200/90 bg-red-50/85 p-4 text-sm text-[#991B1B]"
+          className="flex items-start gap-2.5 rounded-2xl border border-red-200/90 bg-red-50/85 p-4 text-sm text-[#991B1B]"
         >
           <AlertCircle
-            className="h-[18px] w-[18px] shrink-0"
+            className="mt-0.5 h-[18px] w-[18px] shrink-0"
             strokeWidth={1.75}
             aria-hidden="true"
           />
-          <span>{actionError}</span>
+          <span className="min-w-0 break-words">{actionError}</span>
         </div>
       )}
 
@@ -362,7 +362,7 @@ export default function AdminOfficersPage() {
               />
             </div>
 
-            <div className="space-y-1.5">
+            <div className="min-w-0 space-y-1.5">
               <label
                 htmlFor="officer-create-ward"
                 className="block whitespace-nowrap text-xs font-medium text-[#52636A]"
@@ -375,7 +375,7 @@ export default function AdminOfficersPage() {
                   name="assignedWard"
                   value={createWardId}
                   onChange={(e) => setCreateWardId(e.target.value)}
-                  className="h-11 w-full appearance-none rounded-xl border border-[#123C3A]/15 bg-white pl-3.5 pr-10 text-sm text-[#123C3A] transition-colors focus:border-[#187C68] focus:outline-none focus:ring-2 focus:ring-[#187C68]/20"
+                  className="h-11 w-full truncate appearance-none rounded-xl border border-[#123C3A]/15 bg-white pl-3.5 pr-10 text-sm text-[#123C3A] transition-colors focus:border-[#187C68] focus:outline-none focus:ring-2 focus:ring-[#187C68]/20"
                 >
                   <option value="">{t.admin.unassignedNoWardOption}</option>
                   {activeWards.map((w) => (
@@ -440,7 +440,7 @@ export default function AdminOfficersPage() {
           )}
         </div>
 
-        <div className="px-4 py-2 sm:px-6">
+        <div className="px-4 py-3 sm:px-6 sm:py-2">
 
         {loading ? (
           <div className="space-y-3" aria-label={t.admin.loadingOfficers}>
@@ -452,18 +452,18 @@ export default function AdminOfficersPage() {
             role="alert"
             className="flex flex-col items-start justify-between gap-3 rounded-xl border border-red-200/90 bg-red-50/85 p-4 text-sm text-[#991B1B] sm:flex-row sm:items-center"
           >
-            <span className="flex items-center gap-2">
+            <span className="flex min-w-0 items-start gap-2">
               <AlertCircle
-                className="h-[18px] w-[18px] shrink-0"
+                className="mt-0.5 h-[18px] w-[18px] shrink-0"
                 strokeWidth={1.75}
                 aria-hidden="true"
               />
-              <span>{loadError}</span>
+              <span className="min-w-0 break-words">{loadError}</span>
             </span>
             <button
               type="button"
               onClick={loadData}
-              className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-red-200 bg-white px-4 text-xs font-medium text-[#991B1B] transition-colors hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]"
+              className="inline-flex h-10 w-full shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-red-200 bg-white px-4 text-xs font-medium text-[#991B1B] transition-colors hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] sm:h-9 sm:w-auto"
             >
               <RefreshCw
                 className="h-[18px] w-[18px] shrink-0"
@@ -505,9 +505,9 @@ export default function AdminOfficersPage() {
                     </span>
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <p className="font-semibold text-[#123C3A]">{o.name}</p>
+                        <p className="min-w-0 break-words font-semibold text-[#123C3A]">{o.name}</p>
                         <span
-                          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
+                          className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
                             o.isActive
                               ? "border border-[#187C68]/25 bg-[#187C68]/12 text-[#123C3A]"
                               : "border border-[#123C3A]/12 bg-[#F7F8F3] text-[#52636A]"
@@ -529,7 +529,7 @@ export default function AdminOfficersPage() {
                       <p className="truncate text-xs text-[#52636A] tabular-nums">
                         {o.email}
                       </p>
-                      <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                      <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs">
                         <MapPin
                           className="h-[18px] w-[18px] shrink-0 text-[#187C68]"
                           strokeWidth={1.75}
@@ -539,14 +539,14 @@ export default function AdminOfficersPage() {
                           {t.admin.assignedWardLabel}
                         </span>
                         {o.assignedWard ? (
-                          <span className="inline-flex items-center rounded-full border border-[#187C68]/25 bg-[#8DDDD0]/25 px-2.5 py-0.5 text-[10px] font-semibold text-[#123C3A] tabular-nums">
+                          <span className="inline-flex max-w-full items-center break-words rounded-full border border-[#187C68]/25 bg-[#8DDDD0]/25 px-2.5 py-0.5 text-[10px] font-semibold leading-snug text-[#123C3A] tabular-nums">
                             {o.assignedWard.code} — {o.assignedWard.name}
                             {currentWardInactive
                               ? ` (${t.admin.inactiveBadge})`
                               : ""}
                           </span>
                         ) : (
-                          <span className="inline-flex items-center rounded-full border border-amber-200/90 bg-amber-50/90 px-2.5 py-0.5 text-[10px] font-semibold text-amber-800">
+                          <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-amber-200/90 bg-amber-50/90 px-2.5 py-0.5 text-[10px] font-semibold text-amber-800">
                             {t.admin.unassignedLabel}
                           </span>
                         )}
@@ -554,8 +554,8 @@ export default function AdminOfficersPage() {
                     </div>
                   </div>
 
-                  <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto lg:justify-end">
-                    <div className="relative flex w-full items-center sm:w-auto">
+                  <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto sm:flex-nowrap lg:justify-end">
+                    <div className="relative flex w-full min-w-0 items-center sm:w-auto">
                       <select
                         id={`officer-ward-${o._id}`}
                         name={`assignedWard-${o._id}`}
@@ -568,7 +568,7 @@ export default function AdminOfficersPage() {
                             [o._id]: e.target.value,
                           }))
                         }
-                        className="h-10 w-full appearance-none rounded-xl border border-[#123C3A]/15 bg-white pl-3.5 pr-9 text-xs font-medium text-[#123C3A] transition-colors focus:border-[#187C68] focus:outline-none focus:ring-2 focus:ring-[#187C68]/20 disabled:cursor-not-allowed disabled:bg-[#F7F8F3] disabled:text-[#52636A]/70 sm:w-[220px]"
+                        className="h-10 w-full truncate appearance-none rounded-xl border border-[#123C3A]/15 bg-white pl-3.5 pr-9 text-xs font-medium text-[#123C3A] transition-colors focus:border-[#187C68] focus:outline-none focus:ring-2 focus:ring-[#187C68]/20 disabled:cursor-not-allowed disabled:bg-[#F7F8F3] disabled:text-[#52636A]/70 sm:w-[220px]"
                       >
                         {currentWardInactive && o.assignedWard && (
                           <option value={o.assignedWard._id} disabled>
@@ -599,7 +599,7 @@ export default function AdminOfficersPage() {
                         type="button"
                         disabled={!o.isActive || isSaving}
                         onClick={() => handleAssignWard(o)}
-                        className="inline-flex h-10 cursor-pointer items-center justify-center rounded-full bg-[#123C3A] px-4 text-xs font-medium text-white shadow-[0_6px_14px_-8px_rgba(18,60,58,0.55)] transition-colors hover:bg-[#187C68] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50"
+                        className="inline-flex h-10 flex-1 cursor-pointer items-center justify-center whitespace-nowrap rounded-full bg-[#123C3A] px-4 text-xs font-medium text-white shadow-[0_6px_14px_-8px_rgba(18,60,58,0.55)] transition-colors hover:bg-[#187C68] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 sm:h-9 sm:flex-none"
                       >
                         {isSaving
                           ? t.admin.savingButton
@@ -611,7 +611,7 @@ export default function AdminOfficersPage() {
                       type="button"
                       disabled={isSaving}
                       onClick={() => toggleActive(o)}
-                      className={`inline-flex h-9 cursor-pointer items-center justify-center rounded-full px-3.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] disabled:pointer-events-none disabled:opacity-50 ${
+                      className={`inline-flex h-10 flex-1 cursor-pointer items-center justify-center whitespace-nowrap rounded-full px-3.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] disabled:pointer-events-none disabled:opacity-50 sm:h-9 sm:flex-none ${
                         o.isActive
                           ? "border border-[#123C3A]/12 bg-[#F7F8F3] text-[#52636A] hover:border-[#123C3A]/25 hover:text-[#123C3A]"
                           : "border border-[#187C68]/25 bg-[#8DDDD0]/25 text-[#123C3A] hover:bg-[#8DDDD0]/40"
