@@ -150,10 +150,12 @@ export default function OfficerDashboardPage() {
 
   return (
     <div className="space-y-6">
-      {/* Minimal subtitle — greeting already sits in the top navbar */}
-      <header className="space-y-1">
-        <h1 className="sr-only">{t.officer.dashboardTitle}</h1>
-        <p className="text-sm text-[#52636A]">{t.officer.dashboardSubtitle}</p>
+      {/* Visible heading on mobile/tablet; greeting sits in top navbar on desktop */}
+      <header className="min-w-0 space-y-1">
+        <h1 className="jr-sans text-2xl font-semibold tracking-tight text-[#123C3A] lg:sr-only">
+          {t.officer.dashboardTitle}
+        </h1>
+        <p className="break-words text-sm text-[#52636A]">{t.officer.dashboardSubtitle}</p>
       </header>
 
       {error && (
@@ -161,13 +163,13 @@ export default function OfficerDashboardPage() {
           role="alert"
           className="flex flex-col items-start justify-between gap-3 rounded-2xl border border-red-200/90 bg-red-50/85 p-4 text-sm text-[#991B1B] sm:flex-row sm:items-center"
         >
-          <span className="flex items-center gap-2">
+          <span className="flex min-w-0 items-start gap-2">
             <AlertCircle
-              className="h-[18px] w-[18px] shrink-0"
+              className="mt-0.5 h-[18px] w-[18px] shrink-0"
               strokeWidth={1.75}
               aria-hidden="true"
             />
-            <span>{error}</span>
+            <span className="min-w-0 break-words">{error}</span>
           </span>
           <button
             type="button"
@@ -175,7 +177,7 @@ export default function OfficerDashboardPage() {
               setLoading(true);
               void reloadAssigned();
             }}
-            className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-red-200 bg-white px-4 text-xs font-medium text-[#991B1B] transition-colors hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]"
+            className="inline-flex h-10 w-full shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-red-200 bg-white px-4 text-xs font-medium text-[#991B1B] transition-colors hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] sm:h-9 sm:w-auto"
           >
             <RefreshCw
               className="h-[18px] w-[18px] shrink-0"
@@ -229,12 +231,12 @@ export default function OfficerDashboardPage() {
       <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-2">
         <section className="min-w-0 rounded-2xl border border-[#123C3A]/10 bg-white/85 p-4 backdrop-blur-md shadow-[0_6px_22px_-14px_rgba(18,60,58,0.12)] sm:p-6">
           <div className="mb-4 flex items-center justify-between gap-2 border-b border-[#123C3A]/8 pb-4">
-            <h2 className="jr-sans text-base font-semibold tracking-tight text-[#123C3A]">
+            <h2 className="jr-sans min-w-0 truncate text-base font-semibold tracking-tight text-[#123C3A]">
               {t.officer.recentAssignments}
             </h2>
             <Link
               href="/officer/complaints"
-              className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-[#187C68] transition-colors hover:bg-[#8DDDD0]/20 hover:text-[#123C3A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]"
+              className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium text-[#187C68] transition-colors hover:bg-[#8DDDD0]/20 hover:text-[#123C3A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]"
             >
               <span>{t.common.viewAll}</span>
               <ArrowRight
@@ -272,11 +274,11 @@ export default function OfficerDashboardPage() {
                 >
                   <div className="min-w-0 space-y-0.5">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-xs font-semibold text-[#187C68] tabular-nums">
+                      <span className="shrink-0 font-mono text-xs font-semibold text-[#187C68] tabular-nums">
                         {c.complaintId}
                       </span>
                       {c.wardName && (
-                        <span className="text-[11px] text-[#52636A]">
+                        <span className="min-w-0 break-words text-[11px] text-[#52636A]">
                           • {c.wardName}
                         </span>
                       )}
@@ -290,14 +292,14 @@ export default function OfficerDashboardPage() {
                   </div>
                   <div className="flex shrink-0 flex-wrap items-center gap-2 sm:flex-col sm:items-end">
                     <span
-                      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
+                      className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
                         STATUS_PILL_CLASSES[c.status] ??
                         STATUS_PILL_CLASSES.pending
                       }`}
                     >
                       {translateStatus(locale, c.status)}
                     </span>
-                    <span className="inline-flex items-center gap-1 text-xs font-medium text-[#187C68]">
+                    <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs font-medium text-[#187C68]">
                       <span>{t.notifications.viewAction}</span>
                       <span aria-hidden="true">→</span>
                     </span>
@@ -310,17 +312,17 @@ export default function OfficerDashboardPage() {
 
         <section className="min-w-0 rounded-2xl border border-[#123C3A]/10 bg-white/85 p-4 backdrop-blur-md shadow-[0_6px_22px_-14px_rgba(18,60,58,0.12)] sm:p-6">
           <div className="mb-4 flex items-center justify-between gap-2 border-b border-[#123C3A]/8 pb-4">
-            <h2 className="jr-sans flex items-center gap-2 text-base font-semibold tracking-tight text-[#123C3A]">
+            <h2 className="jr-sans flex min-w-0 items-center gap-2 text-base font-semibold tracking-tight text-[#123C3A]">
               <Bell
                 className="h-[18px] w-[18px] shrink-0 text-[#187C68]"
                 strokeWidth={1.75}
                 aria-hidden="true"
               />
-              <span>{t.officer.recentNotifications}</span>
+              <span className="truncate">{t.officer.recentNotifications}</span>
             </h2>
             <Link
               href="/officer/notifications"
-              className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-[#187C68] transition-colors hover:bg-[#8DDDD0]/20 hover:text-[#123C3A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]"
+              className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium text-[#187C68] transition-colors hover:bg-[#8DDDD0]/20 hover:text-[#123C3A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]"
             >
               <span>{t.common.viewAll}</span>
               <ArrowRight
@@ -370,7 +372,7 @@ export default function OfficerDashboardPage() {
                     {n.complaintId && (
                       <Link
                         href={`/officer/complaints/${n.complaintId}`}
-                        className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-[#187C68] transition-colors hover:text-[#123C3A]"
+                        className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs font-medium text-[#187C68] transition-colors hover:text-[#123C3A]"
                       >
                         <span>{t.notifications.viewAction}</span>
                         <span aria-hidden="true">→</span>

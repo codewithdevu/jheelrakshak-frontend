@@ -111,17 +111,17 @@ export default function OfficerComplaintsPage() {
     <div className="space-y-6">
       {/* Clean Lakeglass Page Header */}
       <header className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
-        <div className="space-y-1">
+        <div className="min-w-0 space-y-1">
           <h1 className="jr-sans text-2xl font-semibold tracking-tight text-[#123C3A] sm:text-[28px]">
             {t.officer.assignedComplaintsTitle}
           </h1>
-          <p className="text-sm text-[#52636A]">
+          <p className="break-words text-sm text-[#52636A]">
             {t.officer.assignedComplaintsSubtitle}
           </p>
         </div>
 
         {!loading && !error && (
-          <span className="inline-flex h-8 w-fit shrink-0 items-center rounded-full border border-[#123C3A]/10 bg-white/80 px-3.5 text-xs font-medium text-[#123C3A] tabular-nums backdrop-blur-md">
+          <span className="inline-flex h-8 w-fit shrink-0 items-center whitespace-nowrap rounded-full border border-[#123C3A]/10 bg-white/80 px-3.5 text-xs font-medium text-[#123C3A] tabular-nums backdrop-blur-md">
             {formatLocalizedReportCount(locale, complaints.length)}
           </span>
         )}
@@ -135,7 +135,7 @@ export default function OfficerComplaintsPage() {
       >
         <div className="relative flex min-w-0 flex-1 items-center sm:max-w-sm">
           <Search
-            className="pointer-events-none absolute left-3.5 h-[18px] w-[18px] shrink-0 text-[#52636A]"
+            className="pointer-events-none absolute left-3.5 z-10 h-[18px] w-[18px] shrink-0 text-[#52636A]"
             strokeWidth={1.75}
             aria-hidden="true"
           />
@@ -147,19 +147,19 @@ export default function OfficerComplaintsPage() {
             placeholder={t.officer.searchPlaceholder}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="h-10 w-full rounded-full border border-[#123C3A]/10 bg-white/80 pl-10 pr-4 text-xs text-[#123C3A] placeholder:text-[#52636A]/70 backdrop-blur-md transition-colors focus:border-[#187C68] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#187C68]/20"
+            className="h-11 w-full rounded-full border border-[#123C3A]/10 bg-white/80 pl-10 pr-4 text-xs text-[#123C3A] placeholder:text-[#52636A]/70 backdrop-blur-md transition-colors focus:border-[#187C68] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#187C68]/20 sm:h-10"
           />
         </div>
 
         <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
-          <div className="relative flex flex-1 items-center sm:w-40 sm:flex-none">
+          <div className="relative flex min-w-[132px] flex-1 items-center sm:w-40 sm:flex-none">
             <select
               id="officer-status-filter"
               name="status"
               aria-label={t.officer.statusFilterLabel}
               value={status}
               onChange={(e) => setStatus(e.target.value)}
-              className="h-10 w-full appearance-none rounded-full border border-[#123C3A]/10 bg-white/80 pl-4 pr-9 text-xs font-medium text-[#123C3A] backdrop-blur-md transition-colors focus:border-[#187C68] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#187C68]/20"
+              className="h-11 w-full truncate appearance-none rounded-full border border-[#123C3A]/10 bg-white/80 pl-4 pr-9 text-xs font-medium text-[#123C3A] backdrop-blur-md transition-colors focus:border-[#187C68] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#187C68]/20 sm:h-10"
             >
               <option value="">{t.officer.allStatuses}</option>
               <option value="pending">{translateStatus(locale, "pending")}</option>
@@ -177,14 +177,14 @@ export default function OfficerComplaintsPage() {
             />
           </div>
 
-          <div className="relative flex flex-1 items-center sm:w-40 sm:flex-none">
+          <div className="relative flex min-w-[132px] flex-1 items-center sm:w-40 sm:flex-none">
             <select
               id="officer-priority-filter"
               name="priority"
               aria-label={t.officer.priorityFilterLabel}
               value={priority}
               onChange={(e) => setPriority(e.target.value)}
-              className="h-10 w-full appearance-none rounded-full border border-[#123C3A]/10 bg-white/80 pl-4 pr-9 text-xs font-medium text-[#123C3A] backdrop-blur-md transition-colors focus:border-[#187C68] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#187C68]/20"
+              className="h-11 w-full truncate appearance-none rounded-full border border-[#123C3A]/10 bg-white/80 pl-4 pr-9 text-xs font-medium text-[#123C3A] backdrop-blur-md transition-colors focus:border-[#187C68] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#187C68]/20 sm:h-10"
             >
               <option value="">{t.officer.allPriorities}</option>
               <option value="critical">
@@ -207,7 +207,7 @@ export default function OfficerComplaintsPage() {
             <button
               type="button"
               onClick={clearFilters}
-              className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1 rounded-full px-2.5 text-xs font-medium text-[#52636A] transition-colors hover:bg-[#8DDDD0]/20 hover:text-[#123C3A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]"
+              className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-2.5 text-xs font-medium text-[#52636A] transition-colors hover:bg-[#8DDDD0]/20 hover:text-[#123C3A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] sm:h-9"
             >
               <X
                 className="h-[18px] w-[18px] shrink-0"
@@ -233,18 +233,18 @@ export default function OfficerComplaintsPage() {
             role="alert"
             className="flex flex-col items-start justify-between gap-3 p-4 text-sm text-[#991B1B] sm:flex-row sm:items-center sm:p-6"
           >
-            <span className="flex items-center gap-2">
+            <span className="flex min-w-0 items-start gap-2">
               <AlertCircle
-                className="h-[18px] w-[18px] shrink-0"
+                className="mt-0.5 h-[18px] w-[18px] shrink-0"
                 strokeWidth={1.75}
                 aria-hidden="true"
               />
-              <span>{error}</span>
+              <span className="min-w-0 break-words">{error}</span>
             </span>
             <button
               type="button"
               onClick={fetchComplaints}
-              className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-red-200 bg-white px-4 text-xs font-medium text-[#991B1B] transition-colors hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]"
+              className="inline-flex h-10 w-full shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-red-200 bg-white px-4 text-xs font-medium text-[#991B1B] transition-colors hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] sm:h-9 sm:w-auto"
             >
               <RefreshCw
                 className="h-[18px] w-[18px] shrink-0"
@@ -255,7 +255,7 @@ export default function OfficerComplaintsPage() {
             </button>
           </div>
         ) : complaints.length === 0 ? (
-          <div className="p-8">
+          <div className="p-5 sm:p-8">
             <EmptyState
               icon={
                 <ClipboardList
@@ -286,35 +286,41 @@ export default function OfficerComplaintsPage() {
                 <Link
                   key={c._id}
                   href={`/officer/complaints/${c._id}`}
-                  className="block space-y-2 p-4 transition-colors hover:bg-[#F7F8F3]/75"
+                  className="block space-y-2.5 p-4 transition-colors hover:bg-[#F7F8F3]/75 active:bg-[#F7F8F3]"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-mono text-xs font-semibold text-[#187C68] tabular-nums">
+                    <span className="shrink-0 font-mono text-xs font-semibold text-[#187C68] tabular-nums">
                       {c.complaintId}
                     </span>
-                    <span className="text-[11px] text-[#52636A] tabular-nums">
+                    <span className="shrink-0 whitespace-nowrap text-[11px] text-[#52636A] tabular-nums">
                       {new Date(c.createdAt).toLocaleDateString(dateLocale)}
                     </span>
                   </div>
-                  <p className="text-sm font-semibold text-[#123C3A]">
+                  <p className="break-words text-sm font-semibold text-[#123C3A]">
                     {translateCategory(locale, c.category)}
                   </p>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span
-                      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
-                        PRIORITY_PILL_CLASSES[c.priority] ??
-                        PRIORITY_PILL_CLASSES.low
-                      }`}
-                    >
-                      {translatePriority(locale, c.priority)}
-                    </span>
-                    <span
-                      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
-                        STATUS_PILL_CLASSES[c.status] ??
-                        STATUS_PILL_CLASSES.pending
-                      }`}
-                    >
-                      {translateStatus(locale, c.status)}
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span
+                        className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
+                          PRIORITY_PILL_CLASSES[c.priority] ??
+                          PRIORITY_PILL_CLASSES.low
+                        }`}
+                      >
+                        {translatePriority(locale, c.priority)}
+                      </span>
+                      <span
+                        className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
+                          STATUS_PILL_CLASSES[c.status] ??
+                          STATUS_PILL_CLASSES.pending
+                        }`}
+                      >
+                        {translateStatus(locale, c.status)}
+                      </span>
+                    </div>
+                    <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs font-medium text-[#187C68]">
+                      <span>{t.notifications.viewAction}</span>
+                      <span aria-hidden="true">→</span>
                     </span>
                   </div>
                 </Link>
@@ -322,7 +328,7 @@ export default function OfficerComplaintsPage() {
             </div>
 
             {/* Desktop / Tablet clean table */}
-            <div className="hidden overflow-x-auto md:block">
+            <div className="hidden overflow-x-auto overscroll-x-contain md:block">
               <table className="w-full min-w-[540px] border-collapse text-left text-sm">
                 <thead className="border-b border-[#123C3A]/8 bg-[#F7F8F3]/80 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#52636A]">
                   <tr>

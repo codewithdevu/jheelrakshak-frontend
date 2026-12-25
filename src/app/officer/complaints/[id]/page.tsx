@@ -215,7 +215,7 @@ function OfficerComplaintDetailContent() {
     <div className="mx-auto max-w-6xl space-y-5">
       <Link
         href="/officer/complaints"
-        className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#123C3A]/10 bg-white/80 px-4 text-xs font-medium text-[#123C3A] backdrop-blur-md transition-colors hover:bg-[#8DDDD0]/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]"
+        className="inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#123C3A]/10 bg-white/80 px-4 text-xs font-medium text-[#123C3A] backdrop-blur-md transition-colors hover:bg-[#8DDDD0]/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] sm:h-9"
       >
         <ArrowLeft
           className="h-[18px] w-[18px] shrink-0"
@@ -278,14 +278,14 @@ function OfficerComplaintDetailContent() {
           {actionError && (
             <div
               role="alert"
-              className="flex items-center gap-2.5 rounded-2xl border border-red-200/90 bg-red-50/85 p-4 text-sm text-[#991B1B]"
+              className="flex items-start gap-2.5 rounded-2xl border border-red-200/90 bg-red-50/85 p-4 text-sm text-[#991B1B]"
             >
               <AlertCircle
-                className="h-[18px] w-[18px] shrink-0"
+                className="mt-0.5 h-[18px] w-[18px] shrink-0"
                 strokeWidth={1.75}
                 aria-hidden="true"
               />
-              <span>{actionError}</span>
+              <span className="min-w-0 break-words">{actionError}</span>
             </div>
           )}
 
@@ -321,9 +321,9 @@ function OfficerComplaintDetailContent() {
                     </h1>
                   </div>
 
-                  <div className="flex shrink-0 flex-wrap items-center gap-2">
+                  <div className="flex w-full shrink-0 flex-wrap items-center gap-2 sm:w-auto">
                     <span
-                      className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-medium ${
+                      className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium ${
                         STATUS_PILL_CLASSES[complaint.status] ??
                         STATUS_PILL_CLASSES.pending
                       }`}
@@ -335,7 +335,7 @@ function OfficerComplaintDetailContent() {
                         type="button"
                         onClick={handleStartWork}
                         disabled={updating}
-                        className="inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#123C3A] px-4 text-xs font-medium text-white shadow-[0_8px_18px_-10px_rgba(18,60,58,0.6)] transition-colors hover:bg-[#187C68] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-60"
+                        className="inline-flex h-10 w-full cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[#123C3A] px-4 text-xs font-medium text-white shadow-[0_8px_18px_-10px_rgba(18,60,58,0.6)] transition-colors hover:bg-[#187C68] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-60 sm:h-9 sm:w-auto"
                       >
                         <Play
                           className="h-[18px] w-[18px] shrink-0"
@@ -385,15 +385,15 @@ function OfficerComplaintDetailContent() {
                   )}
                 </div>
 
-                {/* Slim Horizontal 3-Step Progress Bar with Dots & Connecting Line */}
+                {/* Slim Horizontal 3-Step Progress Bar anchored center-to-center across dots */}
                 <div
                   aria-label={`${translateStatus(locale, complaint.status)} (${currentStageIndex + 1}/3)`}
                   className="mt-6 border-t border-[#123C3A]/8 pt-5"
                 >
-                  <div className="relative mx-auto flex max-w-md items-center justify-between">
+                  <div className="relative mx-auto grid max-w-md grid-cols-3">
                     <div
                       aria-hidden="true"
-                      className="absolute left-2.5 right-2.5 top-[7px] h-0.5 overflow-hidden rounded-full bg-[#123C3A]/12"
+                      className="absolute left-[16.667%] right-[16.667%] top-[7px] h-0.5 overflow-hidden rounded-full bg-[#123C3A]/12"
                     >
                       <div
                         className="h-full rounded-full bg-[#187C68] transition-all duration-300"
@@ -406,11 +406,11 @@ function OfficerComplaintDetailContent() {
                       return (
                         <div
                           key={stage}
-                          className="relative z-10 flex flex-col items-center gap-1.5"
+                          className="relative z-10 flex min-w-0 flex-col items-center gap-1.5 px-1 text-center"
                         >
                           <span
                             aria-hidden="true"
-                            className={`h-4 w-4 rounded-full border-2 transition-colors ${
+                            className={`h-4 w-4 shrink-0 rounded-full border-2 transition-colors ${
                               active
                                 ? "border-[#123C3A] bg-[#123C3A] ring-4 ring-[#8DDDD0]/40"
                                 : completed
@@ -419,7 +419,7 @@ function OfficerComplaintDetailContent() {
                             }`}
                           />
                           <span
-                            className={`whitespace-nowrap text-[11px] ${
+                            className={`break-words text-[11px] leading-tight ${
                               active
                                 ? "font-semibold text-[#123C3A]"
                                 : completed
@@ -447,11 +447,11 @@ function OfficerComplaintDetailContent() {
                 />
               ) : (
                 <section className="min-w-0 rounded-2xl border border-[#123C3A]/10 bg-white/85 p-4 backdrop-blur-md shadow-[0_6px_22px_-14px_rgba(18,60,58,0.12)] sm:p-6">
-                  <div className="mb-4 flex items-center justify-between gap-2 border-b border-[#123C3A]/8 pb-3.5">
+                  <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-[#123C3A]/8 pb-3.5">
                     <h2 className="jr-sans text-base font-semibold tracking-tight text-[#123C3A]">
                       {t.citizen.beforeEvidence}
                     </h2>
-                    <span className="inline-flex items-center rounded-full border border-amber-200/90 bg-amber-50/90 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
+                    <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-amber-200/90 bg-amber-50/90 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
                       {t.citizen.beforeLabel}
                     </span>
                   </div>
@@ -570,7 +570,7 @@ function OfficerComplaintDetailContent() {
 
                     <label
                       htmlFor="resolution-confirm"
-                      className="flex items-start gap-2.5 text-sm text-[#123C3A]"
+                      className="flex cursor-pointer items-start gap-2.5 text-sm text-[#123C3A]"
                     >
                       <input
                         id="resolution-confirm"
@@ -579,9 +579,9 @@ function OfficerComplaintDetailContent() {
                         checked={confirmed}
                         onChange={(e) => setConfirmed(e.target.checked)}
                         required
-                        className="mt-1 h-4 w-4 rounded border-[#123C3A]/20 accent-[#187C68]"
+                        className="mt-1 h-4 w-4 shrink-0 rounded border-[#123C3A]/20 accent-[#187C68]"
                       />
-                      <span className="leading-relaxed">
+                      <span className="min-w-0 break-words leading-relaxed">
                         {t.officer.resolutionConfirm}
                       </span>
                     </label>
@@ -623,7 +623,7 @@ function OfficerComplaintDetailContent() {
             </div>
 
             {/* RIGHT (4 Cols): Unified Tabbed Status History / Routing Log Card */}
-            <aside className="rounded-2xl border border-[#123C3A]/10 bg-white/85 p-5 backdrop-blur-md shadow-[0_6px_22px_-14px_rgba(18,60,58,0.12)] lg:sticky lg:top-6 lg:col-span-4">
+            <aside className="min-w-0 rounded-2xl border border-[#123C3A]/10 bg-white/85 p-4 backdrop-blur-md shadow-[0_6px_22px_-14px_rgba(18,60,58,0.12)] sm:p-5 lg:sticky lg:top-6 lg:col-span-4">
               <div
                 role="tablist"
                 aria-label={t.citizen.statusHistoryTitle}
@@ -634,7 +634,7 @@ function OfficerComplaintDetailContent() {
                   role="tab"
                   aria-selected={activeTab === "history"}
                   onClick={() => setActiveTab("history")}
-                  className={`h-8 cursor-pointer rounded-full px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] ${
+                  className={`h-10 cursor-pointer truncate rounded-full px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] sm:h-9 ${
                     activeTab === "history"
                       ? "bg-[#123C3A] text-white shadow-xs"
                       : "text-[#52636A] hover:text-[#123C3A]"
@@ -647,7 +647,7 @@ function OfficerComplaintDetailContent() {
                   role="tab"
                   aria-selected={activeTab === "routing"}
                   onClick={() => setActiveTab("routing")}
-                  className={`h-8 cursor-pointer rounded-full px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] ${
+                  className={`h-10 cursor-pointer truncate rounded-full px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] sm:h-9 ${
                     activeTab === "routing"
                       ? "bg-[#123C3A] text-white shadow-xs"
                       : "text-[#52636A] hover:text-[#123C3A]"
