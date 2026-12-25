@@ -23,12 +23,13 @@ test("1. Production CSP omits unsafe-eval and wildcards while allowing required 
   assert.ok(csp.includes("style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style"));
   assert.ok(csp.includes("frame-src https://accounts.google.com/gsi/"));
   assert.ok(csp.includes("https://res.cloudinary.com"));
-  assert.ok(csp.includes("https://*.tile.openstreetmap.org"));
-  assert.ok(csp.includes("https://*.basemaps.cartocdn.com"));
+  assert.ok(csp.includes("https://tile.openstreetmap.org"));
   assert.ok(csp.includes("https://server.arcgisonline.com"));
+  assert.ok(csp.includes("https://api.maptiler.com"));
+  assert.equal(csp.includes("basemaps.cartocdn.com"), false);
   assert.ok(
     csp.includes(
-      "connect-src 'self' https://api.jheelrakshak.example https://accounts.google.com/gsi/ wss://api.jheelrakshak.example"
+      "connect-src 'self' https://api.jheelrakshak.example https://accounts.google.com/gsi/ https://api.maptiler.com wss://api.jheelrakshak.example"
     )
   );
   assert.equal(csp.includes("https://accounts.google.com/*"), false);

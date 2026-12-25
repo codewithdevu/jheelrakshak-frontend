@@ -252,6 +252,7 @@ export interface TranslationDictionary {
     layerSatellite: string;
     layerToggleAriaLabel: string;
     legendOpenShort: string;
+    tileErrorNotice: string;
   };
   statuses: {
     pending: string;
@@ -519,6 +520,7 @@ export interface TranslationDictionary {
     assignSuccessTemplate: string;
     wardsTitle: string;
     wardsSubtitle: string;
+    wardBoundariesMapTitle: string;
     configuredWardsTitle: string;
     loadingWards: string;
     noWardsSeeded: string;

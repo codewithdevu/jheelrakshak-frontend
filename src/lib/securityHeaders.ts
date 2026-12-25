@@ -55,6 +55,7 @@ export function buildConnectSources(options: CspOptions = {}): string[] {
     apiOrigin,
     socketOrigin,
     GOOGLE_IDENTITY_ORIGIN,
+    "https://api.maptiler.com",
   ]);
 
   const wsOrigin = toWebSocketOrigin(socketOrigin);
@@ -85,7 +86,7 @@ export function buildCspPolicy(options: CspOptions = {}): string {
     `script-src ${scriptSrc}`,
     "script-src-attr 'none'",
     `style-src 'self' 'unsafe-inline' ${GOOGLE_IDENTITY_STYLE}`,
-    "img-src 'self' data: blob: https://res.cloudinary.com https://*.tile.openstreetmap.org https://*.basemaps.cartocdn.com https://server.arcgisonline.com",
+    "img-src 'self' data: blob: https://res.cloudinary.com https://tile.openstreetmap.org https://server.arcgisonline.com https://api.maptiler.com",
     "font-src 'self' data:",
     `connect-src ${connectSrc}`,
     "worker-src 'self' blob:",
