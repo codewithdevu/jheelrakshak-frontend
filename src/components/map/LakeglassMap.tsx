@@ -1,6 +1,7 @@
 "use client";
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { preconnect } from "react-dom";
 import maplibregl, {
   type GeoJSONSource,
   type Map as MapLibreMap,
@@ -38,6 +39,271 @@ const COMPLAINTS_CLUSTER_LAYER_ID = "jr-complaints-clusters";
 const COMPLAINTS_CLUSTER_COUNT_LAYER_ID = "jr-complaints-cluster-count";
 const COMPLAINTS_SELECTED_LAYER_ID = "jr-complaints-selected";
 const COMPLAINTS_POINT_LAYER_ID = "jr-complaints-points";
+
+const EMPTY_COMPLAINTS: MapComplaintPoint[] = [];
+const EMPTY_WARDS: MapWardBoundary[] = [];
+const EMPTY_FEATURE_COLLECTION: GeoJSON.FeatureCollection<GeoJSON.Polygon> = {
+  type: "FeatureCollection",
+  features: [],
+};
+
+function syncWardsSourceAndLayers(
+  map: MapLibreMap,
+  wards: MapWardBoundary[],
+  selectedWardId: string | null
+) {
+  const wardsGeo = buildWardsGeoJson(wards);
+  const existingWards = map.getSource(WARDS_SOURCE_ID) as
+    | GeoJSONSource
+    | undefined;
+  if (existingWards) {
+    existingWards.setData(wardsGeo);
+  } else {
+    map.addSource(WARDS_SOURCE_ID, {
+      type: "geojson",
+      data: wardsGeo,
+    });
+  }
+  if (!map.getLayer(WARDS_FILL_LAYER_ID)) {
+    map.addLayer({
+      id: WARDS_FILL_LAYER_ID,
+      type: "fill",
+      source: WARDS_SOURCE_ID,
+      paint: {
+        "fill-color": [
+          "case",
+          ["==", ["get", "id"], selectedWardId ?? ""],
+          "#187C68",
+          ["get", "isDemo"],
+          "#8DDDD0",
+          "#123C3A",
+        ],
+        "fill-opacity": [
+          "case",
+          ["==", ["get", "id"], selectedWardId ?? ""],
+          0.28,
+          0.12,
+        ],
+      },
+    });
+  }
+  if (!map.getLayer(WARDS_LINE_LAYER_ID)) {
+    map.addLayer({
+      id: WARDS_LINE_LAYER_ID,
+      type: "line",
+      source: WARDS_SOURCE_ID,
+      paint: {
+        "line-color": [
+          "case",
+          ["==", ["get", "id"], selectedWardId ?? ""],
+          "#123C3A",
+          "#187C68",
+        ],
+        "line-width": [
+          "case",
+          ["==", ["get", "id"], selectedWardId ?? ""],
+          3,
+          1.75,
+        ],
+        "line-dasharray": [2, 1.5],
+      },
+    });
+  }
+}
+
+function syncWardHighlightPaint(
+  map: MapLibreMap,
+  selectedWardId: string | null
+) {
+  const selectedId = selectedWardId ?? "";
+  if (map.getLayer(WARDS_FILL_LAYER_ID)) {
+    map.setPaintProperty(WARDS_FILL_LAYER_ID, "fill-color", [
+      "case",
+      ["==", ["get", "id"], selectedId],
+      "#187C68",
+      ["get", "isDemo"],
+      "#8DDDD0",
+      "#123C3A",
+    ]);
+    map.setPaintProperty(WARDS_FILL_LAYER_ID, "fill-opacity", [
+      "case",
+      ["==", ["get", "id"], selectedId],
+      0.28,
+      0.12,
+    ]);
+  }
+  if (map.getLayer(WARDS_LINE_LAYER_ID)) {
+    map.setPaintProperty(WARDS_LINE_LAYER_ID, "line-color", [
+      "case",
+      ["==", ["get", "id"], selectedId],
+      "#123C3A",
+      "#187C68",
+    ]);
+    map.setPaintProperty(WARDS_LINE_LAYER_ID, "line-width", [
+      "case",
+      ["==", ["get", "id"], selectedId],
+      3,
+      1.75,
+    ]);
+  }
+}
+
+function syncAccuracySourceAndLayers(
+  map: MapLibreMap,
+  userLocation: [number, number] | null,
+  userAccuracy: number | null
+) {
+  const accuracyGeo =
+    userLocation && userAccuracy !== null && userAccuracy > 0
+      ? buildAccuracyCircleGeoJson(userLocation[0], userLocation[1], userAccuracy)
+      : EMPTY_FEATURE_COLLECTION;
+
+  const existingAcc = map.getSource(ACCURACY_SOURCE_ID) as
+    | GeoJSONSource
+    | undefined;
+  if (existingAcc) {
+    existingAcc.setData(accuracyGeo);
+  } else {
+    map.addSource(ACCURACY_SOURCE_ID, {
+      type: "geojson",
+      data: accuracyGeo,
+    });
+  }
+  if (!map.getLayer(ACCURACY_FILL_LAYER_ID)) {
+    map.addLayer({
+      id: ACCURACY_FILL_LAYER_ID,
+      type: "fill",
+      source: ACCURACY_SOURCE_ID,
+      paint: {
+        "fill-color": "#2563EB",
+        "fill-opacity": 0.12,
+      },
+    });
+  }
+  if (!map.getLayer(ACCURACY_LINE_LAYER_ID)) {
+    map.addLayer({
+      id: ACCURACY_LINE_LAYER_ID,
+      type: "line",
+      source: ACCURACY_SOURCE_ID,
+      paint: {
+        "line-color": "#2563EB",
+        "line-width": 1.5,
+        "line-opacity": 0.4,
+      },
+    });
+  }
+}
+
+function syncComplaintsSourceAndLayers(
+  map: MapLibreMap,
+  complaints: MapComplaintPoint[],
+  colorMode: "status" | "priority",
+  cluster: boolean,
+  selectedComplaintId: string | null
+) {
+  const complaintsGeo = buildComplaintsGeoJson(complaints, colorMode);
+  const existingComplaints = map.getSource(COMPLAINTS_SOURCE_ID) as
+    | GeoJSONSource
+    | undefined;
+  if (existingComplaints) {
+    existingComplaints.setData(complaintsGeo);
+  } else {
+    map.addSource(COMPLAINTS_SOURCE_ID, {
+      type: "geojson",
+      data: complaintsGeo,
+      cluster,
+      clusterMaxZoom: 14,
+      clusterRadius: 44,
+    });
+  }
+
+  if (cluster && !map.getLayer(COMPLAINTS_CLUSTER_LAYER_ID)) {
+    map.addLayer({
+      id: COMPLAINTS_CLUSTER_LAYER_ID,
+      type: "circle",
+      source: COMPLAINTS_SOURCE_ID,
+      filter: ["has", "point_count"],
+      paint: {
+        "circle-color": "#123C3A",
+        "circle-radius": ["step", ["get", "point_count"], 16, 10, 20, 30, 24],
+        "circle-stroke-width": 3,
+        "circle-stroke-color": "#8DDDD0",
+      },
+    });
+  }
+  if (cluster && !map.getLayer(COMPLAINTS_CLUSTER_COUNT_LAYER_ID)) {
+    map.addLayer({
+      id: COMPLAINTS_CLUSTER_COUNT_LAYER_ID,
+      type: "symbol",
+      source: COMPLAINTS_SOURCE_ID,
+      filter: ["has", "point_count"],
+      layout: {
+        "text-field": ["get", "point_count_abbreviated"],
+        "text-size": 12,
+        "text-allow-overlap": true,
+      },
+      paint: {
+        "text-color": "#FFFFFF",
+      },
+    });
+  }
+  const selectedId = selectedComplaintId ?? "";
+  if (!map.getLayer(COMPLAINTS_SELECTED_LAYER_ID)) {
+    map.addLayer({
+      id: COMPLAINTS_SELECTED_LAYER_ID,
+      type: "circle",
+      source: COMPLAINTS_SOURCE_ID,
+      filter: [
+        "all",
+        ["!", ["has", "point_count"]],
+        ["==", ["get", "id"], selectedId],
+      ],
+      paint: {
+        "circle-radius": 15,
+        "circle-color": "#8DDDD0",
+        "circle-opacity": 0.45,
+        "circle-stroke-width": 2,
+        "circle-stroke-color": "#187C68",
+      },
+    });
+  }
+  if (!map.getLayer(COMPLAINTS_POINT_LAYER_ID)) {
+    map.addLayer({
+      id: COMPLAINTS_POINT_LAYER_ID,
+      type: "circle",
+      source: COMPLAINTS_SOURCE_ID,
+      filter: ["!", ["has", "point_count"]],
+      paint: {
+        "circle-color": ["get", "color"],
+        "circle-radius": ["case", ["==", ["get", "id"], selectedId], 10, 7.5],
+        "circle-stroke-width": 2.5,
+        "circle-stroke-color": ["get", "borderColor"],
+      },
+    });
+  }
+}
+
+function syncSelectedComplaintPaint(
+  map: MapLibreMap,
+  selectedComplaintId: string | null
+) {
+  const selectedId = selectedComplaintId ?? "";
+  if (map.getLayer(COMPLAINTS_SELECTED_LAYER_ID)) {
+    map.setFilter(COMPLAINTS_SELECTED_LAYER_ID, [
+      "all",
+      ["!", ["has", "point_count"]],
+      ["==", ["get", "id"], selectedId],
+    ]);
+  }
+  if (map.getLayer(COMPLAINTS_POINT_LAYER_ID)) {
+    map.setPaintProperty(COMPLAINTS_POINT_LAYER_ID, "circle-radius", [
+      "case",
+      ["==", ["get", "id"], selectedId],
+      10,
+      7.5,
+    ]);
+  }
+}
 
 export interface LakeglassMapProps {
   center?: [number, number]; // [lat, lng]
@@ -101,13 +367,13 @@ export function LakeglassMap({
   zoom = 13,
   maxZoom = 19,
   mapLayer = "map",
-  complaints = [],
+  complaints = EMPTY_COMPLAINTS,
   colorMode = "status",
   cluster = true,
   selectedComplaintId = null,
   onSelectComplaint,
   popupHtmlForComplaint,
-  wards = [],
+  wards = EMPTY_WARDS,
   selectedWardId = null,
   onSelectWard,
   autoFitWards = false,
@@ -135,6 +401,7 @@ export function LakeglassMap({
   const styleReadyRef = useRef(false);
   const currentStyleKeyRef = useRef<string>("");
   const tileStatsRef = useRef({ loaded: 0, failed: 0 });
+  const hasTileErrorRef = useRef(false);
   const lastFitNonceRef = useRef(0);
   const hasAutoFitWardsRef = useRef(false);
 
@@ -142,6 +409,7 @@ export function LakeglassMap({
   const [disableMapTiler, setDisableMapTiler] = useState(false);
   const [tileError, setTileError] = useState(false);
   const [fallbackNotice, setFallbackNotice] = useState(false);
+  const [mapReady, setMapReady] = useState(false);
 
   // Keep latest callbacks/data in refs so MapLibre listeners never go stale
   const complaintsRef = useRef(complaints);
@@ -183,256 +451,9 @@ export function LakeglassMap({
   const resolved = resolveMapStyle(mapLayer, { disableMapTiler });
   const providerRef = useRef<MapProviderKind>(resolved.provider);
 
-  // Helper to attach/sync all GeoJSON data layers safely after style load
-  const syncOverlaysRef = useRef<(map: MapLibreMap) => void>(() => {});
-  useEffect(() => {
-    syncOverlaysRef.current = (map: MapLibreMap) => {
-      if (!styleReadyRef.current) return;
-
-      // 1. Ward boundaries
-      const wardsGeo = buildWardsGeoJson(wardsRef.current);
-      const existingWards = map.getSource(WARDS_SOURCE_ID) as
-        | GeoJSONSource
-        | undefined;
-      if (existingWards) {
-        existingWards.setData(wardsGeo);
-      } else {
-        map.addSource(WARDS_SOURCE_ID, {
-          type: "geojson",
-          data: wardsGeo,
-        });
-      }
-      if (!map.getLayer(WARDS_FILL_LAYER_ID)) {
-        map.addLayer({
-          id: WARDS_FILL_LAYER_ID,
-          type: "fill",
-          source: WARDS_SOURCE_ID,
-          paint: {
-            "fill-color": [
-              "case",
-              ["==", ["get", "id"], selectedWardIdRef.current ?? ""],
-              "#187C68",
-              ["get", "isDemo"],
-              "#8DDDD0",
-              "#123C3A",
-            ],
-            "fill-opacity": [
-              "case",
-              ["==", ["get", "id"], selectedWardIdRef.current ?? ""],
-              0.28,
-              0.12,
-            ],
-          },
-        });
-      } else {
-        map.setPaintProperty(WARDS_FILL_LAYER_ID, "fill-color", [
-          "case",
-          ["==", ["get", "id"], selectedWardIdRef.current ?? ""],
-          "#187C68",
-          ["get", "isDemo"],
-          "#8DDDD0",
-          "#123C3A",
-        ]);
-        map.setPaintProperty(WARDS_FILL_LAYER_ID, "fill-opacity", [
-          "case",
-          ["==", ["get", "id"], selectedWardIdRef.current ?? ""],
-          0.28,
-          0.12,
-        ]);
-      }
-      if (!map.getLayer(WARDS_LINE_LAYER_ID)) {
-        map.addLayer({
-          id: WARDS_LINE_LAYER_ID,
-          type: "line",
-          source: WARDS_SOURCE_ID,
-          paint: {
-            "line-color": [
-              "case",
-              ["==", ["get", "id"], selectedWardIdRef.current ?? ""],
-              "#123C3A",
-              "#187C68",
-            ],
-            "line-width": [
-              "case",
-              ["==", ["get", "id"], selectedWardIdRef.current ?? ""],
-              3,
-              1.75,
-            ],
-            "line-dasharray": [2, 1.5],
-          },
-        });
-      } else {
-        map.setPaintProperty(WARDS_LINE_LAYER_ID, "line-color", [
-          "case",
-          ["==", ["get", "id"], selectedWardIdRef.current ?? ""],
-          "#123C3A",
-          "#187C68",
-        ]);
-        map.setPaintProperty(WARDS_LINE_LAYER_ID, "line-width", [
-          "case",
-          ["==", ["get", "id"], selectedWardIdRef.current ?? ""],
-          3,
-          1.75,
-        ]);
-      }
-
-      // 2. User accuracy circle
-      const loc = userLocationRef.current;
-      const acc = userAccuracyRef.current;
-      const accuracyGeo =
-        loc && acc !== null && acc > 0
-          ? buildAccuracyCircleGeoJson(loc[0], loc[1], acc)
-          : { type: "FeatureCollection" as const, features: [] };
-
-      const existingAcc = map.getSource(ACCURACY_SOURCE_ID) as
-        | GeoJSONSource
-        | undefined;
-      if (existingAcc) {
-        existingAcc.setData(accuracyGeo);
-      } else {
-        map.addSource(ACCURACY_SOURCE_ID, {
-          type: "geojson",
-          data: accuracyGeo,
-        });
-      }
-      if (!map.getLayer(ACCURACY_FILL_LAYER_ID)) {
-        map.addLayer({
-          id: ACCURACY_FILL_LAYER_ID,
-          type: "fill",
-          source: ACCURACY_SOURCE_ID,
-          paint: {
-            "fill-color": "#2563EB",
-            "fill-opacity": 0.12,
-          },
-        });
-      }
-      if (!map.getLayer(ACCURACY_LINE_LAYER_ID)) {
-        map.addLayer({
-          id: ACCURACY_LINE_LAYER_ID,
-          type: "line",
-          source: ACCURACY_SOURCE_ID,
-          paint: {
-            "line-color": "#2563EB",
-            "line-width": 1.5,
-            "line-opacity": 0.4,
-          },
-        });
-      }
-
-      // 3. Complaints GeoJSON with optional clustering
-      const complaintsGeo = buildComplaintsGeoJson(
-        complaintsRef.current,
-        colorModeRef.current
-      );
-      const existingComplaints = map.getSource(COMPLAINTS_SOURCE_ID) as
-        | GeoJSONSource
-        | undefined;
-      if (existingComplaints) {
-        existingComplaints.setData(complaintsGeo);
-      } else {
-        map.addSource(COMPLAINTS_SOURCE_ID, {
-          type: "geojson",
-          data: complaintsGeo,
-          cluster: clusterRef.current,
-          clusterMaxZoom: 14,
-          clusterRadius: 44,
-        });
-      }
-
-      if (clusterRef.current && !map.getLayer(COMPLAINTS_CLUSTER_LAYER_ID)) {
-        map.addLayer({
-          id: COMPLAINTS_CLUSTER_LAYER_ID,
-          type: "circle",
-          source: COMPLAINTS_SOURCE_ID,
-          filter: ["has", "point_count"],
-          paint: {
-            "circle-color": "#123C3A",
-            "circle-radius": [
-              "step",
-              ["get", "point_count"],
-              16,
-              10,
-              20,
-              30,
-              24,
-            ],
-            "circle-stroke-width": 3,
-            "circle-stroke-color": "#8DDDD0",
-          },
-        });
-      }
-      if (
-        clusterRef.current &&
-        !map.getLayer(COMPLAINTS_CLUSTER_COUNT_LAYER_ID)
-      ) {
-        map.addLayer({
-          id: COMPLAINTS_CLUSTER_COUNT_LAYER_ID,
-          type: "symbol",
-          source: COMPLAINTS_SOURCE_ID,
-          filter: ["has", "point_count"],
-          layout: {
-            "text-field": ["get", "point_count_abbreviated"],
-            "text-size": 12,
-            "text-allow-overlap": true,
-          },
-          paint: {
-            "text-color": "#FFFFFF",
-          },
-        });
-      }
-      if (!map.getLayer(COMPLAINTS_SELECTED_LAYER_ID)) {
-        map.addLayer({
-          id: COMPLAINTS_SELECTED_LAYER_ID,
-          type: "circle",
-          source: COMPLAINTS_SOURCE_ID,
-          filter: [
-            "all",
-            ["!", ["has", "point_count"]],
-            ["==", ["get", "id"], selectedComplaintIdRef.current ?? ""],
-          ],
-          paint: {
-            "circle-radius": 15,
-            "circle-color": "#8DDDD0",
-            "circle-opacity": 0.45,
-            "circle-stroke-width": 2,
-            "circle-stroke-color": "#187C68",
-          },
-        });
-      } else {
-        map.setFilter(COMPLAINTS_SELECTED_LAYER_ID, [
-          "all",
-          ["!", ["has", "point_count"]],
-          ["==", ["get", "id"], selectedComplaintIdRef.current ?? ""],
-        ]);
-      }
-      if (!map.getLayer(COMPLAINTS_POINT_LAYER_ID)) {
-        map.addLayer({
-          id: COMPLAINTS_POINT_LAYER_ID,
-          type: "circle",
-          source: COMPLAINTS_SOURCE_ID,
-          filter: ["!", ["has", "point_count"]],
-          paint: {
-            "circle-color": ["get", "color"],
-            "circle-radius": [
-              "case",
-              ["==", ["get", "id"], selectedComplaintIdRef.current ?? ""],
-              10,
-              7.5,
-            ],
-            "circle-stroke-width": 2.5,
-            "circle-stroke-color": ["get", "borderColor"],
-          },
-        });
-      } else {
-        map.setPaintProperty(COMPLAINTS_POINT_LAYER_ID, "circle-radius", [
-          "case",
-          ["==", ["get", "id"], selectedComplaintIdRef.current ?? ""],
-          10,
-          7.5,
-        ]);
-      }
-    };
-  });
+  if (resolved.provider === "maptiler") {
+    preconnect("https://api.maptiler.com", { crossOrigin: "anonymous" });
+  }
 
   // Initialize MapLibre ONCE
   useEffect(() => {
@@ -476,8 +497,23 @@ export function LakeglassMap({
     const handleStyleLoad = () => {
       styleReadyRef.current = true;
       tileStatsRef.current = { loaded: 0, failed: 0 };
-      setTileError(false);
-      syncOverlaysRef.current(map);
+      if (hasTileErrorRef.current) {
+        hasTileErrorRef.current = false;
+        setTileError(false);
+      }
+      syncWardsSourceAndLayers(map, wardsRef.current, selectedWardIdRef.current);
+      syncAccuracySourceAndLayers(
+        map,
+        userLocationRef.current,
+        userAccuracyRef.current
+      );
+      syncComplaintsSourceAndLayers(
+        map,
+        complaintsRef.current,
+        colorModeRef.current,
+        clusterRef.current,
+        selectedComplaintIdRef.current
+      );
       if (
         autoFitWardsRef.current &&
         !hasAutoFitWardsRef.current &&
@@ -492,10 +528,19 @@ export function LakeglassMap({
       }
     };
 
+    const handleMapReady = () => {
+      if (styleReadyRef.current) {
+        setMapReady(true);
+      }
+    };
+
     const handleData = (e: { dataType?: string; isSourceLoaded?: boolean }) => {
       if (e.dataType === "source" && e.isSourceLoaded) {
         tileStatsRef.current.loaded += 1;
-        setTileError(false);
+        if (hasTileErrorRef.current) {
+          hasTileErrorRef.current = false;
+          setTileError(false);
+        }
       }
     };
 
@@ -519,9 +564,12 @@ export function LakeglassMap({
       tileStatsRef.current.failed += 1;
       if (
         tileStatsRef.current.failed >= 3 &&
-        tileStatsRef.current.loaded === 0
+        tileStatsRef.current.loaded === 0 &&
+        !hasTileErrorRef.current
       ) {
+        hasTileErrorRef.current = true;
         setTileError(true);
+        setMapReady(true);
       }
     };
 
@@ -592,6 +640,8 @@ export function LakeglassMap({
     };
 
     map.on("style.load", handleStyleLoad);
+    map.on("load", handleMapReady);
+    map.on("idle", handleMapReady);
     map.on("data", handleData);
     map.on("error", handleError);
     map.on("click", COMPLAINTS_CLUSTER_LAYER_ID, (e) => {
@@ -611,13 +661,23 @@ export function LakeglassMap({
       map.getCanvas().style.cursor = "crosshair";
     }
 
+    let resizeRafId: number | null = null;
     const observer =
       typeof ResizeObserver !== "undefined"
-        ? new ResizeObserver(() => map.resize())
+        ? new ResizeObserver(() => {
+            if (resizeRafId !== null) return;
+            resizeRafId = window.requestAnimationFrame(() => {
+              resizeRafId = null;
+              map.resize();
+            });
+          })
         : null;
     observer?.observe(containerRef.current);
 
     return () => {
+      if (resizeRafId !== null) {
+        window.cancelAnimationFrame(resizeRafId);
+      }
       observer?.disconnect();
       popupRef.current?.remove();
       popupRef.current = null;
@@ -643,25 +703,47 @@ export function LakeglassMap({
     currentStyleKeyRef.current = nextKey;
     providerRef.current = next.provider;
     styleReadyRef.current = false;
+    setMapReady(false);
     onProviderChangeRef.current?.(next.provider, next.usingFallback);
     map.setStyle(next.style);
   }, [mapLayer, disableMapTiler]);
 
-  // Sync GeoJSON data & selection highlights
+  // Targeted GeoJSON/layer syncs avoid re-uploading or re-clustering unrelated sources
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !styleReadyRef.current) return;
-    syncOverlaysRef.current(map);
-  }, [
-    complaints,
-    colorMode,
-    cluster,
-    selectedComplaintId,
-    wards,
-    selectedWardId,
-    userLocation,
-    userAccuracy,
-  ]);
+    syncWardsSourceAndLayers(map, wards, selectedWardIdRef.current);
+  }, [wards]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !styleReadyRef.current) return;
+    syncWardHighlightPaint(map, selectedWardId);
+  }, [selectedWardId]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !styleReadyRef.current) return;
+    syncAccuracySourceAndLayers(map, userLocation, userAccuracy);
+  }, [userLocation, userAccuracy]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !styleReadyRef.current) return;
+    syncComplaintsSourceAndLayers(
+      map,
+      complaints,
+      colorMode,
+      cluster,
+      selectedComplaintIdRef.current
+    );
+  }, [complaints, colorMode, cluster]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !styleReadyRef.current) return;
+    syncSelectedComplaintPaint(map, selectedComplaintId);
+  }, [selectedComplaintId]);
 
   // Sync user live-location blue dot marker
   useEffect(() => {
@@ -783,6 +865,21 @@ export function LakeglassMap({
   return (
     <div className={`jr-maplibre-host relative overflow-hidden bg-[#EBF2EF] ${className}`}>
       <div ref={containerRef} className="h-full w-full" />
+      {!mapReady && !tileError && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="pointer-events-none absolute inset-0 z-[300] flex items-center justify-center bg-[#EBF2EF]/70 transition-opacity duration-200"
+        >
+          <span className="inline-flex items-center gap-2 rounded-full border border-[#123C3A]/12 bg-white/92 px-3.5 py-1.5 text-xs font-medium text-[#123C3A] shadow-sm">
+            <span
+              aria-hidden="true"
+              className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-[#8DDDD0] border-t-[#187C68]"
+            />
+            <span>Loading map…</span>
+          </span>
+        </div>
+      )}
       {(tileError || fallbackNotice) && (
         <div
           role="status"

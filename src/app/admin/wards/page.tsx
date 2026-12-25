@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { preconnect } from "react-dom";
 import dynamic from "next/dynamic";
 import {
   AlertCircle,
@@ -17,7 +18,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { filterActiveOfficers } from "@/lib/adminOperations";
 import { AdminOfficer, AdminWard, ApiError, adminApi } from "@/lib/api";
-import type { MapWardBoundary } from "@/lib/mapStyle";
+import { type MapWardBoundary, getMapTilerKey } from "@/lib/mapStyle";
 
 const LakeglassMap = dynamic(
   () =>
@@ -34,6 +35,10 @@ export default function AdminWardsPage() {
   const { refreshAuth } = useAuth();
   const { t } = useLanguage();
   const { pushToast } = useToast();
+
+  if (getMapTilerKey()) {
+    preconnect("https://api.maptiler.com", { crossOrigin: "anonymous" });
+  }
 
   const [wards, setWards] = useState<AdminWard[]>([]);
   const [officers, setOfficers] = useState<AdminOfficer[]>([]);

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
@@ -52,6 +52,28 @@ export default function HomePage() {
     resolved: 0,
   });
   const [complaints, setComplaints] = useState<PublicComplaint[]>([]);
+  const [shouldLoadMap, setShouldLoadMap] = useState(false);
+  const mapSectionRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const node = mapSectionRef.current;
+    if (!node) return;
+    if (typeof IntersectionObserver === "undefined") {
+      const timer = window.setTimeout(() => setShouldLoadMap(true), 0);
+      return () => window.clearTimeout(timer);
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setShouldLoadMap(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "320px 0px" }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -479,8 +501,15 @@ export default function HomePage() {
                 {t.landing.fullMapCta}
               </Link>
             </div>
-            <div className="overflow-hidden rounded-[28px] border border-[#123C3A]/10 bg-white p-2 shadow-[0_12px_40px_rgba(18,60,58,0.06)]">
-              <PublicComplaintsMap complaints={complaints} heightClass="h-80" />
+            <div
+              ref={mapSectionRef}
+              className="overflow-hidden rounded-[28px] border border-[#123C3A]/10 bg-white p-2 shadow-[0_12px_40px_rgba(18,60,58,0.06)]"
+            >
+              {shouldLoadMap ? (
+                <PublicComplaintsMap complaints={complaints} heightClass="h-80" />
+              ) : (
+                <MapPreviewSkeleton />
+              )}
             </div>
           </RevealOnScroll>
         </section>

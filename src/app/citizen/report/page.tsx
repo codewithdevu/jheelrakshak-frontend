@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { preconnect } from "react-dom";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import {
@@ -19,6 +20,7 @@ import { useToast } from "@/components/ui/toast";
 import { ApiError, complaintsApi } from "@/lib/api";
 import { translateCategory } from "@/lib/i18n";
 import { localizeGeolocationError } from "@/lib/i18n/citizenHelpers";
+import { getMapTilerKey } from "@/lib/mapStyle";
 import { COMPLAINT_CATEGORIES, ComplaintCategory } from "@/types/complaint";
 
 function MapFallback() {
@@ -46,6 +48,10 @@ export default function ReportIssuePage() {
   const { refreshAuth } = useAuth();
   const { locale, t } = useLanguage();
   const { pushToast } = useToast();
+
+  if (getMapTilerKey()) {
+    preconnect("https://api.maptiler.com", { crossOrigin: "anonymous" });
+  }
 
   const [category, setCategory] = useState<ComplaintCategory>(
     COMPLAINT_CATEGORIES[0]

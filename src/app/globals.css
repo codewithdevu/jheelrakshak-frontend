@@ -387,7 +387,16 @@ h1, h2, h3, h4, .font-display {
   border-radius: 8px 0 0 0;
   color: #52636A !important;
   font-size: 10px !important;
-  padding: 2px 8px !important;
+  padding: 2px 8px;
+}
+
+.jr-maplibre-host .maplibregl-ctrl-attrib.maplibregl-compact {
+  border-radius: 12px;
+  padding: 2px 24px 2px 0;
+}
+
+.jr-maplibre-host .maplibregl-ctrl-attrib.maplibregl-compact-show {
+  padding: 2px 28px 2px 8px;
 }
 
 .jr-maplibre-host .maplibregl-ctrl-attrib a {
