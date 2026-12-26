@@ -2,6 +2,7 @@
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { preconnect } from "react-dom";
+import { useLanguage } from "@/components/LanguageProvider";
 import maplibregl, {
   type GeoJSONSource,
   type Map as MapLibreMap,
@@ -388,11 +389,15 @@ export function LakeglassMap({
   showCompass = true,
   attributionCompact = false,
   className = "h-full w-full",
-  tileErrorMessage = "Map background tiles could not be loaded. Check your connection — markers remain available.",
-  mapTilerFallbackMessage = "Vector map provider unavailable — showing OpenStreetMap fallback.",
+  tileErrorMessage,
+  mapTilerFallbackMessage,
   webglFallback = null,
   onProviderChange,
 }: LakeglassMapProps) {
+  const { t } = useLanguage();
+  const resolvedTileErrorMessage = tileErrorMessage ?? t.publicMap.tileErrorNotice;
+  const resolvedMapTilerFallbackMessage =
+    mapTilerFallbackMessage ?? t.publicMap.mapTilerFallbackNotice;
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const popupRef = useRef<MapLibrePopup | null>(null);
@@ -847,16 +852,50 @@ export function LakeglassMap({
     map.fitBounds(bounds, { padding: 48, maxZoom: 13, duration: 0 });
   }, [autoFitWards, wards]);
 
+  // Keep MapLibre built-in control tooltips/aria-labels synchronized with active locale
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+    const updateControlLabels = () => {
+      const zoomIn = container.querySelector(".maplibregl-ctrl-zoom-in");
+      if (zoomIn) {
+        zoomIn.setAttribute("aria-label", t.publicMap.zoomInAria);
+        zoomIn.setAttribute("title", t.publicMap.zoomInAria);
+      }
+      const zoomOut = container.querySelector(".maplibregl-ctrl-zoom-out");
+      if (zoomOut) {
+        zoomOut.setAttribute("aria-label", t.publicMap.zoomOutAria);
+        zoomOut.setAttribute("title", t.publicMap.zoomOutAria);
+      }
+      const compass = container.querySelector(".maplibregl-ctrl-compass");
+      if (compass) {
+        compass.setAttribute("aria-label", t.publicMap.resetBearingAria);
+        compass.setAttribute("title", t.publicMap.resetBearingAria);
+      }
+      const attrib = container.querySelector(".maplibregl-ctrl-attrib-button");
+      if (attrib) {
+        attrib.setAttribute("aria-label", t.publicMap.toggleAttributionAria);
+        attrib.setAttribute("title", t.publicMap.toggleAttributionAria);
+      }
+    };
+    updateControlLabels();
+  }, [
+    mapReady,
+    t.publicMap.zoomInAria,
+    t.publicMap.zoomOutAria,
+    t.publicMap.resetBearingAria,
+    t.publicMap.toggleAttributionAria,
+  ]);
+
   if (!webglSupported) {
     if (webglFallback) return <>{webglFallback}</>;
     return (
       <div className="flex h-full min-h-[260px] w-full flex-col items-center justify-center rounded-2xl border border-[#123C3A]/12 bg-[#EBF2EF] p-6 text-center text-sm text-[#52636A]">
         <p className="font-semibold text-[#123C3A]">
-          Interactive map unavailable on this browser
+          {t.publicMap.webglUnavailableTitle}
         </p>
         <p className="mt-1 max-w-sm text-xs">
-          WebGL rendering is disabled or unsupported on this device. Complaint
-          lists and reports remain fully accessible.
+          {t.publicMap.webglUnavailableBody}
         </p>
       </div>
     );
@@ -876,7 +915,7 @@ export function LakeglassMap({
               aria-hidden="true"
               className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-[#8DDDD0] border-t-[#187C68]"
             />
-            <span>Loading map…</span>
+            <span>{t.publicMap.loadingMap}</span>
           </span>
         </div>
       )}
@@ -885,7 +924,7 @@ export function LakeglassMap({
           role="status"
           className="pointer-events-none absolute inset-x-3 top-3 z-[400] max-w-md rounded-xl border border-amber-200 bg-amber-50/95 px-3 py-2 text-xs font-medium text-amber-900 shadow-sm md:left-4 md:right-auto"
         >
-          {tileError ? tileErrorMessage : mapTilerFallbackMessage}
+          {tileError ? resolvedTileErrorMessage : resolvedMapTilerFallbackMessage}
         </div>
       )}
     </div>

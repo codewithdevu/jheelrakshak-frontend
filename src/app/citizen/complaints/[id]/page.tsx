@@ -22,6 +22,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError, complaintsApi } from "@/lib/api";
 import { resolveCitizenComplaintStatus } from "@/lib/complaintStatus";
 import { translateCategory, translateStatus } from "@/lib/i18n";
+import {
+  localizeApiError,
+  localizeManualReviewReason,
+  localizeStatusHistoryNote,
+} from "@/lib/i18n/dynamicHelpers";
 import { getSocket } from "@/lib/socket";
 import type { Complaint } from "@/types/complaint";
 
@@ -45,13 +50,16 @@ function ComplaintDetailContent() {
         void refreshAuth();
         return;
       }
-      const message =
-        err instanceof Error ? err.message : t.citizen.complaintNotFound;
+      const message = localizeApiError(
+        locale,
+        err,
+        t.citizen.complaintNotFound
+      );
       setError(message);
     } finally {
       setLoading(false);
     }
-  }, [params.id, refreshAuth, t.citizen.complaintNotFound]);
+  }, [locale, params.id, refreshAuth, t.citizen.complaintNotFound]);
 
   useEffect(() => {
     let active = true;
@@ -67,8 +75,11 @@ function ComplaintDetailContent() {
           void refreshAuth();
           return;
         }
-        const message =
-          err instanceof Error ? err.message : t.citizen.complaintNotFound;
+        const message = localizeApiError(
+          locale,
+          err,
+          t.citizen.complaintNotFound
+        );
         setError(message);
       } finally {
         if (active) setLoading(false);
@@ -172,7 +183,10 @@ function ComplaintDetailContent() {
                           <span className="font-semibold">
                             {t.citizen.adminReviewPrefix}
                           </span>{" "}
-                          {statusInfo.manualReviewReason}
+                          {localizeManualReviewReason(
+                            locale,
+                            statusInfo.manualReviewReason
+                          )}
                         </div>
                       )}
                       {statusInfo.isDemoRouting && (
@@ -250,7 +264,7 @@ function ComplaintDetailContent() {
                       </p>
                       {entry.note && (
                         <p className="text-xs leading-relaxed text-[#455F59]">
-                          {entry.note}
+                          {localizeStatusHistoryNote(locale, entry.note)}
                         </p>
                       )}
                     </div>

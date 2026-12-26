@@ -60,10 +60,10 @@ function writeAdminSidebarCollapsed(collapsed: boolean): void {
   }
 }
 
-function getUserInitials(name?: string | null): string {
-  if (!name) return "AD";
+function getUserInitials(name?: string | null, fallback = "AD"): string {
+  if (!name) return fallback;
   const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "AD";
+  if (parts.length === 0) return fallback;
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
@@ -173,7 +173,7 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
     router.push("/login");
   }
 
-  const userInitials = getUserInitials(user?.name);
+  const userInitials = getUserInitials(user?.name, t.nav.adminInitials);
   const adminName = user?.name?.trim() || t.nav.adminRole;
   const headerGreeting =
     pathname === "/admin/dashboard"
@@ -184,7 +184,7 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen overflow-x-clip bg-[#F7F8F3] text-[#123C3A] bg-[radial-gradient(circle_at_10%_10%,rgba(141,221,208,0.18),transparent_40%),radial-gradient(circle_at_88%_14%,rgba(24,124,104,0.08),transparent_38%),radial-gradient(circle_at_70%_92%,rgba(141,221,208,0.14),transparent_44%)] lg:flex">
       {/* Full-height frosted Lakeglass sidebar (sticky top-0, w-[250px]) */}
       <aside
-        aria-label="Admin portal"
+        aria-label={t.nav.adminPortalAria}
         className={`hidden border-r border-[#123C3A]/8 bg-white/75 backdrop-blur-md transition-[width] duration-200 ease-out motion-reduce:transition-none lg:sticky lg:top-0 lg:flex lg:h-screen lg:shrink-0 lg:flex-col lg:justify-between ${
           sidebarCollapsed ? "lg:w-[72px]" : "lg:w-[250px]"
         }`}
@@ -243,7 +243,7 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
           </div>
 
           <nav
-            aria-label="Admin portal"
+            aria-label={t.nav.adminPortalAria}
             className="flex-1 overflow-y-auto px-3 py-4"
           >
             <div className="space-y-1">
@@ -426,7 +426,7 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
       <dialog
         ref={drawerRef}
         id="admin-mobile-drawer"
-        aria-label="Admin mobile navigation"
+        aria-label={t.nav.adminMobileNavAria}
         onCancel={(event) => {
           if (event.cancelable) {
             event.preventDefault();
@@ -478,7 +478,7 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
               </button>
             </div>
 
-            <nav aria-label="Admin mobile navigation" className="px-4 py-4">
+            <nav aria-label={t.nav.adminMobileNavAria} className="px-4 py-4">
               <div className="space-y-1">
                 {navItems.map((item) => {
                   const Icon = item.icon;

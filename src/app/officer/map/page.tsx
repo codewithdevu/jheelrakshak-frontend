@@ -27,6 +27,10 @@ import {
   translateStatus,
 } from "@/lib/i18n";
 import {
+  localizeApiError,
+  localizeLakeName,
+} from "@/lib/i18n/dynamicHelpers";
+import {
   OFFICER_PRIORITY_MARKER_COLORS as OFFICER_PRIORITY_COLORS,
   getMapTilerKey,
 } from "@/lib/mapStyle";
@@ -121,11 +125,11 @@ export default function OfficerMapPage() {
         void refreshAuth();
         return;
       }
-      setError(err instanceof Error ? err.message : t.common.unavailable);
+      setError(localizeApiError(locale, err, t.common.unavailable));
     } finally {
       setLoading(false);
     }
-  }, [status, refreshAuth, t.common.unavailable]);
+  }, [locale, status, refreshAuth, t.common.unavailable]);
 
   useEffect(() => {
     let active = true;
@@ -142,7 +146,7 @@ export default function OfficerMapPage() {
           void refreshAuth();
           return;
         }
-        setError(err instanceof Error ? err.message : t.common.unavailable);
+        setError(localizeApiError(locale, err, t.common.unavailable));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -150,7 +154,7 @@ export default function OfficerMapPage() {
     return () => {
       active = false;
     };
-  }, [status, refreshAuth, t.common.unavailable]);
+  }, [locale, status, refreshAuth, t.common.unavailable]);
 
   function handleLakeJump(lake: LakePreset) {
     setActiveLakeId(lake.id);
@@ -263,7 +267,7 @@ export default function OfficerMapPage() {
           trackClassName="gap-1.5"
         >
           {UDAIPUR_LAKE_PRESETS.map((lake) => {
-            const label = lake.id === "all" ? t.publicMap.allLakes : lake.label;
+            const label = localizeLakeName(locale, lake.id);
             const active = activeLakeId === lake.id;
             return (
               <button
@@ -428,7 +432,10 @@ export default function OfficerMapPage() {
       {/* Selected Pin Slide-Over Detail Card */}
       {selectedComplaint && (
         <aside
-          aria-label={selectedComplaint.complaintId}
+          aria-label={t.officer.closeComplaintDetailAria.replace(
+            "{id}",
+            selectedComplaint.complaintId
+          )}
           className="jr-fade-in absolute bottom-3 left-3 right-3 z-[450] max-h-[60dvh] overflow-y-auto rounded-2xl border border-[#123C3A]/10 bg-white/92 p-4 shadow-[0_18px_46px_-14px_rgba(18,60,58,0.28)] backdrop-blur-lg md:bottom-auto md:left-auto md:right-4 md:top-[68px] md:max-h-[calc(100%-84px)] md:w-[320px] md:max-w-[calc(100%-2rem)]"
         >
           <button

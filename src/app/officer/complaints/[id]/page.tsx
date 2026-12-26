@@ -27,6 +27,10 @@ import {
   translateStatus,
 } from "@/lib/i18n";
 import {
+  localizeApiError,
+  localizeStatusHistoryNote,
+} from "@/lib/i18n/dynamicHelpers";
+import {
   getResolutionNotesTrimmedLength,
   MAX_RESOLUTION_NOTES_LENGTH,
   validateResolutionNotes,
@@ -75,7 +79,7 @@ function OfficerComplaintDetailContent() {
   const [activeTab, setActiveTab] = useState<TimelineTab>("history");
 
   const dateLocale = locale === "hi" ? "hi-IN" : "en-IN";
-  const routingTabLabel = locale === "hi" ? "रूटिंग लॉग" : "Routing Log";
+  const routingTabLabel = t.officer.routingLogTab;
 
   const fetchDetail = useCallback(async () => {
     setLoading(true);
@@ -88,13 +92,11 @@ function OfficerComplaintDetailContent() {
         void refreshAuth();
         return;
       }
-      setError(
-        err instanceof Error ? err.message : t.citizen.complaintNotFound
-      );
+      setError(localizeApiError(locale, err, t.citizen.complaintNotFound));
     } finally {
       setLoading(false);
     }
-  }, [params.id, refreshAuth, t.citizen.complaintNotFound]);
+  }, [locale, params.id, refreshAuth, t.citizen.complaintNotFound]);
 
   useEffect(() => {
     let active = true;
@@ -112,7 +114,7 @@ function OfficerComplaintDetailContent() {
           return;
         }
         setError(
-          err instanceof Error ? err.message : t.citizen.complaintNotFound
+          localizeApiError(locale, err, t.citizen.complaintNotFound)
         );
       })
       .finally(() => {
@@ -121,7 +123,7 @@ function OfficerComplaintDetailContent() {
     return () => {
       active = false;
     };
-  }, [params.id, refreshAuth, t.citizen.complaintNotFound]);
+  }, [locale, params.id, refreshAuth, t.citizen.complaintNotFound]);
 
   async function handleStartWork() {
     if (!complaint) return;
@@ -140,7 +142,7 @@ function OfficerComplaintDetailContent() {
         void refreshAuth();
         return;
       }
-      setActionError(err instanceof Error ? err.message : t.common.unavailable);
+      setActionError(localizeApiError(locale, err, t.common.unavailable));
     } finally {
       setUpdating(false);
     }
@@ -197,7 +199,7 @@ function OfficerComplaintDetailContent() {
         void refreshAuth();
         return;
       }
-      setActionError(err instanceof Error ? err.message : t.common.unavailable);
+      setActionError(localizeApiError(locale, err, t.common.unavailable));
       setUploadProgress(0);
     } finally {
       setResolving(false);
@@ -671,7 +673,7 @@ function OfficerComplaintDetailContent() {
                           </p>
                           {entry.note && (
                             <p className="mt-0.5 text-xs leading-relaxed text-[#52636A]">
-                              {entry.note}
+                              {localizeStatusHistoryNote(locale, entry.note)}
                             </p>
                           )}
                           <p className="mt-1 text-[11px] text-[#52636A]/80 tabular-nums">

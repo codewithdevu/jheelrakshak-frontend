@@ -20,6 +20,7 @@ import { useToast } from "@/components/ui/toast";
 import { ApiError, complaintsApi } from "@/lib/api";
 import { translateCategory } from "@/lib/i18n";
 import { localizeGeolocationError } from "@/lib/i18n/citizenHelpers";
+import { localizeApiError } from "@/lib/i18n/dynamicHelpers";
 import { getMapTilerKey } from "@/lib/mapStyle";
 import { COMPLAINT_CATEGORIES, ComplaintCategory } from "@/types/complaint";
 
@@ -161,8 +162,7 @@ export default function ReportIssuePage() {
         void refreshAuth();
         return;
       }
-      const message =
-        err instanceof Error ? err.message : t.common.unavailable;
+      const message = localizeApiError(locale, err, t.common.unavailable);
       setError(message);
       setUploadProgress(0);
     } finally {
@@ -405,7 +405,7 @@ export default function ReportIssuePage() {
                   )}
                   {accuracy !== null && (
                     <span className="rounded-full border border-[#123C3A]/10 bg-[#F7F8F3] px-2.5 py-0.5 font-medium text-[#123C3A] tabular-nums">
-                      {t.citizen.accuracyPrefix} ±{accuracy} m
+                      {t.citizen.accuracyPrefix} ±{accuracy} {t.units.m}
                     </span>
                   )}
                 </div>

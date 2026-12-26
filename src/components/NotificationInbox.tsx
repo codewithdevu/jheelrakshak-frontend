@@ -11,6 +11,10 @@ import { useLanguage } from "@/components/LanguageProvider";
 import { useNotifications } from "@/components/NotificationProvider";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  localizeApiError,
+  localizeNotificationText,
+} from "@/lib/i18n/dynamicHelpers";
 
 export function NotificationInbox({
   subtitle,
@@ -100,7 +104,7 @@ export function NotificationInbox({
             strokeWidth={1.75}
             aria-hidden="true"
           />
-          <span>{actionError}</span>
+          <span>{localizeApiError(locale, actionError, t.notifications.updateOneError)}</span>
         </div>
       )}
 
@@ -122,7 +126,7 @@ export function NotificationInbox({
                 strokeWidth={1.75}
                 aria-hidden="true"
               />
-              <span>{error}</span>
+              <span>{localizeApiError(locale, error, t.notifications.loadError)}</span>
             </span>
             <button
               type="button"
@@ -150,7 +154,9 @@ export function NotificationInbox({
           />
         ) : (
           <div className="divide-y divide-[#123C3A]/8">
-            {notifications.map((n) => (
+            {notifications.map((n) => {
+              const localized = localizeNotificationText(locale, n);
+              return (
               <div
                 key={n._id}
                 className={`flex flex-col justify-between gap-3 py-4 transition-colors first:pt-1 last:pb-1 sm:flex-row sm:items-center ${
@@ -172,11 +178,11 @@ export function NotificationInbox({
                         n.isRead ? "font-medium" : "font-semibold"
                       }`}
                     >
-                      {n.title}
+                      {localized.title}
                     </p>
                   </div>
                   <p className="break-words text-xs leading-relaxed text-[#52636A]">
-                    {n.message}
+                    {localized.message}
                   </p>
                   <p className="text-[11px] text-[#52636A]/80 tabular-nums">
                     {new Date(n.createdAt).toLocaleString(dateLocale)}
@@ -207,7 +213,8 @@ export function NotificationInbox({
                   )}
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </section>

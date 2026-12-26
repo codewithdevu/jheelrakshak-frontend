@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertCircle, ArrowLeft, Droplets, Loader2 } from "lucide-react";
@@ -10,9 +9,12 @@ import { GoogleSignInButton } from "@/components/GoogleSignInButton";
 import { useLanguage } from "@/components/LanguageProvider";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { PasswordInput } from "@/components/PasswordInput";
+import { SiteImage } from "@/components/SiteImage";
 import { Input } from "@/components/ui/input";
 import { ApiError, authApi } from "@/lib/api";
 import { getRoleDashboardPath } from "@/lib/authGuard";
+import { localizeApiError } from "@/lib/i18n/dynamicHelpers";
+import { SITE_IMAGES } from "@/lib/siteImages";
 import { setAuthTokens } from "@/lib/tokenStorage";
 
 export type AuthFlipMode = "login" | "register";
@@ -36,7 +38,7 @@ function getPasswordStrength(value: string): 1 | 2 | 3 {
 export function AuthFlipCard({ initialMode }: { initialMode: AuthFlipMode }) {
   const router = useRouter();
   const { setUser } = useAuth();
-  const { t } = useLanguage();
+  const { locale, t } = useLanguage();
 
   const [mode, setMode] = useState<AuthFlipMode>(initialMode);
   const [flipPhase, setFlipPhase] = useState<
@@ -189,14 +191,12 @@ export function AuthFlipCard({ initialMode }: { initialMode: AuthFlipMode }) {
           case "GOOGLE_ALREADY_LINKED":
             return t.auth.googleIdentityConflictError;
           default:
-            return err.message || t.auth.googleFailedFallback;
+            return localizeApiError(locale, err, t.auth.googleFailedFallback);
         }
       }
-      return err instanceof Error && err.message
-        ? err.message
-        : t.auth.googleFailedFallback;
+      return localizeApiError(locale, err, t.auth.googleFailedFallback);
     },
-    [t]
+    [locale, t]
   );
 
   const handleGoogleCredential = useCallback(
@@ -244,11 +244,7 @@ export function AuthFlipCard({ initialMode }: { initialMode: AuthFlipMode }) {
       setUser(res.data.user);
       router.replace(getRoleDashboardPath(res.data.user.role));
     } catch (err) {
-      setLoginError(
-        err instanceof Error && err.message
-          ? err.message
-          : t.auth.loginFailedFallback
-      );
+      setLoginError(localizeApiError(locale, err, t.auth.loginFailedFallback));
     } finally {
       setLoginLoading(false);
     }
@@ -275,9 +271,7 @@ export function AuthFlipCard({ initialMode }: { initialMode: AuthFlipMode }) {
       router.replace(getRoleDashboardPath(res.data.user.role));
     } catch (err) {
       setRegisterError(
-        err instanceof Error && err.message
-          ? err.message
-          : t.auth.registerFailedFallback
+        localizeApiError(locale, err, t.auth.registerFailedFallback)
       );
     } finally {
       setRegisterLoading(false);
@@ -304,10 +298,6 @@ export function AuthFlipCard({ initialMode }: { initialMode: AuthFlipMode }) {
             barColor: "bg-[#C25A3C]",
             textColor: "text-[#A6452B]",
           };
-
-  const backdropImageSrc = isFlipped
-    ? "/images/jag-mandir-sunset.jpg"
-    : "/images/city-palace-lake-pichola.jpg";
 
   const renderTopBar = () => (
     <div className="flex items-center justify-between gap-3">
@@ -337,19 +327,11 @@ export function AuthFlipCard({ initialMode }: { initialMode: AuthFlipMode }) {
 
   return (
     <div className="relative isolate flex min-h-dvh w-full items-center justify-center bg-[#F7F8F3] p-4 sm:p-6 lg:bg-[#123C3A] lg:p-10">
-      {/* Desktop ambient blurred lake backdrop */}
+      {/* Desktop ambient Lakeglass backdrop (CSS gradient only — avoids duplicate image request) */}
       <div
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 -z-10 hidden overflow-hidden lg:block"
       >
-        <Image
-          src={backdropImageSrc}
-          alt=""
-          fill
-          priority
-          sizes="100vw"
-          className="scale-110 object-cover object-center opacity-50 blur-3xl transition-opacity duration-500"
-        />
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(24,124,104,0.34),transparent_48%),radial-gradient(circle_at_85%_80%,rgba(141,221,208,0.18),transparent_44%),linear-gradient(135deg,rgba(10,33,32,0.88)_0%,rgba(18,60,58,0.72)_50%,rgba(10,32,32,0.88)_100%)]" />
       </div>
 
@@ -386,12 +368,11 @@ export function AuthFlipCard({ initialMode }: { initialMode: AuthFlipMode }) {
             >
             {/* Desktop left lake image */}
             <aside className="relative isolate hidden min-h-[620px] w-full flex-col items-center justify-end overflow-hidden rounded-[30px] bg-[#123C3A] p-9 text-center lg:flex">
-              <Image
-                src="/images/city-palace-lake-pichola.jpg"
+              <SiteImage
+                asset={SITE_IMAGES.cityPalaceLogin}
                 alt={t.auth.loginImageAlt}
                 fill
-                priority
-                sizes="50vw"
+                sizes="(min-width: 1024px) 490px, 0px"
                 className="object-cover object-center"
               />
               <div
@@ -579,12 +560,11 @@ export function AuthFlipCard({ initialMode }: { initialMode: AuthFlipMode }) {
             >
             {/* Desktop left lake image */}
             <aside className="relative isolate hidden min-h-[620px] w-full flex-col items-center justify-end overflow-hidden rounded-[30px] bg-[#123C3A] p-9 text-center lg:flex">
-              <Image
-                src="/images/jag-mandir-sunset.jpg"
+              <SiteImage
+                asset={SITE_IMAGES.jagMandirRegister}
                 alt={t.auth.registerImageAlt}
                 fill
-                priority
-                sizes="50vw"
+                sizes="(min-width: 1024px) 490px, 0px"
                 className="object-cover object-center"
               />
               <div

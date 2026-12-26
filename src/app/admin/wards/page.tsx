@@ -18,6 +18,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { filterActiveOfficers } from "@/lib/adminOperations";
 import { AdminOfficer, AdminWard, ApiError, adminApi } from "@/lib/api";
+import { localizeApiError } from "@/lib/i18n/dynamicHelpers";
 import { type MapWardBoundary, getMapTilerKey } from "@/lib/mapStyle";
 
 const LakeglassMap = dynamic(
@@ -33,7 +34,7 @@ const LakeglassMap = dynamic(
 
 export default function AdminWardsPage() {
   const { refreshAuth } = useAuth();
-  const { t } = useLanguage();
+  const { locale, t } = useLanguage();
   const { pushToast } = useToast();
 
   if (getMapTilerKey()) {
@@ -92,7 +93,7 @@ export default function AdminWardsPage() {
         void refreshAuth();
         return;
       }
-      setLoadError(err instanceof Error ? err.message : t.common.unavailable);
+      setLoadError(localizeApiError(locale, err, t.common.unavailable));
     } finally {
       setLoading(false);
     }
@@ -114,7 +115,7 @@ export default function AdminWardsPage() {
           void refreshAuth();
           return;
         }
-        setLoadError(err instanceof Error ? err.message : t.common.unavailable);
+        setLoadError(localizeApiError(locale, err, t.common.unavailable));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -158,7 +159,7 @@ export default function AdminWardsPage() {
         void refreshAuth();
         return;
       }
-      setActionError(err instanceof Error ? err.message : t.common.unavailable);
+      setActionError(localizeApiError(locale, err, t.common.unavailable));
     } finally {
       setSavingWardId(null);
     }
@@ -186,7 +187,7 @@ export default function AdminWardsPage() {
         void refreshAuth();
         return;
       }
-      setActionError(err instanceof Error ? err.message : t.common.unavailable);
+      setActionError(localizeApiError(locale, err, t.common.unavailable));
     } finally {
       setSavingWardId(null);
     }

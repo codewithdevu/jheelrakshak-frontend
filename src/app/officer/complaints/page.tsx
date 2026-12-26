@@ -22,6 +22,7 @@ import {
   translatePriority,
   translateStatus,
 } from "@/lib/i18n";
+import { localizeApiError } from "@/lib/i18n/dynamicHelpers";
 import type { Complaint } from "@/types/complaint";
 
 const PRIORITY_PILL_CLASSES: Record<Complaint["priority"], string> = {
@@ -66,11 +67,11 @@ export default function OfficerComplaintsPage() {
         void refreshAuth();
         return;
       }
-      setError(err instanceof Error ? err.message : t.common.unavailable);
+      setError(localizeApiError(locale, err, t.common.unavailable));
     } finally {
       setLoading(false);
     }
-  }, [status, priority, search, refreshAuth, t.common.unavailable]);
+  }, [locale, status, priority, search, refreshAuth, t.common.unavailable]);
 
   useEffect(() => {
     let active = true;
@@ -91,7 +92,7 @@ export default function OfficerComplaintsPage() {
           void refreshAuth();
           return;
         }
-        setError(err instanceof Error ? err.message : t.common.unavailable);
+        setError(localizeApiError(locale, err, t.common.unavailable));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -99,7 +100,7 @@ export default function OfficerComplaintsPage() {
     return () => {
       active = false;
     };
-  }, [status, priority, search, refreshAuth, t.common.unavailable]);
+  }, [locale, status, priority, search, refreshAuth, t.common.unavailable]);
 
   function clearFilters() {
     setStatus("");

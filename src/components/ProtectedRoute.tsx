@@ -7,11 +7,12 @@ import { useAuth } from "@/components/AuthProvider";
 import { useLanguage } from "@/components/LanguageProvider";
 import { Button } from "@/components/ui/button";
 import { resolveAuthAccess, shouldVerifyAuthSession } from "@/lib/authGuard";
+import { localizeApiError } from "@/lib/i18n/dynamicHelpers";
 import { hasStoredAuthTokens } from "@/lib/tokenStorage";
 import { UserRole } from "@/types/auth";
 
 function ProtectedRouteLoading() {
-  const { t } = useLanguage();
+  const { locale, t } = useLanguage();
   return (
     <div className="flex min-h-screen items-center justify-center bg-[#F6F4EE] text-[#0F382F]">
       <div className="flex items-center gap-2 text-sm font-medium text-[#4B615A]">
@@ -29,7 +30,7 @@ function ProtectedRouteInner({
   allowedRoles: UserRole[];
   children: React.ReactNode;
 }) {
-  const { t } = useLanguage();
+  const { locale, t } = useLanguage();
   const { user, isLoading, hasServerChecked, error, refreshAuth } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
@@ -78,7 +79,9 @@ function ProtectedRouteInner({
             <h2 className="text-lg font-semibold">
               {t.auth.unableToVerifySession}
             </h2>
-            <p className="text-sm text-[#4B615A]">{decision.message}</p>
+            <p className="text-sm text-[#4B615A]">
+              {localizeApiError(locale, decision.message, t.errors.sessionVerifyFailed)}
+            </p>
           </div>
           <Button variant="outline" size="sm" onClick={() => refreshAuth()}>
             <RefreshCw className="h-4 w-4" aria-hidden="true" />

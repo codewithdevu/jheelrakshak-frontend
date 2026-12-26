@@ -23,7 +23,7 @@ export default function PublicMapPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#F7F8F3] text-[#123C3A]">
+    <div className="flex min-h-screen flex-col overflow-x-clip bg-[#F7F8F3] text-[#123C3A]">
       <PublicHeader activeRoute="/map" />
 
       <main className="flex-1 px-2 pb-3 pt-2 sm:px-4 sm:pb-4">

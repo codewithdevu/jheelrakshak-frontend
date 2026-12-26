@@ -4,6 +4,8 @@ export const enDictionary: TranslationDictionary = {
   meta: {
     brand: "JheelRakshak",
     tagline: "Report. Track. Protect.",
+    description:
+      "Smart Lake Protection & Civic Grievance Management Platform for Udaipur's lakes and public spaces.",
     civicEdition: "Udaipur Lake Stewardship",
     languageLabel: "Language",
     switchToEnglish: "EN",
@@ -58,6 +60,15 @@ export const enDictionary: TranslationDictionary = {
     adminRole: "Admin",
     officerSubtitle: "Municipal Operations Portal",
     adminSubtitle: "Smart City Command & Analytics",
+    primaryNavAria: "Primary",
+    mobileNavAria: "Mobile navigation",
+    adminPortalAria: "Admin portal",
+    adminMobileNavAria: "Admin mobile navigation",
+    officerPortalAria: "Officer portal",
+    officerMobileNavAria: "Officer mobile navigation",
+    adminInitials: "AD",
+    officerInitials: "OF",
+    brandInitials: "JR",
   },
   landing: {
     eyebrow: "Protecting Our Lakes, Together",
@@ -286,6 +297,34 @@ export const enDictionary: TranslationDictionary = {
     legendOpenShort: "Open",
     tileErrorNotice:
       "Map background tiles could not be loaded. Check your connection — complaint markers remain available.",
+    mapTilerFallbackNotice:
+      "Vector map provider unavailable — showing OpenStreetMap fallback.",
+    webglUnavailableTitle: "Interactive map unavailable on this browser",
+    webglUnavailableBody:
+      "WebGL rendering is disabled or unsupported on this device. Complaint lists and reports remain fully accessible.",
+    zoomInAria: "Zoom in",
+    zoomOutAria: "Zoom out",
+    resetBearingAria: "Reset bearing to north",
+    toggleAttributionAria: "Toggle attribution",
+  },
+  lakes: {
+    pichola: "Lake Pichola",
+    fatehSagar: "Fateh Sagar",
+    swaroopSagar: "Swaroop Sagar",
+    udaiSagar: "Udai Sagar",
+  },
+  units: {
+    km: "km",
+    m: "m",
+  },
+  weekdays: {
+    mon: "Mon",
+    tue: "Tue",
+    wed: "Wed",
+    thu: "Thu",
+    fri: "Fri",
+    sat: "Sat",
+    sun: "Sun",
   },
   statuses: {
     pending: "Pending",
@@ -510,6 +549,8 @@ export const enDictionary: TranslationDictionary = {
       "Resolution notes must contain at least 10 non-whitespace characters.",
     resolutionNotesTooLongError:
       "Resolution notes cannot exceed 2000 characters.",
+    routingLogTab: "Routing Log",
+    closeComplaintDetailAria: "Close details for {id}",
   },
   admin: {
     dashboardTitle: "Admin Analytics & Operations",
@@ -649,6 +690,29 @@ export const enDictionary: TranslationDictionary = {
     errSelectWardOfficer: "Please select an active officer assigned to this ward.",
     errOfficerMissingInactive: "Selected officer is missing or inactive.",
     errOfficerNotInWard: "Selected officer is not assigned to the selected ward.",
+    openLiveMap: "Open Live Map",
+    wardSetupRequiredTitle: "Ward Setup Required",
+    shortNameLabel: "Full Name",
+    shortEmailLabel: "Email",
+    shortPasswordLabel: "Temporary Password",
+    shortWardLabel: "Assign Ward",
+    reasonAllWardsInactive:
+      "All configured database wards are currently inactive; awaiting administrative review",
+    reasonOutsidePolygons:
+      "Coordinates fall outside all configured ward polygons",
+    reasonDemoFallback:
+      "Matched illustrative demonstration zone fallback ({ward}); no official municipal ward or assigned officer configured",
+    reasonNoAssignedOfficerZone:
+      "Demonstration zone {ward} has no assigned officer",
+    reasonNoAssignedOfficerWard: "Ward {ward} has no assigned officer",
+    reasonDeactivatedOfficerZone:
+      "Assigned officer for demonstration zone {ward} is deactivated",
+    reasonDeactivatedOfficerWard:
+      "Assigned officer for ward {ward} is deactivated",
+    reasonInvalidOfficerZone:
+      "Assigned user for demonstration zone {ward} is missing, not an officer, or assigned to another ward",
+    reasonInvalidOfficerWard:
+      "Assigned user for ward {ward} is missing, not an officer, or assigned to another ward",
   },
   notifications: {
     title: "Notifications",
@@ -661,5 +725,49 @@ export const enDictionary: TranslationDictionary = {
     viewAction: "View",
     markRead: "Mark Read",
     updating: "Updating...",
+    closeToastAria: "Close notification",
+    loadError: "Failed to load notifications.",
+    updateOneError: "Failed to update notification.",
+    updateAllError: "Failed to update notifications.",
+    titleNewPriorityAssignment: "New {priority} Priority Assignment",
+    msgManualAssignedOfficer:
+      "Complaint {id} ({category}) has been manually assigned to you in {ward}.",
+    msgAutoAssignedOfficer:
+      "Complaint {id} ({category}) has been assigned to your ward.",
+    titleComplaintAssigned: "Complaint Assigned to Officer",
+    msgCitizenAssignedOfficer:
+      "Your complaint {id} has been assigned to Officer {officer} ({ward}).",
+    titleComplaintInProgress: "Complaint In Progress",
+    msgCitizenInProgress: "Your complaint {id} is now in progress.",
+    titleComplaintResolved: "Complaint Resolved",
+    msgCitizenResolved:
+      "Your complaint {id} has been resolved with cleanup evidence.",
+    titleManualReviewRequired: "Manual Review Required",
+    msgManualReviewRequired: "Manual review required for {id}: {reason}",
+  },
+  errors: {
+    sessionVerifyFailed: "Unable to verify authentication session.",
+    networkError: "Network error. Please check your connection and try again.",
+    uploadNetworkError: "Network error during upload. Please try again.",
+    invalidServerResponse: "Invalid server response.",
+    requestFailed: "Request failed ({status}).",
+    badRequest: "Invalid request. Please check your input and try again.",
+    unauthorized: "Your session has expired. Please sign in again.",
+    forbidden: "You do not have permission to perform this action.",
+    notFound: "The requested record was not found.",
+    conflict: "This record was already updated. Please refresh and try again.",
+    payloadTooLarge: "The uploaded file is too large.",
+    rateLimited: "Too many requests. Please wait a moment and try again.",
+    serverError: "Internal server error. Please try again shortly.",
+    serviceUnavailable:
+      "Service temporarily unavailable. Please try again shortly.",
+    invalidCredentials: "Invalid email or password.",
+    emailAlreadyExists: "An account with this email already exists.",
+    accountDeactivated:
+      "This account has been deactivated. Contact an administrator.",
+    validationFailed: "Please review the highlighted fields and try again.",
+    noteSubmittedByCitizen: "Complaint submitted by citizen",
+    noteOfficerStartedWork: "Officer started work on complaint",
+    noteAssignedByAdmin: "Complaint manually assigned by administrator",
   },
 };

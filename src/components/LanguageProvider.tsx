@@ -1,6 +1,7 @@
 "use client";
 
 import React, {
+  Suspense,
   createContext,
   useCallback,
   useContext,
@@ -8,6 +9,7 @@ import React, {
   useMemo,
   useSyncExternalStore,
 } from "react";
+import { usePathname } from "next/navigation";
 import {
   DEFAULT_LOCALE,
   getDictionary,
@@ -67,6 +69,59 @@ function getServerLocaleSnapshot(): Locale {
   return DEFAULT_LOCALE;
 }
 
+function applyDocumentLocaleMeta(locale: Locale, dictionary: TranslationDictionary) {
+  if (typeof document === "undefined") return;
+  document.documentElement.lang = locale;
+  document.title = `${dictionary.meta.brand} | ${dictionary.meta.tagline}`;
+  const metaDesc = document.querySelector('meta[name="description"]');
+  if (metaDesc) {
+    metaDesc.setAttribute("content", dictionary.meta.description);
+  }
+}
+
+function DocumentLocaleSync({
+  locale,
+  dictionary,
+}: {
+  locale: Locale;
+  dictionary: TranslationDictionary;
+}) {
+  const pathname = usePathname();
+  useEffect(() => {
+    const expectedTitle = `${dictionary.meta.brand} | ${dictionary.meta.tagline}`;
+    applyDocumentLocaleMeta(locale, dictionary);
+
+    // Next.js App Router metadata streaming can overwrite <title> after initial hydration.
+    // Observe <head> briefly / on updates so document.title stays synchronized with active locale.
+    const head = document.head;
+    if (!head || typeof MutationObserver === "undefined") {
+      return;
+    }
+    const observer = new MutationObserver(() => {
+      if (document.documentElement.lang !== locale) {
+        document.documentElement.lang = locale;
+      }
+      if (document.title !== expectedTitle) {
+        document.title = expectedTitle;
+      }
+      const metaDesc = document.querySelector('meta[name="description"]');
+      if (
+        metaDesc &&
+        metaDesc.getAttribute("content") !== dictionary.meta.description
+      ) {
+        metaDesc.setAttribute("content", dictionary.meta.description);
+      }
+    });
+    observer.observe(head, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    });
+    return () => observer.disconnect();
+  }, [locale, dictionary, pathname]);
+  return null;
+}
+
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
   const locale = useSyncExternalStore(
     subscribeLocaleStore,
@@ -77,17 +132,12 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   const dictionary = useMemo(() => getDictionary(locale), [locale]);
 
   useEffect(() => {
-    document.documentElement.lang = locale;
-    document.title = `${dictionary.meta.brand} | ${dictionary.meta.tagline}`;
+    applyDocumentLocaleMeta(locale, dictionary);
   }, [locale, dictionary]);
 
   const setLocale = useCallback((nextLocale: Locale) => {
     writeStoredLocale(nextLocale);
-    if (typeof document !== "undefined") {
-      const nextDict = getDictionary(nextLocale);
-      document.documentElement.lang = nextLocale;
-      document.title = `${nextDict.meta.brand} | ${nextDict.meta.tagline}`;
-    }
+    applyDocumentLocaleMeta(nextLocale, getDictionary(nextLocale));
     notifyLocaleListeners();
   }, []);
 
@@ -107,6 +157,9 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <LanguageContext.Provider value={value}>
+      <Suspense fallback={null}>
+        <DocumentLocaleSync locale={locale} dictionary={dictionary} />
+      </Suspense>
       {children}
     </LanguageContext.Provider>
   );

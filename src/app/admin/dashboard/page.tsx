@@ -26,6 +26,7 @@ import {
   translatePriority,
   translateStatus,
 } from "@/lib/i18n";
+import { localizeApiError } from "@/lib/i18n/dynamicHelpers";
 import { getSocket } from "@/lib/socket";
 
 function getStatusPillClass(status: string): string {
@@ -58,7 +59,7 @@ export default function AdminDashboardPage() {
         void refreshAuth();
         return;
       }
-      setError(err instanceof Error ? err.message : t.common.unavailable);
+      setError(localizeApiError(locale, err, t.common.unavailable));
     } finally {
       setLoading(false);
     }
@@ -80,7 +81,7 @@ export default function AdminDashboardPage() {
             void refreshAuth();
             return;
           }
-          const msg = err instanceof Error ? err.message : t.common.unavailable;
+          const msg = localizeApiError(locale, err, t.common.unavailable);
           setError(msg);
         })
         .finally(() => {
@@ -451,7 +452,7 @@ export default function AdminDashboardPage() {
               href="/map"
               className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs font-medium text-[#187C68] transition-colors hover:text-[#123C3A]"
             >
-              <span>{locale === "hi" ? "लाइव मैप" : "Open Live Map"}</span>
+              <span>{t.admin.openLiveMap}</span>
               <span aria-hidden="true">→</span>
             </Link>
           </div>
