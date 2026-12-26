@@ -748,6 +748,21 @@ export const hiDictionary: TranslationDictionary = {
       "डेटाबेस में अभी 0 कॉन्फ़िगर किए गए वार्ड हैं। शिकायतें रूट करने से पहले आधिकारिक स्वीकृत वार्ड सीमाएँ इम्पोर्ट करें।",
     tableWard: "वार्ड / क्षेत्र",
     openManualReview: "मैनुअल समीक्षा",
+    addWardButton: "आधिकारिक वार्ड जोड़ें",
+    createWardTitle: "आधिकारिक वार्ड बनाएँ",
+    createWardSubtitle:
+      "स्वीकृत GeoJSON Polygon या MultiPolygon निर्देशांक का उपयोग करके सत्यापित नगर वार्ड जोड़ें।",
+    wardNameLabel: "वार्ड का नाम",
+    wardCodeLabel: "वार्ड कोड",
+    wardBoundaryLabel: "GeoJSON सीमा (Polygon / MultiPolygon)",
+    wardBoundaryHint:
+      "[longitude, latitude] क्रम में बंद रिंग (closed linear ring) उपयोग करें। DEMO-/TEST- कोड अनुमत नहीं हैं।",
+    wardOfficerOptionalLabel: "सक्रिय अधिकारी असाइन करें (वैकल्पिक)",
+    createWardSubmit: "आधिकारिक वार्ड सहेजें",
+    creatingWardSubmit: "वार्ड सहेजा जा रहा है...",
+    wardCreatedSuccess: "आधिकारिक वार्ड '{ward}' सफलतापूर्वक बनाया गया।",
+    demoOrTestCodeRejected:
+      "DEMO- और TEST- कोड आधिकारिक प्रोडक्शन वार्ड के रूप में नहीं बनाए जा सकते।",
   },
   notifications: {
     title: "सूचनाएँ",

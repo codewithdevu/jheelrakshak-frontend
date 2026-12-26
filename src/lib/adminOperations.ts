@@ -176,3 +176,110 @@ export function resolveManualReviewViewState(params: {
   if (params.complaints.length === 0) return "empty";
   return "ready";
 }
+
+function isValidCoordPair(pair: unknown): pair is [number, number] {
+  return (
+    Array.isArray(pair) &&
+    pair.length >= 2 &&
+    typeof pair[0] === "number" &&
+    typeof pair[1] === "number" &&
+    Number.isFinite(pair[0]) &&
+    Number.isFinite(pair[1]) &&
+    pair[0] >= -180 &&
+    pair[0] <= 180 &&
+    pair[1] >= -90 &&
+    pair[1] <= 90
+  );
+}
+
+function isValidLinearRing(ring: unknown): boolean {
+  if (!Array.isArray(ring) || ring.length < 4) return false;
+  if (!ring.every(isValidCoordPair)) return false;
+  const first = ring[0];
+  const last = ring[ring.length - 1];
+  return first[0] === last[0] && first[1] === last[1];
+}
+
+function isValidPolygonCoords(coords: unknown): boolean {
+  return (
+    Array.isArray(coords) &&
+    coords.length > 0 &&
+    coords.every(isValidLinearRing)
+  );
+}
+
+/**
+ * Validates raw GeoJSON Polygon/MultiPolygon JSON submitted by an admin
+ * before calling POST /api/admin/wards.
+ */
+export function parseWardBoundaryJson(
+  rawJson: string
+):
+  | {
+      valid: true;
+      boundary: { type: "Polygon" | "MultiPolygon"; coordinates: unknown };
+    }
+  | { valid: false; message: string } {
+  const trimmed = rawJson.trim();
+  if (!trimmed) {
+    return {
+      valid: false,
+      message: "GeoJSON Polygon or MultiPolygon boundary is required.",
+    };
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(trimmed);
+  } catch {
+    return {
+      valid: false,
+      message: "Boundary must be valid JSON.",
+    };
+  }
+
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    return {
+      valid: false,
+      message: "Boundary JSON must be a GeoJSON geometry object.",
+    };
+  }
+
+  const obj = parsed as { type?: unknown; coordinates?: unknown };
+  if (obj.type === "Polygon") {
+    if (!isValidPolygonCoords(obj.coordinates)) {
+      return {
+        valid: false,
+        message:
+          "Invalid Polygon coordinates. Use closed rings in [longitude, latitude] order.",
+      };
+    }
+    return {
+      valid: true,
+      boundary: { type: "Polygon", coordinates: obj.coordinates },
+    };
+  }
+
+  if (obj.type === "MultiPolygon") {
+    if (
+      !Array.isArray(obj.coordinates) ||
+      obj.coordinates.length === 0 ||
+      !obj.coordinates.every(isValidPolygonCoords)
+    ) {
+      return {
+        valid: false,
+        message:
+          "Invalid MultiPolygon coordinates. Use closed rings in [longitude, latitude] order.",
+      };
+    }
+    return {
+      valid: true,
+      boundary: { type: "MultiPolygon", coordinates: obj.coordinates },
+    };
+  }
+
+  return {
+    valid: false,
+    message: 'GeoJSON "type" must be "Polygon" or "MultiPolygon".',
+  };
+}

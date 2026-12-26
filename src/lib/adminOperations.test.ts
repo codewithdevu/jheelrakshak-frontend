@@ -7,6 +7,7 @@ import {
   formatComplaintCoordinates,
   getActiveOfficersForWard,
   getInitialManualSelection,
+  parseWardBoundaryJson,
   resolveManualReviewViewState,
   validateManualAssignmentInput,
   validateOfficerWardAssignment,
@@ -298,5 +299,78 @@ test("5. Manual Review display formatters and view state resolver handle loading
       complaints: [MANUAL_COMPLAINT],
     }),
     "ready"
+  );
+});
+
+test("6. parseWardBoundaryJson validates official Polygon/MultiPolygon GeoJSON and rejects malformed input", () => {
+  const validPoly = JSON.stringify({
+    type: "Polygon",
+    coordinates: [
+      [
+        [73.68, 24.58],
+        [73.69, 24.58],
+        [73.69, 24.59],
+        [73.68, 24.59],
+        [73.68, 24.58],
+      ],
+    ],
+  });
+  assert.equal(parseWardBoundaryJson(validPoly).valid, true);
+
+  const validMulti = JSON.stringify({
+    type: "MultiPolygon",
+    coordinates: [
+      [
+        [
+          [73.7, 24.57],
+          [73.71, 24.57],
+          [73.71, 24.58],
+          [73.7, 24.57],
+        ],
+      ],
+    ],
+  });
+  assert.equal(parseWardBoundaryJson(validMulti).valid, true);
+
+  assert.equal(parseWardBoundaryJson("").valid, false);
+  assert.equal(parseWardBoundaryJson("{bad json").valid, false);
+  assert.equal(
+    parseWardBoundaryJson(JSON.stringify({ type: "Point", coordinates: [73.68, 24.58] }))
+      .valid,
+    false
+  );
+  // Unclosed ring
+  assert.equal(
+    parseWardBoundaryJson(
+      JSON.stringify({
+        type: "Polygon",
+        coordinates: [
+          [
+            [73.68, 24.58],
+            [73.69, 24.58],
+            [73.69, 24.59],
+            [73.68, 24.59],
+          ],
+        ],
+      })
+    ).valid,
+    false
+  );
+  // Out-of-range latitude
+  assert.equal(
+    parseWardBoundaryJson(
+      JSON.stringify({
+        type: "Polygon",
+        coordinates: [
+          [
+            [73.68, 95],
+            [73.69, 24.58],
+            [73.69, 24.59],
+            [73.68, 95],
+          ],
+        ],
+      })
+    ).valid,
+    false
   );
 });

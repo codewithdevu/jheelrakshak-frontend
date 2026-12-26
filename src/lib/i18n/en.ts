@@ -746,6 +746,21 @@ export const enDictionary: TranslationDictionary = {
       "Database currently contains 0 configured wards. Import official approved ward boundaries before routing complaints.",
     tableWard: "Ward / Zone",
     openManualReview: "Manual Review",
+    addWardButton: "Add Official Ward",
+    createWardTitle: "Create Official Ward",
+    createWardSubtitle:
+      "Add a validated municipal ward using approved GeoJSON Polygon or MultiPolygon coordinates.",
+    wardNameLabel: "Ward Name",
+    wardCodeLabel: "Ward Code",
+    wardBoundaryLabel: "GeoJSON Boundary (Polygon / MultiPolygon)",
+    wardBoundaryHint:
+      "Must use closed linear rings in [longitude, latitude] order. DEMO-/TEST- codes are not permitted.",
+    wardOfficerOptionalLabel: "Assign Active Officer (Optional)",
+    createWardSubmit: "Save Official Ward",
+    creatingWardSubmit: "Saving Ward...",
+    wardCreatedSuccess: "Official ward '{ward}' created successfully.",
+    demoOrTestCodeRejected:
+      "DEMO- and TEST- ward codes cannot be created as official production wards.",
   },
   notifications: {
     title: "Notifications",
