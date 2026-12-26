@@ -177,7 +177,7 @@ export function CitizenLayout({ children }: { children: React.ReactNode }) {
       : reportActive
         ? t.nav.reportIssue
         : isCitizenNavItemActive("/citizen/complaints", pathname)
-          ? t.nav.myComplaints
+          ? null
           : isCitizenNavItemActive("/citizen/notifications", pathname)
             ? t.nav.notifications
             : mapActive
@@ -414,9 +414,11 @@ export function CitizenLayout({ children }: { children: React.ReactNode }) {
                 </Link>
               </div>
 
-              <p className="hidden truncate font-sans text-lg font-semibold tracking-tight text-[#123C3A] lg:block xl:text-xl">
-                {headerTitle}
-              </p>
+              {headerTitle && (
+                <p className="hidden truncate font-sans text-lg font-semibold tracking-tight text-[#123C3A] lg:block xl:text-xl">
+                  {headerTitle}
+                </p>
+              )}
             </div>
 
             {/* Right: Citizen role pill + single Deep Teal primary CTA (+ mobile menu toggle) */}
