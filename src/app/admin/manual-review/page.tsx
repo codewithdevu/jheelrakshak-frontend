@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   AlertCircle,
@@ -61,6 +61,13 @@ export default function AdminManualReviewPage() {
   const { refreshAuth } = useAuth();
   const { locale, t } = useLanguage();
   const { pushToast } = useToast();
+  const localeRef = useRef(locale);
+  const unavailableRef = useRef(t.common.unavailable);
+
+  useEffect(() => {
+    localeRef.current = locale;
+    unavailableRef.current = t.common.unavailable;
+  }, [locale, t.common.unavailable]);
 
   const [complaints, setComplaints] = useState<Complaint[]>([]);
   const [wards, setWards] = useState<AdminWard[]>([]);
@@ -140,16 +147,19 @@ export default function AdminManualReviewPage() {
           void refreshAuth();
           return;
         }
-        setLoadError(localizeApiError(locale, err, t.common.unavailable));
+        setLoadError(
+          localizeApiError(localeRef.current, err, unavailableRef.current)
+        );
       } finally {
         setLoading(false);
       }
     },
-    [refreshAuth, syncSelections, t.common.unavailable]
+    [refreshAuth, syncSelections]
   );
 
   useEffect(() => {
     let active = true;
+    let refreshTimer: ReturnType<typeof setTimeout> | null = null;
     Promise.all([
       adminApi.getManualReviewComplaints(),
       adminApi.listWards(),
@@ -172,7 +182,9 @@ export default function AdminManualReviewPage() {
           void refreshAuth();
           return;
         }
-        setLoadError(localizeApiError(locale, err, t.common.unavailable));
+        setLoadError(
+          localizeApiError(localeRef.current, err, unavailableRef.current)
+        );
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -180,17 +192,28 @@ export default function AdminManualReviewPage() {
 
     const socket = getSocket();
     const onRefresh = () => {
-      void loadQueue(true);
+      if (refreshTimer) {
+        clearTimeout(refreshTimer);
+      }
+      refreshTimer = setTimeout(() => {
+        refreshTimer = null;
+        if (active) {
+          void loadQueue(true);
+        }
+      }, 300);
     };
     socket.on("complaint.manual_review_required", onRefresh);
     socket.on("complaint.assigned", onRefresh);
 
     return () => {
       active = false;
+      if (refreshTimer) {
+        clearTimeout(refreshTimer);
+      }
       socket.off("complaint.manual_review_required", onRefresh);
       socket.off("complaint.assigned", onRefresh);
     };
-  }, [loadQueue, refreshAuth, syncSelections, t.common.unavailable]);
+  }, [loadQueue, refreshAuth, syncSelections]);
 
   function handleWardChange(complaintId: string, nextWardId: string) {
     const matchingOfficers = getActiveOfficersForWard(officers, nextWardId);

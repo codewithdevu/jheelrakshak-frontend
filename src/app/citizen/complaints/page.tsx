@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   AlertCircle,
@@ -89,6 +89,8 @@ function ComplaintThumbnail({
     <img
       src={src}
       alt={alt}
+      loading="lazy"
+      decoding="async"
       onError={() => setFailed(true)}
       className="h-16 w-16 shrink-0 rounded-xl object-cover ring-1 ring-[#123C3A]/10"
     />
@@ -98,6 +100,13 @@ function ComplaintThumbnail({
 export default function CitizenComplaintsListPage() {
   const { refreshAuth } = useAuth();
   const { locale, t } = useLanguage();
+  const localeRef = useRef(locale);
+  const unavailableRef = useRef(t.common.unavailable);
+
+  useEffect(() => {
+    localeRef.current = locale;
+    unavailableRef.current = t.common.unavailable;
+  }, [locale, t.common.unavailable]);
   const [complaints, setComplaints] = useState<Complaint[]>([]);
   const [statusFilter, setStatusFilter] = useState<CitizenStatusFilter>("all");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
@@ -125,11 +134,13 @@ export default function CitizenComplaintsListPage() {
         void refreshAuth();
         return;
       }
-      setError(localizeApiError(locale, err, t.common.unavailable));
+      setError(
+        localizeApiError(localeRef.current, err, unavailableRef.current)
+      );
     } finally {
       setLoading(false);
     }
-  }, [locale, refreshAuth, t.common.unavailable]);
+  }, [refreshAuth]);
 
   useEffect(() => {
     let active = true;
@@ -147,7 +158,9 @@ export default function CitizenComplaintsListPage() {
           void refreshAuth();
           return;
         }
-        setError(localizeApiError(locale, err, t.common.unavailable));
+        setError(
+          localizeApiError(localeRef.current, err, unavailableRef.current)
+        );
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -155,7 +168,7 @@ export default function CitizenComplaintsListPage() {
     return () => {
       active = false;
     };
-  }, [refreshAuth, t.common.unavailable]);
+  }, [refreshAuth]);
 
   const filteredComplaints = useMemo(() => {
     const byStatus = filterCitizenComplaints(complaints, statusFilter);

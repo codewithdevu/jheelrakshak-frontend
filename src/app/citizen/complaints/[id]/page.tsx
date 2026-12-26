@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
@@ -34,6 +34,13 @@ function ComplaintDetailContent() {
   const params = useParams<{ id: string }>();
   const { refreshAuth } = useAuth();
   const { locale, t } = useLanguage();
+  const localeRef = useRef(locale);
+  const notFoundRef = useRef(t.citizen.complaintNotFound);
+
+  useEffect(() => {
+    localeRef.current = locale;
+    notFoundRef.current = t.citizen.complaintNotFound;
+  }, [locale, t.citizen.complaintNotFound]);
   const [complaint, setComplaint] = useState<Complaint | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -51,15 +58,15 @@ function ComplaintDetailContent() {
         return;
       }
       const message = localizeApiError(
-        locale,
+        localeRef.current,
         err,
-        t.citizen.complaintNotFound
+        notFoundRef.current
       );
       setError(message);
     } finally {
       setLoading(false);
     }
-  }, [locale, params.id, refreshAuth, t.citizen.complaintNotFound]);
+  }, [params.id, refreshAuth]);
 
   useEffect(() => {
     let active = true;
@@ -76,9 +83,9 @@ function ComplaintDetailContent() {
           return;
         }
         const message = localizeApiError(
-          locale,
+          localeRef.current,
           err,
-          t.citizen.complaintNotFound
+          notFoundRef.current
         );
         setError(message);
       } finally {
@@ -88,24 +95,32 @@ function ComplaintDetailContent() {
     void load();
 
     const socket = getSocket();
+    let sawInitialConnect = socket.connected;
+    const onConnect = () => {
+      if (!sawInitialConnect) {
+        sawInitialConnect = true;
+        return;
+      }
+      void load();
+    };
     const onComplaintEvent = (payload: { mongoId?: string }) => {
       if (!payload?.mongoId || payload.mongoId === params.id) {
         void load();
       }
     };
-    socket.on("connect", load);
+    socket.on("connect", onConnect);
     socket.on("complaint.assigned", onComplaintEvent);
     socket.on("complaint.manual_review_required", onComplaintEvent);
     socket.on("complaint.status_updated", onComplaintEvent);
 
     return () => {
       active = false;
-      socket.off("connect", load);
+      socket.off("connect", onConnect);
       socket.off("complaint.assigned", onComplaintEvent);
       socket.off("complaint.manual_review_required", onComplaintEvent);
       socket.off("complaint.status_updated", onComplaintEvent);
     };
-  }, [params.id, refreshAuth, t.citizen.complaintNotFound]);
+  }, [params.id, refreshAuth]);
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6">
@@ -237,6 +252,8 @@ function ComplaintDetailContent() {
                     <img
                       src={complaint.beforeImage}
                       alt={t.citizen.beforeEvidence}
+                      loading="lazy"
+                      decoding="async"
                       className="max-h-96 w-full rounded-xl border border-[#DCD8CD] bg-[#EEEAE0] object-cover"
                     />
                   </div>

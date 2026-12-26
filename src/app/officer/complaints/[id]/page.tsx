@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
@@ -63,6 +63,13 @@ function OfficerComplaintDetailContent() {
   const { refreshAuth } = useAuth();
   const { locale, t } = useLanguage();
   const { pushToast } = useToast();
+  const localeRef = useRef(locale);
+  const notFoundRef = useRef(t.citizen.complaintNotFound);
+
+  useEffect(() => {
+    localeRef.current = locale;
+    notFoundRef.current = t.citizen.complaintNotFound;
+  }, [locale, t.citizen.complaintNotFound]);
 
   const [complaint, setComplaint] = useState<Complaint | null>(null);
   const [loading, setLoading] = useState(true);
@@ -92,11 +99,13 @@ function OfficerComplaintDetailContent() {
         void refreshAuth();
         return;
       }
-      setError(localizeApiError(locale, err, t.citizen.complaintNotFound));
+      setError(
+        localizeApiError(localeRef.current, err, notFoundRef.current)
+      );
     } finally {
       setLoading(false);
     }
-  }, [locale, params.id, refreshAuth, t.citizen.complaintNotFound]);
+  }, [params.id, refreshAuth]);
 
   useEffect(() => {
     let active = true;
@@ -114,7 +123,7 @@ function OfficerComplaintDetailContent() {
           return;
         }
         setError(
-          localizeApiError(locale, err, t.citizen.complaintNotFound)
+          localizeApiError(localeRef.current, err, notFoundRef.current)
         );
       })
       .finally(() => {
@@ -123,7 +132,7 @@ function OfficerComplaintDetailContent() {
     return () => {
       active = false;
     };
-  }, [locale, params.id, refreshAuth, t.citizen.complaintNotFound]);
+  }, [params.id, refreshAuth]);
 
   async function handleStartWork() {
     if (!complaint) return;
@@ -462,6 +471,8 @@ function OfficerComplaintDetailContent() {
                     <img
                       src={complaint.beforeImage}
                       alt={t.officer.citizenEvidenceAlt}
+                      loading="lazy"
+                      decoding="async"
                       className="h-full w-full object-cover"
                     />
                   </div>

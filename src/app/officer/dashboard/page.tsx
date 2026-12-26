@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   AlertCircle,
@@ -56,6 +56,12 @@ export default function OfficerDashboardPage() {
   const [error, setError] = useState<string | null>(null);
 
   const dateLocale = locale === "hi" ? "hi-IN" : "en-IN";
+  const localeRef = useRef(locale);
+  const unavailableRef = useRef(t.common.unavailable);
+  useEffect(() => {
+    localeRef.current = locale;
+    unavailableRef.current = t.common.unavailable;
+  }, [locale, t.common.unavailable]);
 
   const reloadAssigned = useCallback(async () => {
     try {
@@ -68,14 +74,15 @@ export default function OfficerDashboardPage() {
         void refreshAuth();
         return;
       }
-      setError(localizeApiError(locale, err, t.common.unavailable));
+      setError(localizeApiError(localeRef.current, err, unavailableRef.current));
     } finally {
       setLoading(false);
     }
-  }, [locale, refreshAuth, t.common.unavailable]);
+  }, [refreshAuth]);
 
   useEffect(() => {
     let active = true;
+    let refreshTimer: ReturnType<typeof setTimeout> | null = null;
     async function load() {
       try {
         const compRes = await complaintsApi.getAssigned();
@@ -89,7 +96,11 @@ export default function OfficerDashboardPage() {
           void refreshAuth();
           return;
         }
-        const msg = localizeApiError(locale, err, t.common.unavailable);
+        const msg = localizeApiError(
+          localeRef.current,
+          err,
+          unavailableRef.current
+        );
         setError(msg);
       } finally {
         if (active) setLoading(false);
@@ -98,17 +109,30 @@ export default function OfficerDashboardPage() {
     void load();
 
     const socket = getSocket();
-    const onAssigned = () => {
-      void load();
+    let hasConnectedOnce = socket.connected;
+    const scheduleRefresh = () => {
+      if (refreshTimer) return;
+      refreshTimer = setTimeout(() => {
+        refreshTimer = null;
+        void load();
+      }, 250);
     };
-    socket.on("connect", load);
-    socket.on("complaint.assigned", onAssigned);
+    const onReconnect = () => {
+      if (!hasConnectedOnce) {
+        hasConnectedOnce = true;
+        return;
+      }
+      scheduleRefresh();
+    };
+    socket.on("connect", onReconnect);
+    socket.on("complaint.assigned", scheduleRefresh);
     return () => {
       active = false;
-      socket.off("connect", load);
-      socket.off("complaint.assigned", onAssigned);
+      if (refreshTimer) clearTimeout(refreshTimer);
+      socket.off("connect", onReconnect);
+      socket.off("complaint.assigned", scheduleRefresh);
     };
-  }, [refreshAuth, t.common.unavailable]);
+  }, [refreshAuth]);
 
   const metrics = [
     {
