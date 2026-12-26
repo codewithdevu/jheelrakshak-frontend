@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -19,8 +18,10 @@ import { AnimatedCounter } from "@/components/AnimatedCounter";
 import { useLanguage } from "@/components/LanguageProvider";
 import { PublicHeader } from "@/components/PublicHeader";
 import { RevealOnScroll } from "@/components/RevealOnScroll";
+import { SiteImage } from "@/components/SiteImage";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PublicComplaint, publicApi } from "@/lib/api";
+import { SITE_IMAGES } from "@/lib/siteImages";
 
 function MapPreviewSkeleton() {
   return (
@@ -187,8 +188,8 @@ export default function HomePage() {
         className="relative w-full overflow-hidden bg-[#E6F1EF]"
       >
         <div className="relative min-h-[100svh] w-full">
-          <Image
-            src="/images/fateh-sagar-lake-udaipur.jpeg"
+          <SiteImage
+            asset={SITE_IMAGES.fatehSagarHero}
             alt={t.landing.heroImageAlt}
             fill
             priority
