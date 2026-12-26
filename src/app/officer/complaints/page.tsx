@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -46,8 +46,21 @@ export default function OfficerComplaintsPage() {
   const [status, setStatus] = useState("");
   const [priority, setPriority] = useState("");
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const localeRef = useRef(locale);
+  const unavailableRef = useRef(t.common.unavailable);
+
+  useEffect(() => {
+    localeRef.current = locale;
+    unavailableRef.current = t.common.unavailable;
+  }, [locale, t.common.unavailable]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(search), 250);
+    return () => clearTimeout(timer);
+  }, [search]);
 
   const dateLocale = locale === "hi" ? "hi-IN" : "en-IN";
   const hasFilters = Boolean(status || priority || search.trim());
@@ -59,7 +72,7 @@ export default function OfficerComplaintsPage() {
       const res = await complaintsApi.getAssigned({
         status: status || undefined,
         priority: priority || undefined,
-        search: search || undefined,
+        search: debouncedSearch || undefined,
       });
       setComplaints(res.data.complaints);
     } catch (err) {
@@ -67,11 +80,11 @@ export default function OfficerComplaintsPage() {
         void refreshAuth();
         return;
       }
-      setError(localizeApiError(locale, err, t.common.unavailable));
+      setError(localizeApiError(localeRef.current, err, unavailableRef.current));
     } finally {
       setLoading(false);
     }
-  }, [locale, status, priority, search, refreshAuth, t.common.unavailable]);
+  }, [status, priority, debouncedSearch, refreshAuth]);
 
   useEffect(() => {
     let active = true;
@@ -79,7 +92,7 @@ export default function OfficerComplaintsPage() {
       .getAssigned({
         status: status || undefined,
         priority: priority || undefined,
-        search: search || undefined,
+        search: debouncedSearch || undefined,
       })
       .then((res) => {
         if (!active) return;
@@ -92,7 +105,7 @@ export default function OfficerComplaintsPage() {
           void refreshAuth();
           return;
         }
-        setError(localizeApiError(locale, err, t.common.unavailable));
+        setError(localizeApiError(localeRef.current, err, unavailableRef.current));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -100,7 +113,7 @@ export default function OfficerComplaintsPage() {
     return () => {
       active = false;
     };
-  }, [locale, status, priority, search, refreshAuth, t.common.unavailable]);
+  }, [status, priority, debouncedSearch, refreshAuth]);
 
   function clearFilters() {
     setStatus("");

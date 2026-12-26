@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
   CheckCircle2,
@@ -32,6 +32,13 @@ export default function AdminOfficersPage() {
   const { refreshAuth } = useAuth();
   const { locale, t } = useLanguage();
   const { pushToast } = useToast();
+  const localeRef = useRef(locale);
+  const unavailableRef = useRef(t.common.unavailable);
+
+  useEffect(() => {
+    localeRef.current = locale;
+    unavailableRef.current = t.common.unavailable;
+  }, [locale, t.common.unavailable]);
 
   const [officers, setOfficers] = useState<AdminOfficer[]>([]);
   const [wards, setWards] = useState<AdminWard[]>([]);
@@ -76,11 +83,13 @@ export default function AdminOfficersPage() {
         void refreshAuth();
         return;
       }
-      setLoadError(localizeApiError(locale, err, t.common.unavailable));
+      setLoadError(
+        localizeApiError(localeRef.current, err, unavailableRef.current)
+      );
     } finally {
       setLoading(false);
     }
-  }, [refreshAuth, syncDraftsFromOfficers, t.common.unavailable]);
+  }, [refreshAuth, syncDraftsFromOfficers]);
 
   useEffect(() => {
     let active = true;
@@ -98,7 +107,9 @@ export default function AdminOfficersPage() {
           void refreshAuth();
           return;
         }
-        setLoadError(localizeApiError(locale, err, t.common.unavailable));
+        setLoadError(
+          localizeApiError(localeRef.current, err, unavailableRef.current)
+        );
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -106,7 +117,7 @@ export default function AdminOfficersPage() {
     return () => {
       active = false;
     };
-  }, [refreshAuth, syncDraftsFromOfficers, t.common.unavailable]);
+  }, [refreshAuth, syncDraftsFromOfficers]);
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();

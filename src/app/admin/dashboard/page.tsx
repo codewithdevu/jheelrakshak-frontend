@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   AlertCircle,
@@ -47,6 +47,12 @@ export default function AdminDashboardPage() {
   const [error, setError] = useState<string | null>(null);
 
   const dateLocale = locale === "hi" ? "hi-IN" : "en-IN";
+  const localeRef = useRef(locale);
+  const unavailableRef = useRef(t.common.unavailable);
+  useEffect(() => {
+    localeRef.current = locale;
+    unavailableRef.current = t.common.unavailable;
+  }, [locale, t.common.unavailable]);
 
   const loadAnalytics = useCallback(async () => {
     setLoading(true);
@@ -59,14 +65,15 @@ export default function AdminDashboardPage() {
         void refreshAuth();
         return;
       }
-      setError(localizeApiError(locale, err, t.common.unavailable));
+      setError(localizeApiError(localeRef.current, err, unavailableRef.current));
     } finally {
       setLoading(false);
     }
-  }, [refreshAuth, t.common.unavailable]);
+  }, [refreshAuth]);
 
   useEffect(() => {
     let active = true;
+    let refreshTimer: ReturnType<typeof setTimeout> | null = null;
     function load() {
       adminApi
         .getAnalytics()
@@ -81,7 +88,11 @@ export default function AdminDashboardPage() {
             void refreshAuth();
             return;
           }
-          const msg = localizeApiError(locale, err, t.common.unavailable);
+          const msg = localizeApiError(
+            localeRef.current,
+            err,
+            unavailableRef.current
+          );
           setError(msg);
         })
         .finally(() => {
@@ -91,21 +102,37 @@ export default function AdminDashboardPage() {
 
     load();
     const socket = getSocket();
-    socket.on("connect", load);
-    socket.on("complaint.received", load);
-    socket.on("complaint.assigned", load);
-    socket.on("complaint.manual_review_required", load);
-    socket.on("complaint.status_updated", load);
+    let hasConnectedOnce = socket.connected;
+    const scheduleRefresh = () => {
+      if (refreshTimer) return;
+      refreshTimer = setTimeout(() => {
+        refreshTimer = null;
+        load();
+      }, 300);
+    };
+    const onReconnect = () => {
+      if (!hasConnectedOnce) {
+        hasConnectedOnce = true;
+        return;
+      }
+      scheduleRefresh();
+    };
+    socket.on("connect", onReconnect);
+    socket.on("complaint.received", scheduleRefresh);
+    socket.on("complaint.assigned", scheduleRefresh);
+    socket.on("complaint.manual_review_required", scheduleRefresh);
+    socket.on("complaint.status_updated", scheduleRefresh);
 
     return () => {
       active = false;
-      socket.off("connect", load);
-      socket.off("complaint.received", load);
-      socket.off("complaint.assigned", load);
-      socket.off("complaint.manual_review_required", load);
-      socket.off("complaint.status_updated", load);
+      if (refreshTimer) clearTimeout(refreshTimer);
+      socket.off("connect", onReconnect);
+      socket.off("complaint.received", scheduleRefresh);
+      socket.off("complaint.assigned", scheduleRefresh);
+      socket.off("complaint.manual_review_required", scheduleRefresh);
+      socket.off("complaint.status_updated", scheduleRefresh);
     };
-  }, [refreshAuth, t.common.unavailable]);
+  }, [refreshAuth]);
 
   const s = data?.summary;
   const officialWardStats =

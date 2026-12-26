@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { preconnect } from "react-dom";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -85,6 +85,13 @@ const OfficerComplaintsMap = dynamic(
 export default function OfficerMapPage() {
   const { refreshAuth } = useAuth();
   const { locale, t } = useLanguage();
+  const localeRef = useRef(locale);
+  const unavailableRef = useRef(t.common.unavailable);
+
+  useEffect(() => {
+    localeRef.current = locale;
+    unavailableRef.current = t.common.unavailable;
+  }, [locale, t.common.unavailable]);
   const [complaints, setComplaints] = useState<Complaint[]>([]);
   const [status, setStatus] = useState("");
   const [loading, setLoading] = useState(true);
@@ -125,11 +132,13 @@ export default function OfficerMapPage() {
         void refreshAuth();
         return;
       }
-      setError(localizeApiError(locale, err, t.common.unavailable));
+      setError(
+        localizeApiError(localeRef.current, err, unavailableRef.current)
+      );
     } finally {
       setLoading(false);
     }
-  }, [locale, status, refreshAuth, t.common.unavailable]);
+  }, [status, refreshAuth]);
 
   useEffect(() => {
     let active = true;
@@ -146,7 +155,9 @@ export default function OfficerMapPage() {
           void refreshAuth();
           return;
         }
-        setError(localizeApiError(locale, err, t.common.unavailable));
+        setError(
+          localizeApiError(localeRef.current, err, unavailableRef.current)
+        );
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -154,7 +165,7 @@ export default function OfficerMapPage() {
     return () => {
       active = false;
     };
-  }, [locale, status, refreshAuth, t.common.unavailable]);
+  }, [status, refreshAuth]);
 
   function handleLakeJump(lake: LakePreset) {
     setActiveLakeId(lake.id);
@@ -457,6 +468,8 @@ export default function OfficerMapPage() {
               <img
                 src={selectedComplaint.beforeImage}
                 alt={t.officer.citizenEvidenceAlt}
+                loading="lazy"
+                decoding="async"
                 className="h-full w-full object-cover"
               />
               {selectedComplaint.wardName && (

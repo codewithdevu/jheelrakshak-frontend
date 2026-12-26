@@ -5,6 +5,7 @@ import React, {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useState,
 } from "react";
 import { authApi, registerAuthFailureHandler } from "@/lib/api";
@@ -165,21 +166,34 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
   }, [clearLocalSession]);
 
+  const contextValue = useMemo<AuthContextValue>(
+    () => ({
+      user,
+      isLoading,
+      isAuthenticated: Boolean(user),
+      hasServerChecked,
+      authGeneration,
+      error,
+      setUser,
+      refreshAuth,
+      clearLocalSession,
+      logout,
+    }),
+    [
+      user,
+      isLoading,
+      hasServerChecked,
+      authGeneration,
+      error,
+      setUser,
+      refreshAuth,
+      clearLocalSession,
+      logout,
+    ]
+  );
+
   return (
-    <AuthContext.Provider
-      value={{
-        user,
-        isLoading,
-        isAuthenticated: Boolean(user),
-        hasServerChecked,
-        authGeneration,
-        error,
-        setUser,
-        refreshAuth,
-        clearLocalSession,
-        logout,
-      }}
-    >
+    <AuthContext.Provider value={contextValue}>
       {children}
     </AuthContext.Provider>
   );

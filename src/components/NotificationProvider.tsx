@@ -51,19 +51,27 @@ export function NotificationProvider({
     void controller.load();
 
     const socket = getSocket();
+    let hasConnectedOnce = socket.connected;
     const syncOnEvent = () => {
+      void controller.load({ force: true });
+    };
+    const syncOnReconnect = () => {
+      if (!hasConnectedOnce) {
+        hasConnectedOnce = true;
+        return;
+      }
       void controller.load({ force: true });
     };
 
     const events = eventKey ? eventKey.split(",") : [];
-    socket.on("connect", syncOnEvent);
+    socket.on("connect", syncOnReconnect);
     for (const ev of events) {
       socket.on(ev, syncOnEvent);
     }
 
     return () => {
       unsubscribe();
-      socket.off("connect", syncOnEvent);
+      socket.off("connect", syncOnReconnect);
       for (const ev of events) {
         socket.off(ev, syncOnEvent);
       }

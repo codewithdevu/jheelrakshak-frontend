@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { preconnect } from "react-dom";
 import dynamic from "next/dynamic";
 import {
@@ -36,6 +36,13 @@ export default function AdminWardsPage() {
   const { refreshAuth } = useAuth();
   const { locale, t } = useLanguage();
   const { pushToast } = useToast();
+  const localeRef = useRef(locale);
+  const unavailableRef = useRef(t.common.unavailable);
+
+  useEffect(() => {
+    localeRef.current = locale;
+    unavailableRef.current = t.common.unavailable;
+  }, [locale, t.common.unavailable]);
 
   if (getMapTilerKey()) {
     preconnect("https://api.maptiler.com", { crossOrigin: "anonymous" });
@@ -93,11 +100,13 @@ export default function AdminWardsPage() {
         void refreshAuth();
         return;
       }
-      setLoadError(localizeApiError(locale, err, t.common.unavailable));
+      setLoadError(
+        localizeApiError(localeRef.current, err, unavailableRef.current)
+      );
     } finally {
       setLoading(false);
     }
-  }, [refreshAuth, syncDrafts, t.common.unavailable]);
+  }, [refreshAuth, syncDrafts]);
 
   useEffect(() => {
     let active = true;
@@ -115,7 +124,9 @@ export default function AdminWardsPage() {
           void refreshAuth();
           return;
         }
-        setLoadError(localizeApiError(locale, err, t.common.unavailable));
+        setLoadError(
+          localizeApiError(localeRef.current, err, unavailableRef.current)
+        );
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -123,7 +134,7 @@ export default function AdminWardsPage() {
     return () => {
       active = false;
     };
-  }, [refreshAuth, syncDrafts, t.common.unavailable]);
+  }, [refreshAuth, syncDrafts]);
 
   async function handleAssignOfficer(ward: AdminWard) {
     setActionError(null);

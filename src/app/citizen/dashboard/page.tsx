@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -169,6 +169,12 @@ export default function CitizenDashboardPage() {
 
   const dateLocale = locale === "hi" ? "hi-IN" : "en-IN";
   const weekdayLabels = getLocalizedWeekdays(locale);
+  const localeRef = useRef(locale);
+  const unavailableRef = useRef(t.common.unavailable);
+  useEffect(() => {
+    localeRef.current = locale;
+    unavailableRef.current = t.common.unavailable;
+  }, [locale, t.common.unavailable]);
 
   const loadComplaints = useCallback(async () => {
     try {
@@ -181,15 +187,20 @@ export default function CitizenDashboardPage() {
         void refreshAuth();
         return;
       }
-      const message = localizeApiError(locale, err, t.common.unavailable);
+      const message = localizeApiError(
+        localeRef.current,
+        err,
+        unavailableRef.current
+      );
       setError(message);
     } finally {
       setLoading(false);
     }
-  }, [refreshAuth, t.common.unavailable]);
+  }, [refreshAuth]);
 
   useEffect(() => {
     let active = true;
+    let refreshTimer: ReturnType<typeof setTimeout> | null = null;
     async function load() {
       try {
         const res = await complaintsApi.getMy();
@@ -203,7 +214,11 @@ export default function CitizenDashboardPage() {
           void refreshAuth();
           return;
         }
-        const message = localizeApiError(locale, err, t.common.unavailable);
+        const message = localizeApiError(
+          localeRef.current,
+          err,
+          unavailableRef.current
+        );
         setError(message);
       } finally {
         if (active) setLoading(false);
@@ -212,19 +227,35 @@ export default function CitizenDashboardPage() {
     void load();
 
     const socket = getSocket();
-    socket.on("connect", load);
-    socket.on("complaint.assigned", load);
-    socket.on("complaint.manual_review_required", load);
-    socket.on("complaint.status_updated", load);
+    let hasConnectedOnce = socket.connected;
+    const scheduleRefresh = () => {
+      if (refreshTimer) return;
+      refreshTimer = setTimeout(() => {
+        refreshTimer = null;
+        void load();
+      }, 250);
+    };
+    const onReconnect = () => {
+      if (!hasConnectedOnce) {
+        hasConnectedOnce = true;
+        return;
+      }
+      scheduleRefresh();
+    };
+    socket.on("connect", onReconnect);
+    socket.on("complaint.assigned", scheduleRefresh);
+    socket.on("complaint.manual_review_required", scheduleRefresh);
+    socket.on("complaint.status_updated", scheduleRefresh);
 
     return () => {
       active = false;
-      socket.off("connect", load);
-      socket.off("complaint.assigned", load);
-      socket.off("complaint.manual_review_required", load);
-      socket.off("complaint.status_updated", load);
+      if (refreshTimer) clearTimeout(refreshTimer);
+      socket.off("connect", onReconnect);
+      socket.off("complaint.assigned", scheduleRefresh);
+      socket.off("complaint.manual_review_required", scheduleRefresh);
+      socket.off("complaint.status_updated", scheduleRefresh);
     };
-  }, [refreshAuth, t.common.unavailable]);
+  }, [refreshAuth]);
 
   const kpiCards = [
     {
