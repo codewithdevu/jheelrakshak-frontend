@@ -690,6 +690,9 @@ export interface AdminAnalytics {
     resolved: number;
     manualReview: number;
     demoFallback?: number;
+    queued?: number;
+    processing?: number;
+    failed?: number;
     highPriority: number;
     resolutionRate: number;
     avgResolutionHours: number;
@@ -724,8 +727,38 @@ export interface AdminAnalytics {
     status: string;
     priority: string;
     assignmentStatus: string;
+    processingStatus?: string;
+    requiresManualAssignment?: boolean;
     createdAt: string;
   }>;
+}
+
+export interface AdminComplaintsListResponse {
+  complaints: Complaint[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+  summary: {
+    total: number;
+    queued: number;
+    processing: number;
+    completed: number;
+    failed: number;
+    unassigned: number;
+    manualReview: number;
+    assigned: number;
+  };
+}
+
+export interface AdminWardMeta {
+  total: number;
+  activeCount: number;
+  inactiveCount: number;
+  isEmpty: boolean;
+  databaseChecked: boolean;
 }
 
 export interface AdminWard {
@@ -756,8 +789,40 @@ export const adminApi = {
   getAnalytics: () =>
     request<{ success: boolean; data: AdminAnalytics }>("/admin/analytics"),
 
+  listComplaints: (params?: {
+    page?: number;
+    limit?: number;
+    status?: string;
+    processingStatus?: string;
+    assignmentStatus?: string;
+    priority?: string;
+    category?: string;
+    search?: string;
+  }) => {
+    const qs = new URLSearchParams();
+    if (params?.page) qs.set("page", String(params.page));
+    if (params?.limit) qs.set("limit", String(params.limit));
+    if (params?.status) qs.set("status", params.status);
+    if (params?.processingStatus) {
+      qs.set("processingStatus", params.processingStatus);
+    }
+    if (params?.assignmentStatus) {
+      qs.set("assignmentStatus", params.assignmentStatus);
+    }
+    if (params?.priority) qs.set("priority", params.priority);
+    if (params?.category) qs.set("category", params.category);
+    if (params?.search) qs.set("search", params.search);
+    const query = qs.toString();
+    return request<{ success: boolean; data: AdminComplaintsListResponse }>(
+      `/admin/complaints${query ? `?${query}` : ""}`
+    );
+  },
+
   listWards: () =>
-    request<{ success: boolean; data: { wards: AdminWard[] } }>("/admin/wards"),
+    request<{
+      success: boolean;
+      data: { wards: AdminWard[]; meta?: AdminWardMeta };
+    }>("/admin/wards"),
 
   updateWard: (
     id: string,
@@ -803,9 +868,16 @@ export const adminApi = {
     ),
 
   getManualReviewComplaints: () =>
-    request<{ success: boolean; data: { complaints: Complaint[] } }>(
-      "/complaints/manual-review"
-    ),
+    request<{
+      success: boolean;
+      data: {
+        complaints: Complaint[];
+        meta?: {
+          awaitingProcessingCount: number;
+          failedProcessingCount: number;
+        };
+      };
+    }>("/complaints/manual-review"),
 
   assignManualReviewComplaint: (
     id: string,

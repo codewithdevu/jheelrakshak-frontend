@@ -631,46 +631,117 @@ export default function AdminDashboardPage() {
       </section>
 
       {/* Recent Intake Queue */}
-      {data && data.recentComplaints?.length > 0 && (
+      {data && (
         <section className="min-w-0 rounded-2xl border border-[#123C3A]/12 bg-white/90 p-4 shadow-sm backdrop-blur-md sm:p-6">
-          <div className="mb-4 border-b border-[#123C3A]/8 pb-4">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-[#123C3A]/8 pb-4">
             <h2 className="jr-sans text-base font-semibold tracking-tight text-[#123C3A]">
               {t.admin.recentComplaintsTitle}
             </h2>
+            <Link
+              href="/admin/complaints"
+              className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium text-[#187C68] transition-colors hover:bg-[#8DDDD0]/20 hover:text-[#123C3A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]"
+            >
+              <span>{t.admin.viewAllComplaints}</span>
+              <ArrowRight
+                className="h-[18px] w-[18px] shrink-0"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+            </Link>
           </div>
 
-          <div className="space-y-2.5">
-            {data.recentComplaints.slice(0, 6).map((rc) => (
-              <div
-                key={rc._id}
-                className="flex flex-col justify-between gap-2 rounded-xl border border-[#123C3A]/6 bg-[#F7F8F3]/75 px-4 py-3 text-sm sm:flex-row sm:items-center"
-              >
-                <div className="flex min-w-0 flex-wrap items-center gap-2.5">
-                  <span className="shrink-0 font-mono text-xs font-semibold text-[#187C68] tabular-nums">
-                    {rc.complaintId}
+          {((s?.queued ?? 0) + (s?.processing ?? 0) > 0 ||
+            (s?.failed ?? 0) > 0) && (
+            <div className="mb-3 flex flex-wrap items-center gap-2 text-xs">
+              {(s?.queued ?? 0) + (s?.processing ?? 0) > 0 && (
+                <Link
+                  href="/admin/complaints"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-amber-200/90 bg-amber-50/90 px-3 py-1 font-medium text-amber-800 hover:bg-amber-100/70"
+                >
+                  <span>
+                    {t.admin.workerPendingNotice.replace(
+                      "{count}",
+                      String((s?.queued ?? 0) + (s?.processing ?? 0))
+                    )}
                   </span>
-                  <span className="min-w-0 break-words font-medium text-[#123C3A]">
-                    {translateCategory(locale, rc.category)}
+                </Link>
+              )}
+              {(s?.failed ?? 0) > 0 && (
+                <Link
+                  href="/admin/complaints"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-red-200/90 bg-red-50/90 px-3 py-1 font-medium text-[#991B1B] hover:bg-red-100/70"
+                >
+                  <span>
+                    {t.admin.workerFailedNotice.replace(
+                      "{count}",
+                      String(s?.failed ?? 0)
+                    )}
                   </span>
+                </Link>
+              )}
+            </div>
+          )}
+
+          {data.recentComplaints?.length === 0 ? (
+            <EmptyState
+              icon={
+                <ClipboardList
+                  className="h-[18px] w-[18px] shrink-0"
+                  strokeWidth={1.75}
+                />
+              }
+              title={t.admin.noRecentComplaints}
+            />
+          ) : (
+            <div className="space-y-2.5">
+              {data.recentComplaints.slice(0, 6).map((rc) => (
+                <div
+                  key={rc._id}
+                  className="flex flex-col justify-between gap-2 rounded-xl border border-[#123C3A]/6 bg-[#F7F8F3]/75 px-4 py-3 text-sm sm:flex-row sm:items-center"
+                >
+                  <div className="flex min-w-0 flex-wrap items-center gap-2.5">
+                    <span className="shrink-0 font-mono text-xs font-semibold text-[#187C68] tabular-nums">
+                      {rc.complaintId}
+                    </span>
+                    <span className="min-w-0 break-words font-medium text-[#123C3A]">
+                      {translateCategory(locale, rc.category)}
+                    </span>
+                  </div>
+                  <div className="flex shrink-0 flex-wrap items-center gap-2 text-xs">
+                    {rc.processingStatus &&
+                      rc.processingStatus !== "completed" && (
+                        <span
+                          className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2.5 py-0.5 font-medium ${
+                            rc.processingStatus === "failed"
+                              ? "border border-red-200/90 bg-red-50/90 text-[#991B1B]"
+                              : "border border-amber-200/90 bg-amber-50/90 text-amber-800"
+                          }`}
+                        >
+                          {rc.processingStatus === "failed"
+                            ? t.admin.processingFailed
+                            : rc.processingStatus === "processing"
+                              ? t.admin.processingInProgress
+                              : t.admin.processingQueued}
+                        </span>
+                      )}
+                    <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-[#123C3A]/12 bg-white px-2.5 py-0.5 font-medium text-[#52636A]">
+                      {translatePriority(locale, rc.priority)}
+                    </span>
+                    <span
+                      className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2.5 py-0.5 font-medium ${getStatusPillClass(
+                        rc.status
+                      )}`}
+                    >
+                      {translateStatus(locale, rc.status)}
+                    </span>
+                    <span className="whitespace-nowrap text-[#52636A] tabular-nums">
+                      {new Date(rc.createdAt).toLocaleDateString(dateLocale)}
+                    </span>
+                  </div>
                 </div>
-                <div className="flex shrink-0 flex-wrap items-center gap-2 text-xs">
-                  <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-[#123C3A]/12 bg-white px-2.5 py-0.5 font-medium text-[#52636A]">
-                    {translatePriority(locale, rc.priority)}
-                  </span>
-                  <span
-                    className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2.5 py-0.5 font-medium ${getStatusPillClass(
-                      rc.status
-                    )}`}
-                  >
-                    {translateStatus(locale, rc.status)}
-                  </span>
-                  <span className="whitespace-nowrap text-[#52636A] tabular-nums">
-                    {new Date(rc.createdAt).toLocaleDateString(dateLocale)}
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </section>
       )}
     </div>

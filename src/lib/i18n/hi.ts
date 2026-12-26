@@ -715,6 +715,39 @@ export const hiDictionary: TranslationDictionary = {
       "डेमो क्षेत्र {ward} से जुड़ा उपयोगकर्ता अनुपलब्ध है, अधिकारी नहीं है, या अन्य वार्ड में नियुक्त है।",
     reasonInvalidOfficerWard:
       "वार्ड {ward} से जुड़ा उपयोगकर्ता अनुपलब्ध है, अधिकारी नहीं है, या अन्य वार्ड में नियुक्त है।",
+    allComplaintsTitle: "सभी शिकायतें",
+    allComplaintsSubtitle:
+      "बैकग्राउंड प्रोसेसिंग या असाइनमेंट स्थिति से स्वतंत्र सभी दर्ज शिकायतें देखें।",
+    searchComplaintsPlaceholder: "शिकायत आईडी या श्रेणी खोजें...",
+    allProcessingStatuses: "सभी प्रोसेसिंग",
+    allAssignmentStatuses: "सभी असाइनमेंट",
+    processingLabel: "प्रोसेसिंग",
+    assignmentLabel: "असाइनमेंट",
+    processingQueued: "कतार में (Queued)",
+    processingInProgress: "प्रोसेसिंग में",
+    processingCompleted: "पूर्ण (Processed)",
+    processingFailed: "विफल (Failed)",
+    workerPendingNotice:
+      "{count} शिकायत(ें) वर्तमान में बैकग्राउंड वर्कर में कतार में/प्रोसेस हो रही हैं और अभी मैनुअल समीक्षा में नहीं आई हैं।",
+    workerFailedNotice:
+      "{count} शिकायत(ों) की बैकग्राउंड प्रोसेसिंग विफल हुई है और वे सभी शिकायतों में दिखाई देती हैं।",
+    viewAllComplaints: "सभी शिकायतें देखें",
+    emptyAllComplaintsTitle: "अभी तक कोई शिकायत दर्ज नहीं है",
+    emptyAllComplaintsDescription:
+      "नागरिकों द्वारा दर्ज शिकायतें सेव होते ही यहाँ दिखेंगी, चाहे बैकग्राउंड प्रोसेसिंग कतार में हो।",
+    noMatchingComplaintsAdmin: "मौजूदा फ़िल्टर से कोई शिकायत नहीं मिली।",
+    pageIndicator: "पृष्ठ {page} / {totalPages}",
+    prevPage: "पिछला",
+    nextPage: "अगला",
+    wardEmptyDiagnosticTitle: "डेटाबेस में कोई वार्ड कॉन्फ़िगर नहीं है (0 रिकॉर्ड)",
+    wardEmptyDiagnosticBody:
+      "Admin Wards API सफलतापूर्वक चली और डेटाबेस में 0 वार्ड रिकॉर्ड मिले। ऑटोमैटिक रूटिंग, अधिकारी वार्ड असाइनमेंट और मैनुअल असाइनमेंट के लिए सक्रिय आधिकारिक वार्ड सीमाएँ आवश्यक हैं। कोई डेमो वार्ड अपने-आप नहीं जोड़ा गया है।",
+    wardEmptyDiagnosticAction:
+      "सुरक्षित seed:prod स्क्रिप्ट से स्वीकृत नगर वार्ड GeoJSON इम्पोर्ट करें या POST /api/admin/wards से आधिकारिक वार्ड बनाएँ।",
+    noWardsInDbWarning:
+      "डेटाबेस में अभी 0 कॉन्फ़िगर किए गए वार्ड हैं। शिकायतें रूट करने से पहले आधिकारिक स्वीकृत वार्ड सीमाएँ इम्पोर्ट करें।",
+    tableWard: "वार्ड / क्षेत्र",
+    openManualReview: "मैनुअल समीक्षा",
   },
   notifications: {
     title: "सूचनाएँ",

@@ -13,7 +13,6 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { useLanguage } from "@/components/LanguageProvider";
-import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { filterActiveOfficers } from "@/lib/adminOperations";
@@ -343,15 +342,32 @@ export default function AdminWardsPage() {
             </button>
           </div>
         ) : wards.length === 0 ? (
-          <EmptyState
-            icon={
-              <MapPin
-                className="h-[18px] w-[18px] shrink-0"
-                strokeWidth={1.75}
-              />
-            }
-            title={t.admin.noWardsSeeded}
-          />
+          <div
+            role="status"
+            aria-live="polite"
+            className="space-y-3 rounded-xl border border-[#123C3A]/10 border-l-[3px] border-l-amber-500/80 bg-[#F7F8F3]/85 p-5"
+          >
+            <div className="flex items-start gap-3">
+              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-700 ring-1 ring-amber-200/80">
+                <MapPin
+                  className="h-[18px] w-[18px] shrink-0"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+              </span>
+              <div className="min-w-0 space-y-1.5">
+                <h3 className="jr-sans text-sm font-semibold text-[#123C3A]">
+                  {t.admin.wardEmptyDiagnosticTitle}
+                </h3>
+                <p className="text-[13px] leading-relaxed text-[#52636A]">
+                  {t.admin.wardEmptyDiagnosticBody}
+                </p>
+                <p className="text-xs font-medium text-[#123C3A]">
+                  {t.admin.wardEmptyDiagnosticAction}
+                </p>
+              </div>
+            </div>
+          </div>
         ) : (
           <div className="divide-y divide-[#123C3A]/8">
             {wards.map((w) => {
