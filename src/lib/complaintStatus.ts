@@ -80,10 +80,12 @@ export function resolveCitizenComplaintStatus(
     badgeClass: STAGE_STYLES[stage],
     isInProgress: complaint.status === "in_progress",
     isDemoRouting: Boolean(
-      complaint.isDemoWardFallback || complaint.isDemoZone
+      complaint.isDemoZone ||
+        (complaint.isDemoWardFallback &&
+          stage !== "assigned" &&
+          stage !== "resolved")
     ),
-    manualReviewReason:
-      stage === "manual_review" || trimmedReason ? trimmedReason : null,
+    manualReviewReason: stage === "manual_review" ? trimmedReason : null,
   };
 }
 

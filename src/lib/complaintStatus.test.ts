@@ -141,6 +141,39 @@ test("3. Identifies demo routing strictly from structured booleans, never from w
     })
   );
   assert.equal(demoZoneDb.isDemoRouting, true);
+
+  const reassignedToOfficial = resolveCitizenComplaintStatus(
+    makeComplaint({
+      wardName: "Fateh Sagar Zone",
+      isDemoWardFallback: true,
+      isDemoZone: false,
+      assignmentStatus: "assigned",
+      assignedOfficer: "off-3",
+      manualReviewReason:
+        "Matched illustrative demonstration zone fallback (Fateh Sagar Demo Ward); no official municipal ward or assigned officer configured",
+      processingStatus: "completed",
+    })
+  );
+  assert.equal(reassignedToOfficial.stage, "assigned");
+  assert.equal(reassignedToOfficial.isDemoRouting, false);
+  assert.equal(reassignedToOfficial.manualReviewReason, null);
+
+  const resolvedAfterFallback = resolveCitizenComplaintStatus(
+    makeComplaint({
+      status: "resolved",
+      wardName: "Fateh Sagar Zone",
+      isDemoWardFallback: true,
+      isDemoZone: false,
+      assignmentStatus: "assigned",
+      assignedOfficer: "off-3",
+      manualReviewReason:
+        "Matched illustrative demonstration zone fallback (Fateh Sagar Demo Ward); no official municipal ward or assigned officer configured",
+      processingStatus: "completed",
+    })
+  );
+  assert.equal(resolvedAfterFallback.stage, "resolved");
+  assert.equal(resolvedAfterFallback.isDemoRouting, false);
+  assert.equal(resolvedAfterFallback.manualReviewReason, null);
 });
 
 test("4. buildSafeProcessingTimeline sanitizes internal IDs, worker errors, and internal crash steps", () => {
