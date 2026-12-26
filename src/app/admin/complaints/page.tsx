@@ -28,7 +28,14 @@ import {
   translateStatus,
 } from "@/lib/i18n";
 import { localizeAssignmentStatus } from "@/lib/i18n/adminHelpers";
-import { localizeApiError } from "@/lib/i18n/dynamicHelpers";
+import {
+  localizeApiError,
+  localizeManualReviewCode,
+} from "@/lib/i18n/dynamicHelpers";
+import {
+  getManualReviewCodeBadgeTone,
+  resolveEffectiveManualReviewCode,
+} from "@/lib/jurisdiction";
 import { getSocket } from "@/lib/socket";
 import type { Complaint } from "@/types/complaint";
 
@@ -564,6 +571,7 @@ export default function AdminComplaintsPage() {
                         c.status !== "resolved" &&
                         (c.assignmentStatus === "manual_review" ||
                           c.requiresManualAssignment);
+                      const reviewCode = resolveEffectiveManualReviewCode(c);
                       return (
                         <tr
                           key={c._id}
@@ -605,7 +613,17 @@ export default function AdminComplaintsPage() {
                             )}
                           </td>
                           <td className="px-3 py-3 text-xs text-[#52636A]">
-                            {c.wardName || t.admin.unassignedLabel}
+                            <div>{c.wardName || t.admin.unassignedLabel}</div>
+                            {reviewCode &&
+                              reviewCode !== "awaiting_manual_review" && (
+                                <span
+                                  className={`mt-1 inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-medium ${getManualReviewCodeBadgeTone(
+                                    reviewCode
+                                  )}`}
+                                >
+                                  {localizeManualReviewCode(locale, reviewCode)}
+                                </span>
+                              )}
                           </td>
                           <td className="whitespace-nowrap px-3 py-3 text-xs text-[#52636A] tabular-nums">
                             {new Date(c.createdAt).toLocaleDateString(

@@ -392,6 +392,11 @@ export interface TranslationDictionary {
     submitSuccessToast: string;
     missingPhotoError: string;
     missingGpsError: string;
+    locationConfirmLabel: string;
+    locationConfirmError: string;
+    coarseAccuracyWarning: string;
+    outsideUdaipurTitle: string;
+    outsideUdaipurWarning: string;
     shortDescriptionError: string;
     invalidFormatError: string;
     maxFileSizeError: string;
@@ -670,6 +675,17 @@ export interface TranslationDictionary {
     creatingWardSubmit: string;
     wardCreatedSuccess: string;
     demoOrTestCodeRejected: string;
+    reviewCodeNoWards: string;
+    reviewCodeAllInactive: string;
+    reviewCodeOutsideJurisdiction: string;
+    reviewCodeLookupError: string;
+    reviewCodeDemoFallback: string;
+    reviewCodeNoOfficer: string;
+    reviewCodeAwaiting: string;
+    reasonNoWardsConfigured: string;
+    reasonWardLookupError: string;
+    reasonOutsideUdaipurNoWards: string;
+    reasonOutsideUdaipur: string;
   };
   notifications: {
     title: string;

@@ -3,6 +3,7 @@ import {
   translateCategory,
   translatePriority,
 } from "./index.ts";
+import type { ManualReviewCode } from "../../types/complaint.ts";
 import type { Locale } from "./types.ts";
 
 /**
@@ -71,6 +72,30 @@ export function localizeManualReviewReason(
   if (trimmed === "Coordinates fall outside all configured ward polygons") {
     return dict.reasonOutsidePolygons;
   }
+  if (
+    trimmed ===
+    "No official municipal wards are configured in the database; awaiting administrative review"
+  ) {
+    return dict.reasonNoWardsConfigured;
+  }
+  if (
+    trimmed ===
+    "Ward geometry lookup failed; awaiting administrative review"
+  ) {
+    return dict.reasonWardLookupError;
+  }
+  if (
+    trimmed ===
+    "Coordinates lie outside Udaipur municipal jurisdiction (and no official wards are configured in database); awaiting administrative review"
+  ) {
+    return dict.reasonOutsideUdaipurNoWards;
+  }
+  if (
+    trimmed ===
+    "Coordinates lie outside Udaipur municipal jurisdiction; awaiting administrative review"
+  ) {
+    return dict.reasonOutsideUdaipur;
+  }
 
   let match = trimmed.match(
     /^Matched illustrative demonstration zone fallback \((.+)\); no official municipal ward or assigned officer configured$/
@@ -113,6 +138,35 @@ export function localizeManualReviewReason(
   }
 
   return locale === "en" ? trimmed : dict.defaultReviewReason;
+}
+
+/**
+ * Translates explicit manualReviewCode classifications into short, distinct
+ * labels so Admins can immediately tell missing ward data, inactive wards,
+ * lookup errors, and out-of-jurisdiction complaints apart.
+ */
+export function localizeManualReviewCode(
+  locale: Locale,
+  code: ManualReviewCode
+): string {
+  const dict = getDictionary(locale).admin;
+  switch (code) {
+    case "no_wards_configured":
+      return dict.reviewCodeNoWards;
+    case "all_wards_inactive":
+      return dict.reviewCodeAllInactive;
+    case "outside_jurisdiction":
+      return dict.reviewCodeOutsideJurisdiction;
+    case "ward_lookup_error":
+      return dict.reviewCodeLookupError;
+    case "demo_fallback":
+      return dict.reviewCodeDemoFallback;
+    case "no_assigned_officer":
+      return dict.reviewCodeNoOfficer;
+    case "awaiting_manual_review":
+    default:
+      return dict.reviewCodeAwaiting;
+  }
 }
 
 /**

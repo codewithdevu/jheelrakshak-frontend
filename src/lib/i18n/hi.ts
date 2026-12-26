@@ -437,6 +437,15 @@ export const hiDictionary: TranslationDictionary = {
     missingPhotoError: "कृपया पर्यावरणीय समस्या की एक फ़ोटो अपलोड करें।",
     missingGpsError:
       "कृपया अपना GPS स्थान कैप्चर करें या मानचित्र पर पिन लगाएँ।",
+    locationConfirmLabel:
+      "मैं पुष्टि करता/करती हूँ कि चुने गए निर्देशांक ({coords}) शिकायत के वास्तविक स्थान से मेल खाते हैं।",
+    locationConfirmError:
+      "कृपया शिकायत जमा करने से पहले चुने गए निर्देशांकों की पुष्टि करें।",
+    coarseAccuracyWarning:
+      "कम स्थान सटीकता (±{accuracy} मी) मिली है। ब्राउज़र/IP लोकेशन किसी अन्य शहर को दिखा सकती है — कृपया पुष्टि करने से पहले मैप पिन की जाँच और समायोजन करें।",
+    outsideUdaipurTitle: "उदयपुर क्षेत्राधिकार से बाहर",
+    outsideUdaipurWarning:
+      "ये निर्देशांक ({coords}) उदयपुर नगर निगम क्षेत्राधिकार से बाहर प्रतीत होते हैं। आपकी शिकायत इन्हीं सटीक निर्देशांकों के साथ सहेजी जाएगी और किसी उदयपुर वार्ड को सौंपने के बजाय मैनुअल प्रशासनिक समीक्षा के लिए भेजी जाएगी।",
     shortDescriptionError:
       "कृपया समस्या का वर्णन करते हुए कम से कम 10 अक्षर लिखें।",
     invalidFormatError:
@@ -763,6 +772,21 @@ export const hiDictionary: TranslationDictionary = {
     wardCreatedSuccess: "आधिकारिक वार्ड '{ward}' सफलतापूर्वक बनाया गया।",
     demoOrTestCodeRejected:
       "DEMO- और TEST- कोड आधिकारिक प्रोडक्शन वार्ड के रूप में नहीं बनाए जा सकते।",
+    reviewCodeNoWards: "कोई वार्ड कॉन्फ़िगर नहीं",
+    reviewCodeAllInactive: "सभी वार्ड निष्क्रिय",
+    reviewCodeOutsideJurisdiction: "उदयपुर क्षेत्राधिकार से बाहर",
+    reviewCodeLookupError: "वार्ड लुकअप त्रुटि",
+    reviewCodeDemoFallback: "डेमो फ़ॉलबैक",
+    reviewCodeNoOfficer: "कोई अधिकारी नियुक्त नहीं",
+    reviewCodeAwaiting: "समीक्षा प्रतीक्षित",
+    reasonNoWardsConfigured:
+      "डेटाबेस में कोई आधिकारिक नगर वार्ड कॉन्फ़िगर नहीं है; प्रशासनिक समीक्षा प्रतीक्षित है।",
+    reasonWardLookupError:
+      "वार्ड ज्यामिति लुकअप विफल रहा; प्रशासनिक समीक्षा प्रतीक्षित है।",
+    reasonOutsideUdaipurNoWards:
+      "निर्देशांक उदयपुर नगर निगम क्षेत्राधिकार से बाहर हैं (और डेटाबेस में कोई आधिकारिक वार्ड कॉन्फ़िगर नहीं है); प्रशासनिक समीक्षा प्रतीक्षित है।",
+    reasonOutsideUdaipur:
+      "निर्देशांक उदयपुर नगर निगम क्षेत्राधिकार से बाहर हैं; प्रशासनिक समीक्षा प्रतीक्षित है।",
   },
   notifications: {
     title: "सूचनाएँ",

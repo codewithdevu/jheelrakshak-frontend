@@ -438,6 +438,15 @@ export const enDictionary: TranslationDictionary = {
     missingPhotoError: "Please upload a photograph of the environmental issue.",
     missingGpsError:
       "Please capture your GPS location or pin the location on the map.",
+    locationConfirmLabel:
+      "I confirm these selected coordinates ({coords}) accurately match the issue location.",
+    locationConfirmError:
+      "Please confirm the selected coordinates before submitting your complaint.",
+    coarseAccuracyWarning:
+      "Low location accuracy detected (±{accuracy} m). Browser/IP location may point to a different city — please inspect and adjust the map pin before confirming.",
+    outsideUdaipurTitle: "Outside Udaipur Jurisdiction",
+    outsideUdaipurWarning:
+      "These coordinates ({coords}) appear outside Udaipur municipal jurisdiction. Your report will still be saved with your exact coordinates and flagged for manual administrative review instead of being assigned to a Udaipur ward.",
     shortDescriptionError:
       "Please enter at least 10 characters describing the issue.",
     invalidFormatError:
@@ -761,6 +770,21 @@ export const enDictionary: TranslationDictionary = {
     wardCreatedSuccess: "Official ward '{ward}' created successfully.",
     demoOrTestCodeRejected:
       "DEMO- and TEST- ward codes cannot be created as official production wards.",
+    reviewCodeNoWards: "No Wards Configured",
+    reviewCodeAllInactive: "All Wards Inactive",
+    reviewCodeOutsideJurisdiction: "Outside Udaipur Jurisdiction",
+    reviewCodeLookupError: "Ward Lookup Error",
+    reviewCodeDemoFallback: "Demo Fallback",
+    reviewCodeNoOfficer: "No Assigned Officer",
+    reviewCodeAwaiting: "Awaiting Review",
+    reasonNoWardsConfigured:
+      "No official municipal wards are configured in the database; awaiting administrative review",
+    reasonWardLookupError:
+      "Ward geometry lookup failed; awaiting administrative review",
+    reasonOutsideUdaipurNoWards:
+      "Coordinates lie outside Udaipur municipal jurisdiction (and no official wards are configured in database); awaiting administrative review",
+    reasonOutsideUdaipur:
+      "Coordinates lie outside Udaipur municipal jurisdiction; awaiting administrative review",
   },
   notifications: {
     title: "Notifications",

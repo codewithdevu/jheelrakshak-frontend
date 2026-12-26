@@ -6,6 +6,7 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import {
   AlertCircle,
+  AlertTriangle,
   Camera,
   CheckCircle2,
   ChevronDown,
@@ -21,6 +22,12 @@ import { ApiError, complaintsApi } from "@/lib/api";
 import { translateCategory } from "@/lib/i18n";
 import { localizeGeolocationError } from "@/lib/i18n/citizenHelpers";
 import { localizeApiError } from "@/lib/i18n/dynamicHelpers";
+import {
+  canSubmitReportLocation,
+  formatLatLngPair,
+  isCoarseGeolocationAccuracy,
+  isWithinUdaipurJurisdiction,
+} from "@/lib/jurisdiction";
 import { getMapTilerKey } from "@/lib/mapStyle";
 import { COMPLAINT_CATEGORIES, ComplaintCategory } from "@/types/complaint";
 
@@ -63,6 +70,7 @@ export default function ReportIssuePage() {
   const [latitude, setLatitude] = useState<number | null>(null);
   const [longitude, setLongitude] = useState<number | null>(null);
   const [accuracy, setAccuracy] = useState<number | null>(null);
+  const [locationConfirmed, setLocationConfirmed] = useState(false);
   const [gpsLoading, setGpsLoading] = useState(false);
   const [gpsError, setGpsError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -105,6 +113,7 @@ export default function ReportIssuePage() {
         setLatitude(Number(pos.coords.latitude.toFixed(6)));
         setLongitude(Number(pos.coords.longitude.toFixed(6)));
         setAccuracy(Math.round(pos.coords.accuracy));
+        setLocationConfirmed(false);
         setGpsLoading(false);
       },
       (err) => {
@@ -133,8 +142,17 @@ export default function ReportIssuePage() {
       return;
     }
 
-    if (latitude === null || longitude === null) {
-      setError(t.citizen.missingGpsError);
+    const locationCheck = canSubmitReportLocation({
+      latitude,
+      longitude,
+      locationConfirmed,
+    });
+    if (!locationCheck.allowed) {
+      setError(
+        locationCheck.reason === "missing_location"
+          ? t.citizen.missingGpsError
+          : t.citizen.locationConfirmError
+      );
       return;
     }
 
@@ -171,6 +189,12 @@ export default function ReportIssuePage() {
   }
 
   const hasPinnedLocation = latitude !== null && longitude !== null;
+  const formattedCoords = hasPinnedLocation
+    ? formatLatLngPair(latitude, longitude)
+    : "";
+  const isCoarseAccuracy = isCoarseGeolocationAccuracy(accuracy);
+  const isOutsideUdaipur =
+    hasPinnedLocation && !isWithinUdaipurJurisdiction(latitude, longitude);
 
   return (
     <div className="mx-auto w-full max-w-3xl">
@@ -372,6 +396,7 @@ export default function ReportIssuePage() {
                     setLatitude(lat);
                     setLongitude(lng);
                     setAccuracy(null);
+                    setLocationConfirmed(false);
                   }}
                 />
               </div>
@@ -404,12 +429,86 @@ export default function ReportIssuePage() {
                     </span>
                   )}
                   {accuracy !== null && (
-                    <span className="rounded-full border border-[#123C3A]/10 bg-[#F7F8F3] px-2.5 py-0.5 font-medium text-[#123C3A] tabular-nums">
+                    <span
+                      className={`rounded-full border px-2.5 py-0.5 font-medium tabular-nums ${
+                        isCoarseAccuracy
+                          ? "border-amber-200/90 bg-amber-50/90 text-amber-800"
+                          : "border-[#123C3A]/10 bg-[#F7F8F3] text-[#123C3A]"
+                      }`}
+                    >
                       {t.citizen.accuracyPrefix} ±{accuracy} {t.units.m}
                     </span>
                   )}
                 </div>
               </div>
+
+              {isCoarseAccuracy && accuracy !== null && (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2.5 rounded-xl border border-amber-200/90 bg-amber-50/90 p-3 text-xs leading-relaxed text-amber-900"
+                >
+                  <AlertTriangle
+                    className="mt-0.5 h-4 w-4 shrink-0 text-amber-700"
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
+                  <span>
+                    {t.citizen.coarseAccuracyWarning.replace(
+                      "{accuracy}",
+                      String(accuracy)
+                    )}
+                  </span>
+                </div>
+              )}
+
+              {isOutsideUdaipur && (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2.5 rounded-xl border border-orange-200/90 border-l-[3px] border-l-orange-500/85 bg-orange-50/90 p-3.5 text-xs leading-relaxed text-orange-950"
+                >
+                  <AlertTriangle
+                    className="mt-0.5 h-4 w-4 shrink-0 text-orange-700"
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
+                  <div className="space-y-0.5">
+                    <p className="font-semibold text-orange-950">
+                      {t.citizen.outsideUdaipurTitle}
+                    </p>
+                    <p>
+                      {t.citizen.outsideUdaipurWarning.replace(
+                        "{coords}",
+                        formattedCoords
+                      )}
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {hasPinnedLocation && (
+                <label
+                  htmlFor="confirm-location"
+                  className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-[#123C3A]/12 bg-[#F7F8F3]/85 p-3 text-xs leading-relaxed text-[#123C3A]"
+                >
+                  <input
+                    id="confirm-location"
+                    name="confirmLocation"
+                    type="checkbox"
+                    checked={locationConfirmed}
+                    onChange={(e) => {
+                      setLocationConfirmed(e.target.checked);
+                      if (e.target.checked) setError(null);
+                    }}
+                    className="mt-0.5 h-4 w-4 shrink-0 rounded border-[#123C3A]/30 accent-[#187C68]"
+                  />
+                  <span className="tabular-nums">
+                    {t.citizen.locationConfirmLabel.replace(
+                      "{coords}",
+                      formattedCoords
+                    )}
+                  </span>
+                </label>
+              )}
             </section>
 
             {submitting && (
