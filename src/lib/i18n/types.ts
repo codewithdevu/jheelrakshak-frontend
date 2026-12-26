@@ -658,6 +658,18 @@ export interface TranslationDictionary {
     noWardsInDbWarning: string;
     tableWard: string;
     openManualReview: string;
+    addWardButton: string;
+    createWardTitle: string;
+    createWardSubtitle: string;
+    wardNameLabel: string;
+    wardCodeLabel: string;
+    wardBoundaryLabel: string;
+    wardBoundaryHint: string;
+    wardOfficerOptionalLabel: string;
+    createWardSubmit: string;
+    creatingWardSubmit: string;
+    wardCreatedSuccess: string;
+    demoOrTestCodeRejected: string;
   };
   notifications: {
     title: string;

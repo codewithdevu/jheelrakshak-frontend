@@ -824,6 +824,19 @@ export const adminApi = {
       data: { wards: AdminWard[]; meta?: AdminWardMeta };
     }>("/admin/wards"),
 
+  createWard: (payload: {
+    name: string;
+    code: string;
+    boundary: { type: "Polygon" | "MultiPolygon"; coordinates: unknown };
+    assignedOfficer?: string | null;
+    isActive?: boolean;
+    isDemo?: boolean;
+  }) =>
+    request<{ success: boolean; data: { ward: AdminWard } }>("/admin/wards", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
   updateWard: (
     id: string,
     payload: { isActive?: boolean; assignedOfficer?: string | null; name?: string }

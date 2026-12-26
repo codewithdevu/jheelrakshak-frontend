@@ -8,14 +8,19 @@ import {
   CheckCircle2,
   ChevronDown,
   MapPin,
+  Plus,
   RefreshCw,
   Users,
+  X,
 } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { useLanguage } from "@/components/LanguageProvider";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
-import { filterActiveOfficers } from "@/lib/adminOperations";
+import {
+  filterActiveOfficers,
+  parseWardBoundaryJson,
+} from "@/lib/adminOperations";
 import { AdminOfficer, AdminWard, ApiError, adminApi } from "@/lib/api";
 import { localizeApiError } from "@/lib/i18n/dynamicHelpers";
 import { type MapWardBoundary, getMapTilerKey } from "@/lib/mapStyle";
@@ -56,6 +61,13 @@ export default function AdminWardsPage() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [selectedWardId, setSelectedWardId] = useState<string | null>(null);
+  const [showCreateForm, setShowCreateForm] = useState(false);
+  const [newWardName, setNewWardName] = useState("");
+  const [newWardCode, setNewWardCode] = useState("");
+  const [newWardBoundaryJson, setNewWardBoundaryJson] = useState("");
+  const [newWardOfficerId, setNewWardOfficerId] = useState("");
+  const [creatingWard, setCreatingWard] = useState(false);
+  const [createWardError, setCreateWardError] = useState<string | null>(null);
 
   const activeOfficers = useMemo(() => filterActiveOfficers(officers), [officers]);
   const wardBoundaries = useMemo<MapWardBoundary[]>(
@@ -203,6 +215,61 @@ export default function AdminWardsPage() {
     }
   }
 
+  async function handleCreateWard(e: React.FormEvent) {
+    e.preventDefault();
+    setCreateWardError(null);
+    setActionError(null);
+    setSuccess(null);
+
+    const trimmedName = newWardName.trim();
+    const trimmedCode = newWardCode.trim().toUpperCase();
+    if (trimmedName.length < 2 || trimmedCode.length < 2) {
+      setCreateWardError(t.admin.createWardSubtitle);
+      return;
+    }
+    if (trimmedCode.startsWith("DEMO-") || trimmedCode.startsWith("TEST-")) {
+      setCreateWardError(t.admin.demoOrTestCodeRejected);
+      return;
+    }
+
+    const parsedBoundary = parseWardBoundaryJson(newWardBoundaryJson);
+    if (!parsedBoundary.valid) {
+      setCreateWardError(parsedBoundary.message);
+      return;
+    }
+
+    setCreatingWard(true);
+    try {
+      await adminApi.createWard({
+        name: trimmedName,
+        code: trimmedCode,
+        boundary: parsedBoundary.boundary,
+        assignedOfficer: newWardOfficerId || null,
+        isActive: true,
+        isDemo: false,
+      });
+      setNewWardName("");
+      setNewWardCode("");
+      setNewWardBoundaryJson("");
+      setNewWardOfficerId("");
+      setShowCreateForm(false);
+      await loadWardsAndOfficers();
+      const msg = t.admin.wardCreatedSuccess.replace("{ward}", trimmedName);
+      setSuccess(msg);
+      pushToast({ title: msg, tone: "success" });
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        void refreshAuth();
+        return;
+      }
+      setCreateWardError(
+        localizeApiError(localeRef.current, err, unavailableRef.current)
+      );
+    } finally {
+      setCreatingWard(false);
+    }
+  }
+
   return (
     <div className="space-y-6">
       {/* Clean Lakeglass Page Header */}
@@ -214,20 +281,175 @@ export default function AdminWardsPage() {
           <p className="break-words text-sm text-[#52636A]">{t.admin.wardsSubtitle}</p>
         </div>
 
-        <button
-          type="button"
-          onClick={loadWardsAndOfficers}
-          disabled={loading}
-          className="inline-flex h-10 w-full shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full border border-[#123C3A]/15 bg-white/80 px-5 text-xs font-medium text-[#123C3A] backdrop-blur-md transition-colors hover:bg-[#8DDDD0]/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] disabled:pointer-events-none disabled:opacity-60 sm:w-auto"
-        >
-          <RefreshCw
-            className={`h-[18px] w-[18px] shrink-0 ${loading ? "animate-spin" : ""}`}
-            strokeWidth={1.75}
-            aria-hidden="true"
-          />
-          <span>{t.common.refresh}</span>
-        </button>
+        <div className="flex w-full shrink-0 flex-wrap items-center gap-2 sm:w-auto">
+          <button
+            type="button"
+            onClick={() => {
+              setCreateWardError(null);
+              setShowCreateForm((prev) => !prev);
+            }}
+            className="inline-flex h-10 flex-1 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[#123C3A] px-5 text-xs font-medium text-white shadow-[0_8px_18px_-10px_rgba(18,60,58,0.6)] transition-colors hover:bg-[#187C68] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] sm:flex-none"
+          >
+            {showCreateForm ? (
+              <X className="h-[18px] w-[18px] shrink-0" strokeWidth={1.75} aria-hidden="true" />
+            ) : (
+              <Plus className="h-[18px] w-[18px] shrink-0" strokeWidth={1.75} aria-hidden="true" />
+            )}
+            <span>{showCreateForm ? t.common.close : t.admin.addWardButton}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={loadWardsAndOfficers}
+            disabled={loading}
+            className="inline-flex h-10 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full border border-[#123C3A]/15 bg-white/80 px-5 text-xs font-medium text-[#123C3A] backdrop-blur-md transition-colors hover:bg-[#8DDDD0]/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] disabled:pointer-events-none disabled:opacity-60 sm:flex-none"
+          >
+            <RefreshCw
+              className={`h-[18px] w-[18px] shrink-0 ${loading ? "animate-spin" : ""}`}
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
+            <span>{t.common.refresh}</span>
+          </button>
+        </div>
       </header>
+
+      {showCreateForm && (
+        <section className="overflow-hidden rounded-2xl border border-[#123C3A]/12 bg-white/90 shadow-sm backdrop-blur-md">
+          <div className="border-b border-[#123C3A]/8 bg-[#F7F8F3]/75 px-4 py-3.5 sm:px-6">
+            <h2 className="jr-sans text-base font-semibold tracking-tight text-[#123C3A]">
+              {t.admin.createWardTitle}
+            </h2>
+            <p className="mt-0.5 text-xs text-[#52636A]">
+              {t.admin.createWardSubtitle}
+            </p>
+          </div>
+          <form onSubmit={handleCreateWard} className="space-y-4 p-4 sm:p-6">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="new-ward-name"
+                  className="block text-xs font-medium text-[#52636A]"
+                >
+                  {t.admin.wardNameLabel}
+                </label>
+                <input
+                  id="new-ward-name"
+                  name="wardName"
+                  type="text"
+                  required
+                  minLength={2}
+                  maxLength={100}
+                  value={newWardName}
+                  onChange={(e) => setNewWardName(e.target.value)}
+                  className="h-10 w-full rounded-xl border border-[#123C3A]/15 bg-white px-3.5 text-sm text-[#123C3A] focus-visible:border-[#187C68] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]/20"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="new-ward-code"
+                  className="block text-xs font-medium text-[#52636A]"
+                >
+                  {t.admin.wardCodeLabel}
+                </label>
+                <input
+                  id="new-ward-code"
+                  name="wardCode"
+                  type="text"
+                  required
+                  minLength={2}
+                  maxLength={40}
+                  value={newWardCode}
+                  onChange={(e) => setNewWardCode(e.target.value.toUpperCase())}
+                  className="h-10 w-full rounded-xl border border-[#123C3A]/15 bg-white px-3.5 font-mono text-sm uppercase text-[#123C3A] focus-visible:border-[#187C68] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]/20"
+                />
+              </div>
+
+              <div className="space-y-1.5 sm:col-span-2 lg:col-span-1">
+                <label
+                  htmlFor="new-ward-officer"
+                  className="block text-xs font-medium text-[#52636A]"
+                >
+                  {t.admin.wardOfficerOptionalLabel}
+                </label>
+                <div className="relative flex items-center">
+                  <select
+                    id="new-ward-officer"
+                    name="assignedOfficer"
+                    value={newWardOfficerId}
+                    onChange={(e) => setNewWardOfficerId(e.target.value)}
+                    className="h-10 w-full appearance-none rounded-xl border border-[#123C3A]/15 bg-white pl-3.5 pr-9 text-xs font-medium text-[#123C3A] focus-visible:border-[#187C68] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]/20"
+                  >
+                    <option value="">{t.admin.unassignedNoOfficerOption}</option>
+                    {activeOfficers.map((o) => (
+                      <option key={o._id} value={o._id}>
+                        {o.name} ({o.email})
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown
+                    className="pointer-events-none absolute right-2.5 h-[18px] w-[18px] shrink-0 text-[#52636A]"
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label
+                htmlFor="new-ward-boundary"
+                className="block text-xs font-medium text-[#52636A]"
+              >
+                {t.admin.wardBoundaryLabel}
+              </label>
+              <textarea
+                id="new-ward-boundary"
+                name="boundary"
+                required
+                rows={5}
+                value={newWardBoundaryJson}
+                onChange={(e) => setNewWardBoundaryJson(e.target.value)}
+                placeholder='{"type":"Polygon","coordinates":[[[lng,lat],[lng,lat],[lng,lat],[lng,lat]]]}'
+                className="w-full rounded-xl border border-[#123C3A]/15 bg-white p-3 font-mono text-xs text-[#123C3A] focus-visible:border-[#187C68] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]/20"
+              />
+              <p className="text-[11px] text-[#52636A]">
+                {t.admin.wardBoundaryHint}
+              </p>
+            </div>
+
+            {createWardError && (
+              <p
+                role="alert"
+                className="flex items-start gap-2 text-xs font-medium text-[#991B1B]"
+              >
+                <AlertCircle
+                  className="mt-0.5 h-4 w-4 shrink-0"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+                <span>{createWardError}</span>
+              </p>
+            )}
+
+            <div className="flex justify-end border-t border-[#123C3A]/8 pt-4">
+              <button
+                type="submit"
+                disabled={creatingWard}
+                className="inline-flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#123C3A] px-6 text-xs font-medium text-white shadow-[0_8px_18px_-10px_rgba(18,60,58,0.6)] transition-colors hover:bg-[#187C68] disabled:pointer-events-none disabled:opacity-60 sm:w-auto"
+              >
+                <Plus className="h-[18px] w-[18px] shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                <span>
+                  {creatingWard
+                    ? t.admin.creatingWardSubmit
+                    : t.admin.createWardSubmit}
+                </span>
+              </button>
+            </div>
+          </form>
+        </section>
+      )}
 
       {success && (
         <div
