@@ -78,6 +78,10 @@ export default function AdminManualReviewPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [rowErrors, setRowErrors] = useState<Record<string, string>>({});
+  const [workerMeta, setWorkerMeta] = useState<{
+    awaitingProcessingCount: number;
+    failedProcessingCount: number;
+  }>({ awaitingProcessingCount: 0, failedProcessingCount: 0 });
 
   const dateLocale = locale === "hi" ? "hi-IN" : "en-IN";
   const activeWards = useMemo(() => filterActiveWards(wards), [wards]);
@@ -141,6 +145,12 @@ export default function AdminManualReviewPage() {
         setComplaints(nextComplaints);
         setWards(nextWards);
         setOfficers(nextOfficers);
+        setWorkerMeta(
+          queueRes.data.meta ?? {
+            awaitingProcessingCount: 0,
+            failedProcessingCount: 0,
+          }
+        );
         syncSelections(nextComplaints, nextWards, nextOfficers);
       } catch (err) {
         if (err instanceof ApiError && err.status === 401) {
@@ -173,6 +183,12 @@ export default function AdminManualReviewPage() {
         setComplaints(nextComplaints);
         setWards(nextWards);
         setOfficers(nextOfficers);
+        setWorkerMeta(
+          queueRes.data.meta ?? {
+            awaitingProcessingCount: 0,
+            failedProcessingCount: 0,
+          }
+        );
         syncSelections(nextComplaints, nextWards, nextOfficers);
         setLoadError(null);
       })
@@ -416,6 +432,46 @@ export default function AdminManualReviewPage() {
         </div>
       )}
 
+      {(workerMeta.awaitingProcessingCount > 0 ||
+        workerMeta.failedProcessingCount > 0) &&
+        !loading &&
+        !loadError && (
+          <aside
+            role="status"
+            className="flex flex-col gap-3 rounded-2xl border border-[#123C3A]/10 border-l-[3px] border-l-[#187C68] bg-white/90 p-4 shadow-sm backdrop-blur-md sm:flex-row sm:items-center sm:justify-between"
+          >
+            <div className="min-w-0 space-y-1 text-xs leading-relaxed text-[#52636A] sm:text-[13px]">
+              {workerMeta.awaitingProcessingCount > 0 && (
+                <p className="text-[#123C3A]">
+                  {t.admin.workerPendingNotice.replace(
+                    "{count}",
+                    String(workerMeta.awaitingProcessingCount)
+                  )}
+                </p>
+              )}
+              {workerMeta.failedProcessingCount > 0 && (
+                <p className="font-medium text-[#991B1B]">
+                  {t.admin.workerFailedNotice.replace(
+                    "{count}",
+                    String(workerMeta.failedProcessingCount)
+                  )}
+                </p>
+              )}
+            </div>
+            <Link
+              href="/admin/complaints"
+              className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-[#123C3A]/15 bg-white px-4 text-xs font-medium text-[#123C3A] hover:bg-[#8DDDD0]/15"
+            >
+              <span>{t.admin.viewAllComplaints}</span>
+              <ArrowRight
+                className="h-3.5 w-3.5 shrink-0"
+                strokeWidth={2}
+                aria-hidden="true"
+              />
+            </Link>
+          </aside>
+        )}
+
       {activeWards.length === 0 && !loading && !loadError && (
         <aside
           role="status"
@@ -435,7 +491,9 @@ export default function AdminManualReviewPage() {
                 {t.admin.wardSetupRequiredTitle}
               </p>
               <p className="break-words text-[13px] leading-relaxed text-[#52636A]">
-                {t.admin.noActiveWardsWarning}
+                {wards.length === 0
+                  ? t.admin.noWardsInDbWarning
+                  : t.admin.noActiveWardsWarning}
               </p>
             </div>
           </div>

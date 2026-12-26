@@ -713,6 +713,39 @@ export const enDictionary: TranslationDictionary = {
       "Assigned user for demonstration zone {ward} is missing, not an officer, or assigned to another ward",
     reasonInvalidOfficerWard:
       "Assigned user for ward {ward} is missing, not an officer, or assigned to another ward",
+    allComplaintsTitle: "All Complaints",
+    allComplaintsSubtitle:
+      "Browse every persisted complaint regardless of background processing or assignment state.",
+    searchComplaintsPlaceholder: "Search Complaint ID or category...",
+    allProcessingStatuses: "All Processing",
+    allAssignmentStatuses: "All Assignments",
+    processingLabel: "Processing",
+    assignmentLabel: "Assignment",
+    processingQueued: "Queued",
+    processingInProgress: "Processing",
+    processingCompleted: "Processed",
+    processingFailed: "Failed",
+    workerPendingNotice:
+      "{count} complaint(s) are currently queued or processing in the background worker and have not entered Manual Review yet.",
+    workerFailedNotice:
+      "{count} complaint(s) failed background processing and remain visible in All Complaints.",
+    viewAllComplaints: "View All Complaints",
+    emptyAllComplaintsTitle: "No Complaints Recorded Yet",
+    emptyAllComplaintsDescription:
+      "Submitted citizen complaints will appear here immediately after persistence, even while background processing is queued.",
+    noMatchingComplaintsAdmin: "No complaints match your current filters.",
+    pageIndicator: "Page {page} of {totalPages}",
+    prevPage: "Previous",
+    nextPage: "Next",
+    wardEmptyDiagnosticTitle: "No Wards Configured in Database (0 records)",
+    wardEmptyDiagnosticBody:
+      "The Admin Wards API succeeded and confirmed 0 ward documents exist in the production database. Automatic routing, officer ward binding, and manual assignment require active official ward polygons. No demo wards were auto-inserted.",
+    wardEmptyDiagnosticAction:
+      "Import approved municipal ward GeoJSON using the guarded seed:prod script or create official wards via POST /api/admin/wards.",
+    noWardsInDbWarning:
+      "Database currently contains 0 configured wards. Import official approved ward boundaries before routing complaints.",
+    tableWard: "Ward / Zone",
+    openManualReview: "Manual Review",
   },
   notifications: {
     title: "Notifications",

@@ -8,6 +8,7 @@ import {
   ChevronsUpDown,
   ClipboardCheck,
   Droplets,
+  FileText,
   LogOut,
   MapPin,
   Menu,
@@ -144,6 +145,7 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
 
   const navItems = [
     { href: "/admin/dashboard", label: t.nav.analytics, icon: BarChart3 },
+    { href: "/admin/complaints", label: t.nav.complaints, icon: FileText },
     {
       href: "/admin/manual-review",
       label: t.nav.manualReview,
