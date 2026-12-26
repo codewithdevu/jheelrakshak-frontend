@@ -31,7 +31,7 @@ export function PublicHeader({
     <div
       className={cn(
         overlay ? "fixed inset-x-0 top-0" : "sticky top-0",
-        "z-40 px-3 pb-1 pt-3 transition-colors duration-300 sm:px-6 sm:pt-4",
+        "z-40 w-full max-w-full px-2.5 pb-1 pt-2.5 transition-colors duration-300 sm:px-6 sm:pt-4",
         scrolled &&
           "bg-[linear-gradient(180deg,rgba(247,248,243,0.92)_0%,rgba(247,248,243,0.45)_65%,rgba(247,248,243,0)_100%)]"
       )}
@@ -44,14 +44,14 @@ export function PublicHeader({
             : "border-white/75 bg-white/70 shadow-[0_8px_28px_rgba(18,60,58,0.08)] backdrop-blur-md"
         )}
       >
-        <div className="flex items-center justify-between gap-2 px-3 py-2 sm:px-5 sm:py-2.5">
+        <div className="flex min-w-0 items-center justify-between gap-1.5 px-2.5 py-1.5 sm:gap-2 sm:px-5 sm:py-2.5">
           {/* Brand */}
           <Link
             href="/"
-            className="flex min-w-0 items-center gap-2.5 font-display text-lg font-semibold tracking-tight text-[#123C3A] transition-opacity hover:opacity-85 sm:text-[19px]"
+            className="flex min-w-0 items-center gap-2 font-display text-base font-semibold tracking-tight text-[#123C3A] transition-opacity hover:opacity-85 sm:gap-2.5 sm:text-[19px]"
           >
-            <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#123C3A] text-[#8DDDD0]">
-              <Droplets className="h-4 w-4" aria-hidden="true" />
+            <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#123C3A] text-[#8DDDD0] sm:h-8 sm:w-8">
+              <Droplets className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" />
             </span>
             <span className="truncate">{t.meta.brand}</span>
           </Link>
@@ -85,7 +85,7 @@ export function PublicHeader({
           </nav>
 
           {/* Mobile controls */}
-          <div className="flex shrink-0 items-center gap-1.5 sm:hidden">
+          <div className="flex shrink-0 items-center gap-1 sm:hidden">
             <LanguageSwitcher compact />
             <button
               type="button"
@@ -93,7 +93,7 @@ export function PublicHeader({
               aria-controls="public-mobile-nav"
               aria-label={mobileMenuOpen ? t.common.close : t.nav.openMenu}
               onClick={() => setMobileMenuOpen((open) => !open)}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#123C3A]/12 bg-white text-[#123C3A] transition-colors hover:bg-[#F7F8F3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]/40"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#123C3A]/12 bg-white text-[#123C3A] transition-colors hover:bg-[#F7F8F3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]/40"
             >
               {mobileMenuOpen ? (
                 <X className="h-4 w-4" aria-hidden="true" />

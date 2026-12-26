@@ -36,7 +36,8 @@ export function LanguageSwitcher({
         aria-pressed={locale === "en"}
         lang="en"
         className={cn(
-          "px-2.5 py-1 font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E6F64]",
+          "whitespace-nowrap py-1 font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E6F64]",
+          compact ? "px-2 sm:px-2.5" : "px-2.5",
           pill ? "rounded-full" : "rounded-md",
           locale === "en"
             ? "bg-[#123C3A] text-white"
@@ -51,7 +52,8 @@ export function LanguageSwitcher({
         aria-pressed={locale === "hi"}
         lang="hi"
         className={cn(
-          "px-2.5 py-1 font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E6F64]",
+          "whitespace-nowrap py-1 font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E6F64]",
+          compact ? "px-2 sm:px-2.5" : "px-2.5",
           pill ? "rounded-full" : "rounded-md",
           locale === "hi"
             ? "bg-[#123C3A] text-white"

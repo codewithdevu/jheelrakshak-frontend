@@ -444,10 +444,11 @@ export function LakeMapExplorer({
         </ScrollablePillBar>
 
         {/* Right: Status Filter Toggles + My Location GPS */}
-        <div className="pointer-events-auto flex min-w-0 max-w-full shrink-0 flex-nowrap items-center gap-2">
+        <div className="pointer-events-auto flex min-w-0 max-w-full flex-nowrap items-center gap-2 md:shrink-0">
           <ScrollablePillBar
             role="group"
             ariaLabel={t.publicMap.statusLabel}
+            className="min-w-0 flex-1 md:flex-initial"
             trackClassName="gap-1"
           >
             {statusButtons.map((btn) => {
