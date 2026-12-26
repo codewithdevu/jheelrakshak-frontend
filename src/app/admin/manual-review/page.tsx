@@ -29,8 +29,13 @@ import {
 import { AdminOfficer, AdminWard, ApiError, adminApi } from "@/lib/api";
 import {
   localizeApiError,
+  localizeManualReviewCode,
   localizeManualReviewReason,
 } from "@/lib/i18n/dynamicHelpers";
+import {
+  getManualReviewCodeBadgeTone,
+  resolveEffectiveManualReviewCode,
+} from "@/lib/jurisdiction";
 import {
   translateCategory,
   translatePriority,
@@ -587,6 +592,8 @@ export default function AdminManualReviewPage() {
               complaint.location,
               locale
             );
+            const effectiveReviewCode =
+              resolveEffectiveManualReviewCode(complaint);
 
             return (
               <article
@@ -616,6 +623,19 @@ export default function AdminManualReviewPage() {
                           {t.admin.potentialDuplicateBadge}
                         </span>
                       )}
+                      {effectiveReviewCode &&
+                        effectiveReviewCode !== "demo_fallback" && (
+                          <span
+                            className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-medium ${getManualReviewCodeBadgeTone(
+                              effectiveReviewCode
+                            )}`}
+                          >
+                            {localizeManualReviewCode(
+                              locale,
+                              effectiveReviewCode
+                            )}
+                          </span>
+                        )}
                       {complaint.isDemoWardFallback && (
                         <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-[#123C3A]/12 bg-[#F7F8F3] px-2.5 py-0.5 text-[11px] font-medium text-[#52636A]">
                           {t.admin.demoFallbackBadge}
