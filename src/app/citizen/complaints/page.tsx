@@ -28,6 +28,10 @@ import {
   type CitizenStatusFilter,
   filterCitizenComplaints,
 } from "@/lib/i18n/citizenHelpers";
+import {
+  localizeApiError,
+  localizeManualReviewReason,
+} from "@/lib/i18n/dynamicHelpers";
 import { COMPLAINT_CATEGORIES, type Complaint } from "@/types/complaint";
 
 const STATUS_FILTERS: CitizenStatusFilter[] = [
@@ -121,11 +125,11 @@ export default function CitizenComplaintsListPage() {
         void refreshAuth();
         return;
       }
-      setError(err instanceof Error ? err.message : t.common.unavailable);
+      setError(localizeApiError(locale, err, t.common.unavailable));
     } finally {
       setLoading(false);
     }
-  }, [refreshAuth, t.common.unavailable]);
+  }, [locale, refreshAuth, t.common.unavailable]);
 
   useEffect(() => {
     let active = true;
@@ -143,7 +147,7 @@ export default function CitizenComplaintsListPage() {
           void refreshAuth();
           return;
         }
-        setError(err instanceof Error ? err.message : t.common.unavailable);
+        setError(localizeApiError(locale, err, t.common.unavailable));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -184,9 +188,7 @@ export default function CitizenComplaintsListPage() {
   }
 
   function getStatusLabel(status: Complaint["status"]): string {
-    if (status === "resolved") return t.landing.statsResolved;
-    if (status === "in_progress") return t.landing.statsInProgress;
-    return t.landing.statsPending;
+    return translateStatus(locale, status);
   }
 
   return (
@@ -536,7 +538,11 @@ export default function CitizenComplaintsListPage() {
 
                     {c.manualReviewReason && (
                       <p className="text-xs text-[#52636A]">
-                        {t.citizen.reviewNotePrefix} {c.manualReviewReason}
+                        {t.citizen.reviewNotePrefix}{" "}
+                        {localizeManualReviewReason(
+                          locale,
+                          c.manualReviewReason
+                        )}
                       </p>
                     )}
                   </div>

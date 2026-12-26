@@ -28,6 +28,10 @@ import {
 } from "@/lib/adminOperations";
 import { AdminOfficer, AdminWard, ApiError, adminApi } from "@/lib/api";
 import {
+  localizeApiError,
+  localizeManualReviewReason,
+} from "@/lib/i18n/dynamicHelpers";
+import {
   translateCategory,
   translatePriority,
   translateStatus,
@@ -136,7 +140,7 @@ export default function AdminManualReviewPage() {
           void refreshAuth();
           return;
         }
-        setLoadError(err instanceof Error ? err.message : t.common.unavailable);
+        setLoadError(localizeApiError(locale, err, t.common.unavailable));
       } finally {
         setLoading(false);
       }
@@ -168,7 +172,7 @@ export default function AdminManualReviewPage() {
           void refreshAuth();
           return;
         }
-        setLoadError(err instanceof Error ? err.message : t.common.unavailable);
+        setLoadError(localizeApiError(locale, err, t.common.unavailable));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -294,7 +298,7 @@ export default function AdminManualReviewPage() {
         void refreshAuth();
         return;
       }
-      const message = err instanceof Error ? err.message : t.common.unavailable;
+      const message = localizeApiError(locale, err, t.common.unavailable);
       setRowErrors((prev) => ({
         ...prev,
         [complaint._id]: message,
@@ -405,7 +409,7 @@ export default function AdminManualReviewPage() {
             </span>
             <div className="min-w-0 space-y-0.5">
               <p className="jr-sans text-sm font-semibold leading-snug text-[#123C3A]">
-                {locale === "hi" ? "वार्ड सेटअप आवश्यक है" : "Ward Setup Required"}
+                {t.admin.wardSetupRequiredTitle}
               </p>
               <p className="break-words text-[13px] leading-relaxed text-[#52636A]">
                 {t.admin.noActiveWardsWarning}
@@ -587,8 +591,10 @@ export default function AdminManualReviewPage() {
                         <span>{t.admin.reasonLabel}</span>
                       </p>
                       <p className="break-words text-sm leading-relaxed text-[#123C3A]">
-                        {complaint.manualReviewReason ||
-                          t.admin.defaultReviewReason}
+                        {localizeManualReviewReason(
+                          locale,
+                          complaint.manualReviewReason
+                        )}
                       </p>
                       <p className="break-words text-[#52636A]">
                         {t.admin.currentStatusLabel}{" "}

@@ -58,7 +58,7 @@ export function PublicHeader({
 
           {/* Desktop actions */}
           <nav
-            aria-label="Primary"
+            aria-label={t.nav.primaryNavAria}
             className="hidden items-center gap-2 sm:flex"
           >
             {activeRoute === "/map" && (
@@ -109,7 +109,7 @@ export function PublicHeader({
       {mobileMenuOpen && (
         <nav
           id="public-mobile-nav"
-          aria-label="Mobile navigation"
+          aria-label={t.nav.mobileNavAria}
           className="jr-fade-in mx-auto mt-2 max-w-6xl rounded-3xl border border-[#123C3A]/10 bg-white/95 p-3 shadow-[0_18px_48px_rgba(18,60,58,0.14)] backdrop-blur-lg sm:hidden"
         >
           <div className="flex flex-col gap-1">

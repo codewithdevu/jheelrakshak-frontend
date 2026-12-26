@@ -93,3 +93,27 @@ test("4. Domain translators localize categories, statuses, priorities, and repor
   assert.equal(formatLocalizedReportCount("hi", 1), "1 रिपोर्ट");
   assert.equal(formatLocalizedReportCount("hi", 5), "5 रिपोर्ट");
 });
+
+function extractPlaceholders(value: string): string[] {
+  return [...value.matchAll(/\{[a-zA-Z0-9_]+\}/g)].map((m) => m[0]).sort();
+}
+
+test("5. Placeholder tokens match 100% between English and Hindi dictionaries", () => {
+  const keys = collectLeafKeys(enDictionary as unknown as Record<string, unknown>);
+  for (const key of keys) {
+    const parts = key.split(".");
+    let enVal: unknown = enDictionary;
+    let hiVal: unknown = hiDictionary;
+    for (const part of parts) {
+      enVal = (enVal as Record<string, unknown>)[part];
+      hiVal = (hiVal as Record<string, unknown>)[part];
+    }
+    const enTokens = extractPlaceholders(String(enVal));
+    const hiTokens = extractPlaceholders(String(hiVal));
+    assert.deepEqual(
+      hiTokens,
+      enTokens,
+      `Placeholder mismatch at ${key}: en=${enTokens.join(",")} hi=${hiTokens.join(",")}`
+    );
+  }
+});

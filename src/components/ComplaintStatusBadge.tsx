@@ -3,6 +3,7 @@
 import { useLanguage } from "@/components/LanguageProvider";
 import { resolveCitizenComplaintStatus } from "@/lib/complaintStatus";
 import { translateStatus } from "@/lib/i18n";
+import { localizeManualReviewReason } from "@/lib/i18n/dynamicHelpers";
 import type { Complaint } from "@/types/complaint";
 
 const EDITORIAL_STAGE_CLASSES: Record<string, string> = {
@@ -46,7 +47,8 @@ export function ComplaintStatusBadges({
       </div>
       {showReason && statusInfo.manualReviewReason && (
         <p className="text-xs leading-relaxed text-[#52636A]">
-          {t.citizen.reviewNotePrefix} {statusInfo.manualReviewReason}
+          {t.citizen.reviewNotePrefix}{" "}
+          {localizeManualReviewReason(locale, statusInfo.manualReviewReason)}
         </p>
       )}
     </div>

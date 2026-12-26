@@ -13,6 +13,7 @@ import { PasswordInput } from "@/components/PasswordInput";
 import { Input } from "@/components/ui/input";
 import { ApiError, authApi } from "@/lib/api";
 import { getRoleDashboardPath } from "@/lib/authGuard";
+import { localizeApiError } from "@/lib/i18n/dynamicHelpers";
 import { setAuthTokens } from "@/lib/tokenStorage";
 
 export type AuthFlipMode = "login" | "register";
@@ -36,7 +37,7 @@ function getPasswordStrength(value: string): 1 | 2 | 3 {
 export function AuthFlipCard({ initialMode }: { initialMode: AuthFlipMode }) {
   const router = useRouter();
   const { setUser } = useAuth();
-  const { t } = useLanguage();
+  const { locale, t } = useLanguage();
 
   const [mode, setMode] = useState<AuthFlipMode>(initialMode);
   const [flipPhase, setFlipPhase] = useState<
@@ -189,14 +190,12 @@ export function AuthFlipCard({ initialMode }: { initialMode: AuthFlipMode }) {
           case "GOOGLE_ALREADY_LINKED":
             return t.auth.googleIdentityConflictError;
           default:
-            return err.message || t.auth.googleFailedFallback;
+            return localizeApiError(locale, err, t.auth.googleFailedFallback);
         }
       }
-      return err instanceof Error && err.message
-        ? err.message
-        : t.auth.googleFailedFallback;
+      return localizeApiError(locale, err, t.auth.googleFailedFallback);
     },
-    [t]
+    [locale, t]
   );
 
   const handleGoogleCredential = useCallback(
@@ -244,11 +243,7 @@ export function AuthFlipCard({ initialMode }: { initialMode: AuthFlipMode }) {
       setUser(res.data.user);
       router.replace(getRoleDashboardPath(res.data.user.role));
     } catch (err) {
-      setLoginError(
-        err instanceof Error && err.message
-          ? err.message
-          : t.auth.loginFailedFallback
-      );
+      setLoginError(localizeApiError(locale, err, t.auth.loginFailedFallback));
     } finally {
       setLoginLoading(false);
     }
@@ -275,9 +270,7 @@ export function AuthFlipCard({ initialMode }: { initialMode: AuthFlipMode }) {
       router.replace(getRoleDashboardPath(res.data.user.role));
     } catch (err) {
       setRegisterError(
-        err instanceof Error && err.message
-          ? err.message
-          : t.auth.registerFailedFallback
+        localizeApiError(locale, err, t.auth.registerFailedFallback)
       );
     } finally {
       setRegisterLoading(false);

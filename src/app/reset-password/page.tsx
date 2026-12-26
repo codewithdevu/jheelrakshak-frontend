@@ -6,6 +6,7 @@ import { AlertCircle, ArrowLeft, CheckCircle2, Loader2 } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { AuthShell } from "@/components/AuthShell";
 import { useLanguage } from "@/components/LanguageProvider";
+import { localizeApiError } from "@/lib/i18n/dynamicHelpers";
 import { PasswordInput } from "@/components/PasswordInput";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -14,7 +15,7 @@ import { readAndClearResetTokenFromWindow } from "@/lib/resetPasswordToken";
 
 export default function ResetPasswordPage() {
   const { clearLocalSession } = useAuth();
-  const { t } = useLanguage();
+  const { locale, t } = useLanguage();
 
   // Kept strictly in component memory after extraction; fragment is cleared immediately.
   const tokenRef = useRef<string | null>(null);
@@ -98,7 +99,7 @@ export default function ResetPasswordPage() {
         } else if (err.status === 429) {
           setError(t.auth.resetRateLimitError);
         } else {
-          setError(err.message || t.auth.resetFailedFallback);
+          setError(localizeApiError(locale, err, t.auth.resetFailedFallback));
         }
       } else {
         setError(t.auth.resetFailedFallback);

@@ -23,6 +23,11 @@ import { ScrollablePillBar } from "@/components/map/ScrollablePillBar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PublicComplaint, publicApi } from "@/lib/api";
 import {
+  formatLocalizedDistance,
+  localizeApiError,
+  localizeLakeName,
+} from "@/lib/i18n/dynamicHelpers";
+import {
   formatLocalizedReportCount,
   translateCategory,
   translatePriority,
@@ -196,7 +201,7 @@ export function LakeMapExplorer({
       })
       .catch((err) => {
         if (!active) return;
-        setError(err instanceof Error ? err.message : t.publicMap.errorTitle);
+        setError(localizeApiError(locale, err, t.publicMap.errorTitle));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -204,7 +209,7 @@ export function LakeMapExplorer({
     return () => {
       active = false;
     };
-  }, [status, reloadNonce, t.publicMap.errorTitle]);
+  }, [locale, status, reloadNonce, t.publicMap.errorTitle]);
 
   const viewState = resolvePublicMapViewState({
     loading,
@@ -234,10 +239,7 @@ export function LakeMapExplorer({
     setLocating(false);
 
     if (accuracy > 1500) {
-      const formatted =
-        accuracy >= 1000
-          ? `${(accuracy / 1000).toFixed(1)} km`
-          : `${accuracy} m`;
+      const formatted = formatLocalizedDistance(locale, accuracy);
       setUserLocation(null);
       setUserAccuracy(null);
       setLocationNotice({
@@ -414,7 +416,7 @@ export function LakeMapExplorer({
           trackClassName="gap-1.5"
         >
           {UDAIPUR_LAKE_PRESETS.map((lake) => {
-            const label = lake.id === "all" ? t.publicMap.allLakes : lake.label;
+            const label = localizeLakeName(locale, lake.id);
             const active = activeLakeId === lake.id;
             return (
               <button
@@ -623,7 +625,7 @@ export function LakeMapExplorer({
             {nearestLake ? (
               <Image
                 src={nearestLake.image}
-                alt={nearestLake.label}
+                alt={localizeLakeName(locale, nearestLake.id)}
                 fill
                 sizes="320px"
                 className="object-cover"
@@ -639,7 +641,11 @@ export function LakeMapExplorer({
                 strokeWidth={2}
                 aria-hidden="true"
               />
-              <span>{nearestLake?.label || t.citizen.locationUdaipur}</span>
+              <span>
+                {nearestLake
+                  ? localizeLakeName(locale, nearestLake.id)
+                  : t.citizen.locationUdaipur}
+              </span>
             </span>
           </div>
 

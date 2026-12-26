@@ -18,11 +18,12 @@ import { useToast } from "@/components/ui/toast";
 import { filterActiveWards } from "@/lib/adminOperations";
 import { AdminOfficer, AdminWard, ApiError, adminApi } from "@/lib/api";
 import { validateOfficerWardAssignmentLocalized } from "@/lib/i18n/adminHelpers";
+import { localizeApiError } from "@/lib/i18n/dynamicHelpers";
 
-function getOfficerInitials(name?: string | null): string {
-  if (!name) return "OF";
+function getOfficerInitials(name?: string | null, fallback = "OF"): string {
+  if (!name) return fallback;
   const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "OF";
+  if (parts.length === 0) return fallback;
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
@@ -75,7 +76,7 @@ export default function AdminOfficersPage() {
         void refreshAuth();
         return;
       }
-      setLoadError(err instanceof Error ? err.message : t.common.unavailable);
+      setLoadError(localizeApiError(locale, err, t.common.unavailable));
     } finally {
       setLoading(false);
     }
@@ -97,7 +98,7 @@ export default function AdminOfficersPage() {
           void refreshAuth();
           return;
         }
-        setLoadError(err instanceof Error ? err.message : t.common.unavailable);
+        setLoadError(localizeApiError(locale, err, t.common.unavailable));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -144,7 +145,7 @@ export default function AdminOfficersPage() {
         void refreshAuth();
         return;
       }
-      setFormError(err instanceof Error ? err.message : t.common.unavailable);
+      setFormError(localizeApiError(locale, err, t.common.unavailable));
     } finally {
       setCreating(false);
     }
@@ -186,7 +187,7 @@ export default function AdminOfficersPage() {
         void refreshAuth();
         return;
       }
-      setActionError(err instanceof Error ? err.message : t.common.unavailable);
+      setActionError(localizeApiError(locale, err, t.common.unavailable));
     } finally {
       setSavingOfficerId(null);
     }
@@ -214,7 +215,7 @@ export default function AdminOfficersPage() {
         void refreshAuth();
         return;
       }
-      setActionError(err instanceof Error ? err.message : t.common.unavailable);
+      setActionError(localizeApiError(locale, err, t.common.unavailable));
     } finally {
       setSavingOfficerId(null);
     }
@@ -224,10 +225,10 @@ export default function AdminOfficersPage() {
     "h-11 w-full rounded-xl border border-[#123C3A]/15 bg-white px-3.5 text-sm text-[#123C3A] placeholder:text-[#52636A]/65 transition-colors focus:border-[#187C68] focus:outline-none focus:ring-2 focus:ring-[#187C68]/20";
 
   const shortLabels = {
-    name: locale === "hi" ? "पूरा नाम" : "Full Name",
-    email: locale === "hi" ? "ईमेल" : "Email",
-    password: locale === "hi" ? "अस्थायी पासवर्ड" : "Temporary Password",
-    ward: locale === "hi" ? "वार्ड असाइन करें" : "Assign Ward",
+    name: t.admin.shortNameLabel,
+    email: t.admin.shortEmailLabel,
+    password: t.admin.shortPasswordLabel,
+    ward: t.admin.shortWardLabel,
   };
 
   return (
@@ -501,7 +502,7 @@ export default function AdminOfficersPage() {
                 >
                   <div className="flex min-w-0 items-center gap-3.5">
                     <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#123C3A]/10 text-xs font-semibold text-[#123C3A] ring-1 ring-[#123C3A]/10">
-                      {getOfficerInitials(o.name)}
+                      {getOfficerInitials(o.name, t.nav.officerInitials)}
                     </span>
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">

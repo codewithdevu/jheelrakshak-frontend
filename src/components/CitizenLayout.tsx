@@ -31,10 +31,10 @@ import {
   writeCitizenSidebarCollapsed,
 } from "@/lib/citizenNav";
 
-function getUserInitials(name?: string | null): string {
-  if (!name) return "JR";
+function getUserInitials(name?: string | null, fallback = "JR"): string {
+  if (!name) return fallback;
   const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "JR";
+  if (parts.length === 0) return fallback;
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
@@ -184,7 +184,7 @@ export function CitizenLayout({ children }: { children: React.ReactNode }) {
               ? t.nav.publicMap
               : t.citizen.dashboardTitle;
 
-  const userInitials = getUserInitials(user?.name);
+  const userInitials = getUserInitials(user?.name, t.nav.brandInitials);
 
   return (
     <div className="min-h-screen overflow-x-clip bg-[#F7F8F3] text-[#123C3A] bg-[radial-gradient(circle_at_10%_10%,rgba(141,221,208,0.18),transparent_40%),radial-gradient(circle_at_88%_14%,rgba(24,124,104,0.08),transparent_38%),radial-gradient(circle_at_70%_92%,rgba(141,221,208,0.14),transparent_44%)] lg:flex">

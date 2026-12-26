@@ -7,6 +7,7 @@ export interface TranslationDictionary {
   meta: {
     brand: string;
     tagline: string;
+    description: string;
     civicEdition: string;
     languageLabel: string;
     switchToEnglish: string;
@@ -61,6 +62,15 @@ export interface TranslationDictionary {
     adminRole: string;
     officerSubtitle: string;
     adminSubtitle: string;
+    primaryNavAria: string;
+    mobileNavAria: string;
+    adminPortalAria: string;
+    adminMobileNavAria: string;
+    officerPortalAria: string;
+    officerMobileNavAria: string;
+    adminInitials: string;
+    officerInitials: string;
+    brandInitials: string;
   };
   landing: {
     eyebrow: string;
@@ -253,6 +263,32 @@ export interface TranslationDictionary {
     layerToggleAriaLabel: string;
     legendOpenShort: string;
     tileErrorNotice: string;
+    mapTilerFallbackNotice: string;
+    webglUnavailableTitle: string;
+    webglUnavailableBody: string;
+    zoomInAria: string;
+    zoomOutAria: string;
+    resetBearingAria: string;
+    toggleAttributionAria: string;
+  };
+  lakes: {
+    pichola: string;
+    fatehSagar: string;
+    swaroopSagar: string;
+    udaiSagar: string;
+  };
+  units: {
+    km: string;
+    m: string;
+  };
+  weekdays: {
+    mon: string;
+    tue: string;
+    wed: string;
+    thu: string;
+    fri: string;
+    sat: string;
+    sun: string;
   };
   statuses: {
     pending: string;
@@ -452,6 +488,8 @@ export interface TranslationDictionary {
     resolutionNotesHint: string;
     resolutionNotesShortError: string;
     resolutionNotesTooLongError: string;
+    routingLogTab: string;
+    closeComplaintDetailAria: string;
   };
   admin: {
     dashboardTitle: string;
@@ -579,6 +617,21 @@ export interface TranslationDictionary {
     errSelectWardOfficer: string;
     errOfficerMissingInactive: string;
     errOfficerNotInWard: string;
+    openLiveMap: string;
+    wardSetupRequiredTitle: string;
+    shortNameLabel: string;
+    shortEmailLabel: string;
+    shortPasswordLabel: string;
+    shortWardLabel: string;
+    reasonAllWardsInactive: string;
+    reasonOutsidePolygons: string;
+    reasonDemoFallback: string;
+    reasonNoAssignedOfficerZone: string;
+    reasonNoAssignedOfficerWard: string;
+    reasonDeactivatedOfficerZone: string;
+    reasonDeactivatedOfficerWard: string;
+    reasonInvalidOfficerZone: string;
+    reasonInvalidOfficerWard: string;
   };
   notifications: {
     title: string;
@@ -591,5 +644,43 @@ export interface TranslationDictionary {
     viewAction: string;
     markRead: string;
     updating: string;
+    closeToastAria: string;
+    loadError: string;
+    updateOneError: string;
+    updateAllError: string;
+    titleNewPriorityAssignment: string;
+    msgManualAssignedOfficer: string;
+    msgAutoAssignedOfficer: string;
+    titleComplaintAssigned: string;
+    msgCitizenAssignedOfficer: string;
+    titleComplaintInProgress: string;
+    msgCitizenInProgress: string;
+    titleComplaintResolved: string;
+    msgCitizenResolved: string;
+    titleManualReviewRequired: string;
+    msgManualReviewRequired: string;
+  };
+  errors: {
+    sessionVerifyFailed: string;
+    networkError: string;
+    uploadNetworkError: string;
+    invalidServerResponse: string;
+    requestFailed: string;
+    badRequest: string;
+    unauthorized: string;
+    forbidden: string;
+    notFound: string;
+    conflict: string;
+    payloadTooLarge: string;
+    rateLimited: string;
+    serverError: string;
+    serviceUnavailable: string;
+    invalidCredentials: string;
+    emailAlreadyExists: string;
+    accountDeactivated: string;
+    validationFailed: string;
+    noteSubmittedByCitizen: string;
+    noteOfficerStartedWork: string;
+    noteAssignedByAdmin: string;
   };
 }

@@ -6,13 +6,14 @@ import { AlertCircle, ArrowLeft, CheckCircle2, Loader2 } from "lucide-react";
 import { AuthShell } from "@/components/AuthShell";
 import { GuestOnlyRoute } from "@/components/GuestOnlyRoute";
 import { useLanguage } from "@/components/LanguageProvider";
+import { localizeApiError } from "@/lib/i18n/dynamicHelpers";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { ApiError, authApi } from "@/lib/api";
 
 function ForgotPasswordForm() {
-  const { t } = useLanguage();
+  const { locale, t } = useLanguage();
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -39,7 +40,9 @@ function ForgotPasswordForm() {
         ) {
           setError(t.auth.forgotServiceUnavailableError);
         } else {
-          setError(err.message || t.auth.forgotServiceUnavailableError);
+          setError(
+            localizeApiError(locale, err, t.auth.forgotServiceUnavailableError)
+          );
         }
       } else {
         setError(t.auth.forgotServiceUnavailableError);

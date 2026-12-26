@@ -7,9 +7,10 @@ import { useAuth } from "@/components/AuthProvider";
 import { useLanguage } from "@/components/LanguageProvider";
 import { Button } from "@/components/ui/button";
 import { resolveGuestOnlyAccess } from "@/lib/authGuard";
+import { localizeApiError } from "@/lib/i18n/dynamicHelpers";
 
 function GuestOnlyLoading() {
-  const { t } = useLanguage();
+  const { locale, t } = useLanguage();
   return (
     <div className="flex min-h-screen items-center justify-center bg-[#F6F4EE] text-[#0F382F]">
       <div className="flex items-center gap-2 text-sm font-medium text-[#4B615A]">
@@ -21,7 +22,7 @@ function GuestOnlyLoading() {
 }
 
 function GuestOnlyRouteInner({ children }: { children: React.ReactNode }) {
-  const { t } = useLanguage();
+  const { locale, t } = useLanguage();
   const { user, isLoading, error, refreshAuth } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
@@ -50,7 +51,9 @@ function GuestOnlyRouteInner({ children }: { children: React.ReactNode }) {
             <h2 className="text-lg font-semibold">
               {t.auth.unableToVerifySession}
             </h2>
-            <p className="text-sm text-[#4B615A]">{decision.message}</p>
+            <p className="text-sm text-[#4B615A]">
+              {localizeApiError(locale, decision.message, t.errors.sessionVerifyFailed)}
+            </p>
           </div>
           <Button variant="outline" size="sm" onClick={() => refreshAuth()}>
             <RefreshCw className="h-4 w-4" aria-hidden="true" />

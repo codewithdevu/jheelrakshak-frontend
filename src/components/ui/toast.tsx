@@ -10,6 +10,7 @@ import React, {
   useState,
 } from "react";
 import { AlertCircle, CheckCircle2, Info, X } from "lucide-react";
+import { useLanguage } from "@/components/LanguageProvider";
 
 export type ToastTone = "info" | "success" | "error";
 
@@ -28,6 +29,7 @@ interface ToastContextValue {
 const ToastContext = createContext<ToastContextValue | undefined>(undefined);
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
+  const { t } = useLanguage();
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const timersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(
     new Map()
@@ -120,7 +122,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={() => dismissToast(toast.id)}
-              aria-label="Close notification"
+              aria-label={t.notifications.closeToastAria}
               className="rounded p-1 opacity-70 transition-opacity hover:opacity-100"
             >
               <X className="h-3.5 w-3.5" />

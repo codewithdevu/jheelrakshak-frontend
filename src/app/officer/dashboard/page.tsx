@@ -24,6 +24,10 @@ import {
   translateCategory,
   translateStatus,
 } from "@/lib/i18n";
+import {
+  localizeApiError,
+  localizeNotificationText,
+} from "@/lib/i18n/dynamicHelpers";
 import { getSocket } from "@/lib/socket";
 import type { Complaint } from "@/types/complaint";
 import type { OfficerSummary } from "@/types/notification";
@@ -64,11 +68,11 @@ export default function OfficerDashboardPage() {
         void refreshAuth();
         return;
       }
-      setError(err instanceof Error ? err.message : t.common.unavailable);
+      setError(localizeApiError(locale, err, t.common.unavailable));
     } finally {
       setLoading(false);
     }
-  }, [refreshAuth, t.common.unavailable]);
+  }, [locale, refreshAuth, t.common.unavailable]);
 
   useEffect(() => {
     let active = true;
@@ -85,7 +89,7 @@ export default function OfficerDashboardPage() {
           void refreshAuth();
           return;
         }
-        const msg = err instanceof Error ? err.message : t.common.unavailable;
+        const msg = localizeApiError(locale, err, t.common.unavailable);
         setError(msg);
       } finally {
         if (active) setLoading(false);
@@ -351,7 +355,9 @@ export default function OfficerDashboardPage() {
             />
           ) : (
             <div className="divide-y divide-[#123C3A]/8">
-              {notifications.map((n) => (
+              {notifications.map((n) => {
+                const localized = localizeNotificationText(locale, n);
+                return (
                 <div
                   key={n._id}
                   className={`flex flex-col gap-2 py-3.5 text-sm sm:flex-row sm:items-start sm:justify-between sm:gap-3 ${
@@ -361,9 +367,9 @@ export default function OfficerDashboardPage() {
                   }`}
                 >
                   <div className="min-w-0 space-y-0.5">
-                    <p className="break-words font-semibold text-[#123C3A]">{n.title}</p>
+                    <p className="break-words font-semibold text-[#123C3A]">{localized.title}</p>
                     <p className="break-words text-xs leading-relaxed text-[#52636A]">
-                      {n.message}
+                      {localized.message}
                     </p>
                     <p className="text-[11px] text-[#52636A]/80 tabular-nums">
                       {new Date(n.createdAt).toLocaleString(dateLocale)}
@@ -379,7 +385,8 @@ export default function OfficerDashboardPage() {
                       </Link>
                     )}
                 </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </section>

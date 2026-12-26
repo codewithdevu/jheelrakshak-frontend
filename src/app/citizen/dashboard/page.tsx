@@ -21,30 +21,32 @@ import { useAuth } from "@/components/AuthProvider";
 import { useLanguage } from "@/components/LanguageProvider";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError, complaintsApi } from "@/lib/api";
-import { translateCategory } from "@/lib/i18n";
+import { translateCategory, translateStatus } from "@/lib/i18n";
+import {
+  getLocalizedWeekdays,
+  localizeApiError,
+  localizeLakeName,
+} from "@/lib/i18n/dynamicHelpers";
 import { getSocket } from "@/lib/socket";
 import type { Complaint, ComplaintSummary } from "@/types/complaint";
 
 type DurationFilter = "all" | "7d" | "30d";
 
-const WEEKDAY_LABELS_EN = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-const WEEKDAY_LABELS_HI = ["सोम", "मंगल", "बुध", "गुरु", "शुक्र", "शनि", "रवि"];
-
 const UDAIPUR_LAKES = [
   {
-    name: "Lake Pichola",
+    id: "pichola",
     image: "/images/city-palace-lake-pichola.jpg",
   },
   {
-    name: "Fateh Sagar",
+    id: "fateh-sagar",
     image: "/images/fateh-sagar-lake-udaipur.jpeg",
   },
   {
-    name: "Swaroop Sagar",
+    id: "swaroop-sagar",
     image: "/images/jag-mandir-sunset.jpg",
   },
   {
-    name: "Udai Sagar",
+    id: "udai-sagar",
     image: "/images/fateh-sagar-lake-udaipur.jpeg",
   },
 ];
@@ -166,7 +168,7 @@ export default function CitizenDashboardPage() {
   const [durationFilter, setDurationFilter] = useState<DurationFilter>("all");
 
   const dateLocale = locale === "hi" ? "hi-IN" : "en-IN";
-  const weekdayLabels = locale === "hi" ? WEEKDAY_LABELS_HI : WEEKDAY_LABELS_EN;
+  const weekdayLabels = getLocalizedWeekdays(locale);
 
   const loadComplaints = useCallback(async () => {
     try {
@@ -179,8 +181,7 @@ export default function CitizenDashboardPage() {
         void refreshAuth();
         return;
       }
-      const message =
-        err instanceof Error ? err.message : t.common.unavailable;
+      const message = localizeApiError(locale, err, t.common.unavailable);
       setError(message);
     } finally {
       setLoading(false);
@@ -202,8 +203,7 @@ export default function CitizenDashboardPage() {
           void refreshAuth();
           return;
         }
-        const message =
-          err instanceof Error ? err.message : t.common.unavailable;
+        const message = localizeApiError(locale, err, t.common.unavailable);
         setError(message);
       } finally {
         if (active) setLoading(false);
@@ -282,9 +282,7 @@ export default function CitizenDashboardPage() {
   }, [complaints, durationFilter, locale, searchQuery]);
 
   function getStatusLabel(status: Complaint["status"]): string {
-    if (status === "resolved") return t.landing.statsResolved;
-    if (status === "in_progress") return t.landing.statsInProgress;
-    return t.landing.statsPending;
+    return translateStatus(locale, status);
   }
 
   return (
@@ -457,22 +455,24 @@ export default function CitizenDashboardPage() {
             </div>
 
             <ul className="divide-y divide-[#123C3A]/8">
-              {UDAIPUR_LAKES.map((lake) => (
+              {UDAIPUR_LAKES.map((lake) => {
+                const lakeName = localizeLakeName(locale, lake.id);
+                return (
                 <li
-                  key={lake.name}
+                  key={lake.id}
                   className="flex items-center justify-between gap-3 py-2.5"
                 >
                   <div className="flex min-w-0 items-center gap-3">
                     <Image
                       src={lake.image}
-                      alt={lake.name}
+                      alt={lakeName}
                       width={36}
                       height={36}
                       className="h-9 w-9 shrink-0 rounded-full object-cover ring-1 ring-[#123C3A]/10"
                     />
                     <div className="min-w-0">
                       <p className="truncate text-sm font-medium text-[#123C3A]">
-                        {lake.name}
+                        {lakeName}
                       </p>
                       <p className="truncate text-[11px] text-[#52636A]">
                         {t.citizen.lakeBasinCaption}
@@ -481,7 +481,7 @@ export default function CitizenDashboardPage() {
                   </div>
                   <Link
                     href="/citizen/map"
-                    aria-label={`${t.citizen.lakeActionHint} - ${lake.name}`}
+                    aria-label={`${t.citizen.lakeActionHint} - ${lakeName}`}
                     title={t.citizen.lakeActionHint}
                     className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#52636A] transition-colors hover:bg-[#123C3A]/5 hover:text-[#123C3A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]"
                   >
@@ -492,7 +492,8 @@ export default function CitizenDashboardPage() {
                     />
                   </Link>
                 </li>
-              ))}
+                );
+              })}
             </ul>
           </div>
 
