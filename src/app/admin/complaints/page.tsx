@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   AlertCircle,
-  ArrowRight,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -23,6 +22,7 @@ import {
   adminApi,
 } from "@/lib/api";
 import {
+  formatLocalizedReportCount,
   translateCategory,
   translatePriority,
   translateStatus,
@@ -41,15 +41,18 @@ import type { Complaint } from "@/types/complaint";
 
 const PAGE_LIMIT = 20;
 
-function getStatusPillClass(status: Complaint["status"]): string {
-  if (status === "resolved") {
-    return "border border-[#187C68]/25 bg-[#187C68]/12 text-[#123C3A]";
-  }
-  if (status === "in_progress") {
-    return "border border-[#187C68]/20 bg-[#8DDDD0]/25 text-[#123C3A]";
-  }
-  return "border border-amber-200/90 bg-amber-50/90 text-amber-800";
-}
+const PRIORITY_PILL_CLASSES: Record<Complaint["priority"], string> = {
+  critical: "border border-red-200/90 bg-red-50/90 text-[#991B1B]",
+  high: "border border-red-200/90 bg-red-50/90 text-[#991B1B]",
+  medium: "border border-amber-200/90 bg-amber-50/90 text-amber-800",
+  low: "border border-[#123C3A]/12 bg-[#F7F8F3] text-[#52636A]",
+};
+
+const STATUS_PILL_CLASSES: Record<Complaint["status"], string> = {
+  pending: "border border-amber-200/90 bg-amber-50/90 text-amber-800",
+  in_progress: "border border-[#187C68]/20 bg-[#8DDDD0]/25 text-[#123C3A]",
+  resolved: "border border-[#187C68]/25 bg-[#187C68]/12 text-[#123C3A]",
+};
 
 function getProcessingPillClass(
   processingStatus?: Complaint["processingStatus"]
@@ -265,14 +268,15 @@ export default function AdminComplaintsPage() {
 
   const summary = data?.summary;
   const pagination = data?.pagination;
-  const selectClass =
-    "h-10 w-full appearance-none rounded-xl border border-[#123C3A]/15 bg-white pl-3 pr-9 text-xs font-medium text-[#123C3A] transition-colors focus-visible:border-[#187C68] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]/20";
+  const pillSelectClass =
+    "h-11 w-full truncate appearance-none rounded-full border border-[#123C3A]/10 bg-white/80 pl-4 pr-9 text-xs font-medium text-[#123C3A] backdrop-blur-md transition-colors focus:border-[#187C68] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#187C68]/20 sm:h-10";
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-end sm:gap-4">
+      {/* Clean Lakeglass Page Header matching Officer Complaints */}
+      <header className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
         <div className="min-w-0 space-y-1">
-          <h1 className="jr-sans text-2xl font-semibold tracking-tight text-[#123C3A] sm:text-3xl">
+          <h1 className="jr-sans text-2xl font-semibold tracking-tight text-[#123C3A] sm:text-[28px]">
             {t.admin.allComplaintsTitle}
           </h1>
           <p className="break-words text-sm text-[#52636A]">
@@ -280,84 +284,83 @@ export default function AdminComplaintsPage() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => void loadComplaints(false)}
-          disabled={loading}
-          className="inline-flex h-10 w-full shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full border border-[#123C3A]/15 bg-white/80 px-5 text-xs font-medium text-[#123C3A] backdrop-blur-md transition-colors hover:bg-[#8DDDD0]/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] disabled:pointer-events-none disabled:opacity-60 sm:w-auto"
-        >
-          <RefreshCw
-            className={`h-[18px] w-[18px] shrink-0 ${loading ? "animate-spin" : ""}`}
-            strokeWidth={1.75}
-            aria-hidden="true"
-          />
-          <span>{t.common.refresh}</span>
-        </button>
-      </header>
-
-      {summary && (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#123C3A]/12 bg-white/90 px-3 py-1 text-xs font-semibold text-[#123C3A] tabular-nums">
-            <span>{t.landing.statsTotal}:</span>
-            <span>{summary.total}</span>
-          </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200/90 bg-amber-50/90 px-3 py-1 text-xs font-semibold text-amber-800 tabular-nums">
-            <span>{t.admin.processingQueued}:</span>
-            <span>{summary.queued + summary.processing}</span>
-          </span>
-          {summary.failed > 0 && (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-red-200/90 bg-red-50/90 px-3 py-1 text-xs font-semibold text-[#991B1B] tabular-nums">
-              <span>{t.admin.processingFailed}:</span>
-              <span>{summary.failed}</span>
+          {!loading && !error && (
+            <span className="inline-flex h-8 w-fit shrink-0 items-center whitespace-nowrap rounded-full border border-[#123C3A]/10 bg-white/80 px-3.5 text-xs font-medium text-[#123C3A] tabular-nums backdrop-blur-md">
+              {formatLocalizedReportCount(
+                locale,
+                summary?.total ?? dedupedComplaints.length
+              )}
             </span>
           )}
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#187C68]/25 bg-[#8DDDD0]/25 px-3 py-1 text-xs font-semibold text-[#123C3A] tabular-nums">
-            <span>{t.admin.assignmentStatusManualReview}:</span>
-            <span>{summary.manualReview}</span>
+          <button
+            type="button"
+            onClick={() => void loadComplaints(false)}
+            disabled={loading}
+            className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border border-[#123C3A]/12 bg-white/80 px-3.5 text-xs font-medium text-[#123C3A] backdrop-blur-md transition-colors hover:bg-[#8DDDD0]/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] disabled:pointer-events-none disabled:opacity-60"
+          >
+            <RefreshCw
+              className={`h-3.5 w-3.5 shrink-0 ${loading ? "animate-spin" : ""}`}
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
+            <span>{t.common.refresh}</span>
+          </button>
+        </div>
+      </header>
+
+      {/* Subtle status summary pills */}
+      {summary && (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#123C3A]/10 bg-white/80 px-3 py-1 text-xs font-medium text-[#123C3A] tabular-nums backdrop-blur-md">
+            <span>{t.admin.processingQueued}:</span>
+            <span className="font-semibold">
+              {summary.queued + summary.processing}
+            </span>
           </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#187C68]/20 bg-[#187C68]/10 px-3 py-1 text-xs font-semibold text-[#123C3A] tabular-nums">
+          {summary.failed > 0 && (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-red-200/90 bg-red-50/90 px-3 py-1 text-xs font-medium text-[#991B1B] tabular-nums">
+              <span>{t.admin.processingFailed}:</span>
+              <span className="font-semibold">{summary.failed}</span>
+            </span>
+          )}
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200/90 bg-amber-50/90 px-3 py-1 text-xs font-medium text-amber-800 tabular-nums">
+            <span>{t.admin.assignmentStatusManualReview}:</span>
+            <span className="font-semibold">{summary.manualReview}</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#187C68]/20 bg-[#187C68]/10 px-3 py-1 text-xs font-medium text-[#123C3A] tabular-nums">
             <span>{t.admin.assignmentStatusAssigned}:</span>
-            <span>{summary.assigned}</span>
+            <span className="font-semibold">{summary.assigned}</span>
           </span>
         </div>
       )}
 
-      {/* Filters */}
-      <section className="rounded-2xl border border-[#123C3A]/10 bg-white/85 p-3.5 shadow-sm backdrop-blur-md sm:p-4">
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-12">
-          <div className="relative lg:col-span-4">
-            <Search
-              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#52636A]"
-              strokeWidth={1.75}
-              aria-hidden="true"
-            />
-            <input
-              id="admin-complaints-search"
-              name="adminComplaintsSearch"
-              type="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder={t.admin.searchComplaintsPlaceholder}
-              aria-label={t.admin.searchComplaintsPlaceholder}
-              className="h-10 w-full rounded-xl border border-[#123C3A]/15 bg-white pl-9 pr-9 text-xs text-[#123C3A] placeholder:text-[#52636A]/70 focus-visible:border-[#187C68] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]/20"
-            />
-            {search && (
-              <button
-                type="button"
-                onClick={() => {
-                  setSearch("");
-                  setDebouncedSearch("");
-                  setPage(1);
-                }}
-                aria-label={t.common.clearFilters}
-                className="absolute right-2 top-1/2 inline-flex h-6 w-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-[#52636A] hover:bg-[#123C3A]/8 hover:text-[#123C3A]"
-              >
-                <X className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
-              </button>
-            )}
-          </div>
+      {/* Clean inline pill filter row matching Officer Complaints */}
+      <div
+        role="search"
+        aria-label={t.officer.filtersTitle}
+        className="flex flex-col gap-2.5 lg:flex-row lg:items-center"
+      >
+        <div className="relative flex min-w-0 flex-1 items-center lg:max-w-xs">
+          <Search
+            className="pointer-events-none absolute left-3.5 z-10 h-[18px] w-[18px] shrink-0 text-[#52636A]"
+            strokeWidth={1.75}
+            aria-hidden="true"
+          />
+          <input
+            id="admin-complaints-search"
+            name="adminComplaintsSearch"
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={t.admin.searchComplaintsPlaceholder}
+            aria-label={t.admin.searchComplaintsPlaceholder}
+            className="h-11 w-full rounded-full border border-[#123C3A]/10 bg-white/80 pl-10 pr-4 text-xs text-[#123C3A] placeholder:text-[#52636A]/70 backdrop-blur-md transition-colors focus:border-[#187C68] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#187C68]/20 sm:h-10"
+          />
+        </div>
 
-          <div className="relative lg:col-span-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative flex min-w-[126px] flex-1 items-center sm:w-36 sm:flex-none">
             <select
               id="admin-filter-status"
               name="status"
@@ -367,10 +370,12 @@ export default function AdminComplaintsPage() {
                 setStatus(e.target.value);
                 setPage(1);
               }}
-              className={selectClass}
+              className={pillSelectClass}
             >
               <option value="">{t.officer.allStatuses}</option>
-              <option value="pending">{translateStatus(locale, "pending")}</option>
+              <option value="pending">
+                {translateStatus(locale, "pending")}
+              </option>
               <option value="in_progress">
                 {translateStatus(locale, "in_progress")}
               </option>
@@ -379,13 +384,42 @@ export default function AdminComplaintsPage() {
               </option>
             </select>
             <ChevronDown
-              className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#52636A]"
+              className="pointer-events-none absolute right-3 h-[18px] w-[18px] shrink-0 text-[#52636A]"
               strokeWidth={1.75}
               aria-hidden="true"
             />
           </div>
 
-          <div className="relative lg:col-span-2">
+          <div className="relative flex min-w-[126px] flex-1 items-center sm:w-36 sm:flex-none">
+            <select
+              id="admin-filter-priority"
+              name="priority"
+              aria-label={t.officer.priorityFilterLabel}
+              value={priority}
+              onChange={(e) => {
+                setPriority(e.target.value);
+                setPage(1);
+              }}
+              className={pillSelectClass}
+            >
+              <option value="">{t.officer.allPriorities}</option>
+              <option value="critical">
+                {translatePriority(locale, "critical")}
+              </option>
+              <option value="high">{translatePriority(locale, "high")}</option>
+              <option value="medium">
+                {translatePriority(locale, "medium")}
+              </option>
+              <option value="low">{translatePriority(locale, "low")}</option>
+            </select>
+            <ChevronDown
+              className="pointer-events-none absolute right-3 h-[18px] w-[18px] shrink-0 text-[#52636A]"
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
+          </div>
+
+          <div className="relative flex min-w-[126px] flex-1 items-center sm:w-40 sm:flex-none">
             <select
               id="admin-filter-processing"
               name="processingStatus"
@@ -395,22 +429,24 @@ export default function AdminComplaintsPage() {
                 setProcessingStatus(e.target.value);
                 setPage(1);
               }}
-              className={selectClass}
+              className={pillSelectClass}
             >
               <option value="">{t.admin.allProcessingStatuses}</option>
               <option value="queued">{t.admin.processingQueued}</option>
-              <option value="processing">{t.admin.processingInProgress}</option>
+              <option value="processing">
+                {t.admin.processingInProgress}
+              </option>
               <option value="completed">{t.admin.processingCompleted}</option>
               <option value="failed">{t.admin.processingFailed}</option>
             </select>
             <ChevronDown
-              className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#52636A]"
+              className="pointer-events-none absolute right-3 h-[18px] w-[18px] shrink-0 text-[#52636A]"
               strokeWidth={1.75}
               aria-hidden="true"
             />
           </div>
 
-          <div className="relative lg:col-span-2">
+          <div className="relative flex min-w-[126px] flex-1 items-center sm:w-40 sm:flex-none">
             <select
               id="admin-filter-assignment"
               name="assignmentStatus"
@@ -420,7 +456,7 @@ export default function AdminComplaintsPage() {
                 setAssignmentStatus(e.target.value);
                 setPage(1);
               }}
-              className={selectClass}
+              className={pillSelectClass}
             >
               <option value="">{t.admin.allAssignmentStatuses}</option>
               <option value="unassigned">
@@ -434,60 +470,33 @@ export default function AdminComplaintsPage() {
               </option>
             </select>
             <ChevronDown
-              className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#52636A]"
+              className="pointer-events-none absolute right-3 h-[18px] w-[18px] shrink-0 text-[#52636A]"
               strokeWidth={1.75}
               aria-hidden="true"
             />
           </div>
 
-          <div className="relative lg:col-span-2">
-            <select
-              id="admin-filter-priority"
-              name="priority"
-              aria-label={t.officer.priorityFilterLabel}
-              value={priority}
-              onChange={(e) => {
-                setPriority(e.target.value);
-                setPage(1);
-              }}
-              className={selectClass}
-            >
-              <option value="">{t.officer.allPriorities}</option>
-              <option value="critical">
-                {translatePriority(locale, "critical")}
-              </option>
-              <option value="high">{translatePriority(locale, "high")}</option>
-              <option value="medium">
-                {translatePriority(locale, "medium")}
-              </option>
-              <option value="low">{translatePriority(locale, "low")}</option>
-            </select>
-            <ChevronDown
-              className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#52636A]"
-              strokeWidth={1.75}
-              aria-hidden="true"
-            />
-          </div>
-        </div>
-
-        {hasFilters && (
-          <div className="mt-2.5 flex justify-end">
+          {hasFilters && (
             <button
               type="button"
               onClick={clearFilters}
-              className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-full px-3 text-xs font-medium text-[#187C68] hover:bg-[#8DDDD0]/20 hover:text-[#123C3A]"
+              className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-2.5 text-xs font-medium text-[#52636A] transition-colors hover:bg-[#8DDDD0]/20 hover:text-[#123C3A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] sm:h-9"
             >
-              <X className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+              <X
+                className="h-[18px] w-[18px] shrink-0"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
               <span>{t.common.clearFilters}</span>
             </button>
-          </div>
-        )}
-      </section>
+          )}
+        </div>
+      </div>
 
-      {/* Main List */}
-      <section className="min-w-0 rounded-2xl border border-[#123C3A]/12 bg-white/90 p-4 shadow-sm backdrop-blur-md sm:p-6">
+      {/* Unified frosted Lakeglass List / Table matching Officer Complaints */}
+      <section className="overflow-hidden rounded-2xl border border-[#123C3A]/10 bg-white/85 shadow-[0_6px_22px_-14px_rgba(18,60,58,0.12)] backdrop-blur-md">
         {loading ? (
-          <div className="space-y-3" aria-label={t.common.loading}>
+          <div className="space-y-3 p-4 sm:p-6" aria-label={t.common.loading}>
             <Skeleton className="h-14 w-full rounded-xl" />
             <Skeleton className="h-14 w-full rounded-xl" />
             <Skeleton className="h-14 w-full rounded-xl" />
@@ -495,7 +504,7 @@ export default function AdminComplaintsPage() {
         ) : error ? (
           <div
             role="alert"
-            className="flex flex-col items-start justify-between gap-3 rounded-xl border border-red-200/90 bg-red-50/85 p-4 text-sm text-[#991B1B] sm:flex-row sm:items-center"
+            className="flex flex-col items-start justify-between gap-3 p-4 text-sm text-[#991B1B] sm:flex-row sm:items-center sm:p-6"
           >
             <span className="flex min-w-0 items-start gap-2">
               <AlertCircle
@@ -508,10 +517,10 @@ export default function AdminComplaintsPage() {
             <button
               type="button"
               onClick={() => void loadComplaints(false)}
-              className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-red-200 bg-white px-4 text-xs font-medium text-[#991B1B] hover:bg-red-50"
+              className="inline-flex h-10 w-full shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-red-200 bg-white px-4 text-xs font-medium text-[#991B1B] transition-colors hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68] sm:h-9 sm:w-auto"
             >
               <RefreshCw
-                className="h-4 w-4 shrink-0"
+                className="h-[18px] w-[18px] shrink-0"
                 strokeWidth={1.75}
                 aria-hidden="true"
               />
@@ -519,144 +528,232 @@ export default function AdminComplaintsPage() {
             </button>
           </div>
         ) : dedupedComplaints.length === 0 ? (
-          <EmptyState
-            icon={
-              <ClipboardList
-                className="h-[18px] w-[18px] shrink-0"
-                strokeWidth={1.75}
-              />
-            }
-            title={
-              hasFilters
-                ? t.admin.noMatchingComplaintsAdmin
-                : t.admin.emptyAllComplaintsTitle
-            }
-            description={
-              hasFilters ? undefined : t.admin.emptyAllComplaintsDescription
-            }
-            action={
-              hasFilters ? (
-                <button
-                  type="button"
-                  onClick={clearFilters}
-                  className="inline-flex h-9 cursor-pointer items-center rounded-full border border-[#123C3A]/15 bg-white px-4 text-xs font-medium text-[#123C3A] hover:bg-[#F7F8F3]"
-                >
-                  {t.common.clearFilters}
-                </button>
-              ) : undefined
-            }
-          />
+          <div className="p-5 sm:p-8">
+            <EmptyState
+              icon={
+                <ClipboardList
+                  className="h-[18px] w-[18px] shrink-0"
+                  strokeWidth={1.75}
+                />
+              }
+              title={
+                hasFilters
+                  ? t.admin.noMatchingComplaintsAdmin
+                  : t.admin.emptyAllComplaintsTitle
+              }
+              description={
+                hasFilters ? undefined : t.admin.emptyAllComplaintsDescription
+              }
+              action={
+                hasFilters ? (
+                  <button
+                    type="button"
+                    onClick={clearFilters}
+                    className="inline-flex h-9 cursor-pointer items-center rounded-full border border-[#123C3A]/15 bg-white px-4 text-xs font-medium text-[#123C3A] transition-colors hover:bg-[#8DDDD0]/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#187C68]"
+                  >
+                    {t.common.clearFilters}
+                  </button>
+                ) : undefined
+              }
+            />
+          </div>
         ) : (
-          <div className="space-y-4">
-            <div className="-mx-4 overflow-x-auto sm:mx-0">
-              <div className="inline-block min-w-full px-4 align-middle sm:px-0">
-                <table className="w-full min-w-[760px] border-collapse text-left text-xs sm:text-sm">
-                  <thead className="border-b border-[#123C3A]/10 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#52636A]">
-                    <tr>
-                      <th className="py-3 pr-3">{t.officer.tableId}</th>
-                      <th className="px-3 py-3">{t.officer.tableCategory}</th>
-                      <th className="px-3 py-3">{t.officer.tableStatus}</th>
-                      <th className="px-3 py-3">{t.admin.processingLabel}</th>
-                      <th className="px-3 py-3">{t.admin.assignmentLabel}</th>
-                      <th className="px-3 py-3">{t.admin.tableWard}</th>
-                      <th className="px-3 py-3">{t.officer.tableSubmitted}</th>
-                      <th className="py-3 pl-3 text-right">
-                        {t.officer.tableActions}
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#123C3A]/8">
-                    {dedupedComplaints.map((c) => {
-                      const needsManualReview =
-                        c.status !== "resolved" &&
-                        (c.assignmentStatus === "manual_review" ||
-                          c.requiresManualAssignment);
-                      const reviewCode = resolveEffectiveManualReviewCode(c);
-                      return (
-                        <tr
-                          key={c._id}
-                          className="transition-colors hover:bg-[#F7F8F3]/75"
+          <>
+            {/* Mobile cards matching Officer Complaints */}
+            <div className="divide-y divide-[#123C3A]/8 md:hidden">
+              {dedupedComplaints.map((c) => {
+                const needsManualReview =
+                  c.status !== "resolved" &&
+                  (c.assignmentStatus === "manual_review" ||
+                    c.requiresManualAssignment);
+                const reviewCode = resolveEffectiveManualReviewCode(c);
+                const showReviewBadge =
+                  reviewCode &&
+                  reviewCode !== "awaiting_manual_review" &&
+                  (needsManualReview || reviewCode === "outside_jurisdiction");
+                return (
+                  <div key={c._id} className="space-y-2.5 p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="shrink-0 font-mono text-xs font-semibold text-[#187C68] tabular-nums">
+                        {c.complaintId}
+                      </span>
+                      <span className="shrink-0 whitespace-nowrap text-[11px] text-[#52636A] tabular-nums">
+                        {new Date(c.createdAt).toLocaleDateString(dateLocale)}
+                      </span>
+                    </div>
+                    <p className="break-words text-sm font-semibold text-[#123C3A]">
+                      {translateCategory(locale, c.category)}
+                    </p>
+                    <p className="text-xs text-[#52636A]">
+                      {c.wardName || t.admin.unassignedLabel} ·{" "}
+                      {localizeAssignmentStatus(c.assignmentStatus, locale)}
+                    </p>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span
+                          className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
+                            PRIORITY_PILL_CLASSES[c.priority] ??
+                            PRIORITY_PILL_CLASSES.low
+                          }`}
                         >
-                          <td className="whitespace-nowrap py-3 pr-3 font-mono text-xs font-semibold text-[#187C68] tabular-nums">
-                            {c.complaintId}
-                          </td>
-                          <td className="px-3 py-3">
-                            <p className="font-medium text-[#123C3A]">
-                              {translateCategory(locale, c.category)}
-                            </p>
-                            <p className="text-[11px] text-[#52636A]">
-                              {translatePriority(locale, c.priority)}
-                            </p>
-                          </td>
-                          <td className="whitespace-nowrap px-3 py-3">
-                            <span
-                              className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium ${getStatusPillClass(
-                                c.status
-                              )}`}
-                            >
-                              {translateStatus(locale, c.status)}
+                          {translatePriority(locale, c.priority)}
+                        </span>
+                        <span
+                          className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
+                            STATUS_PILL_CLASSES[c.status] ??
+                            STATUS_PILL_CLASSES.pending
+                          }`}
+                        >
+                          {translateStatus(locale, c.status)}
+                        </span>
+                        <span
+                          className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-medium ${getProcessingPillClass(
+                            c.processingStatus
+                          )}`}
+                        >
+                          {getProcessingLabel(c.processingStatus)}
+                        </span>
+                        {showReviewBadge && (
+                          <span
+                            className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-medium ${getManualReviewCodeBadgeTone(
+                              reviewCode
+                            )}`}
+                          >
+                            {localizeManualReviewCode(locale, reviewCode)}
+                          </span>
+                        )}
+                      </div>
+                      {needsManualReview && (
+                        <Link
+                          href="/admin/manual-review"
+                          className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs font-medium text-[#187C68] hover:text-[#123C3A]"
+                        >
+                          <span>{t.admin.openManualReview}</span>
+                          <span aria-hidden="true">→</span>
+                        </Link>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Desktop / Tablet clean table matching Officer Complaints */}
+            <div className="hidden overflow-x-auto overscroll-x-contain md:block">
+              <table className="w-full min-w-[740px] border-collapse text-left text-sm">
+                <thead className="border-b border-[#123C3A]/8 bg-[#F7F8F3]/80 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#52636A]">
+                  <tr>
+                    <th className="px-5 py-3">{t.officer.tableId}</th>
+                    <th className="px-4 py-3">{t.officer.tableCategory}</th>
+                    <th className="px-4 py-3">{t.officer.tablePriority}</th>
+                    <th className="px-4 py-3">{t.officer.tableStatus}</th>
+                    <th className="px-4 py-3">{t.admin.processingLabel}</th>
+                    <th className="px-4 py-3">{t.admin.tableWard}</th>
+                    <th className="px-4 py-3">{t.officer.tableSubmitted}</th>
+                    <th className="px-5 py-3 text-right">
+                      {t.officer.tableActions}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#123C3A]/8">
+                  {dedupedComplaints.map((c) => {
+                    const needsManualReview =
+                      c.status !== "resolved" &&
+                      (c.assignmentStatus === "manual_review" ||
+                        c.requiresManualAssignment);
+                    const reviewCode = resolveEffectiveManualReviewCode(c);
+                    const showReviewBadge =
+                      reviewCode &&
+                      reviewCode !== "awaiting_manual_review" &&
+                      (needsManualReview ||
+                        reviewCode === "outside_jurisdiction");
+                    return (
+                      <tr
+                        key={c._id}
+                        className="transition-colors hover:bg-[#F7F8F3]/80"
+                      >
+                        <td className="whitespace-nowrap px-5 py-3.5 font-mono text-xs font-semibold text-[#187C68] tabular-nums">
+                          {c.complaintId}
+                        </td>
+                        <td className="px-4 py-3.5 font-medium text-[#123C3A]">
+                          {translateCategory(locale, c.category)}
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3.5">
+                          <span
+                            className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
+                              PRIORITY_PILL_CLASSES[c.priority] ??
+                              PRIORITY_PILL_CLASSES.low
+                            }`}
+                          >
+                            {translatePriority(locale, c.priority)}
+                          </span>
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3.5">
+                          <span
+                            className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
+                              STATUS_PILL_CLASSES[c.status] ??
+                              STATUS_PILL_CLASSES.pending
+                            }`}
+                          >
+                            {translateStatus(locale, c.status)}
+                          </span>
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3.5">
+                          <span
+                            className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium ${getProcessingPillClass(
+                              c.processingStatus
+                            )}`}
+                          >
+                            {getProcessingLabel(c.processingStatus)}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3.5 text-xs text-[#52636A]">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span>
+                              {c.wardName || t.admin.unassignedLabel}
                             </span>
-                          </td>
-                          <td className="whitespace-nowrap px-3 py-3">
-                            <span
-                              className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium ${getProcessingPillClass(
-                                c.processingStatus
-                              )}`}
-                            >
-                              {getProcessingLabel(c.processingStatus)}
-                            </span>
-                          </td>
-                          <td className="whitespace-nowrap px-3 py-3 text-xs text-[#123C3A]">
+                            {showReviewBadge && (
+                              <span
+                                className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-medium ${getManualReviewCodeBadgeTone(
+                                  reviewCode
+                                )}`}
+                              >
+                                {localizeManualReviewCode(locale, reviewCode)}
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-[11px] text-[#52636A]/80">
                             {localizeAssignmentStatus(
                               c.assignmentStatus,
                               locale
                             )}
-                          </td>
-                          <td className="px-3 py-3 text-xs text-[#52636A]">
-                            <div>{c.wardName || t.admin.unassignedLabel}</div>
-                            {reviewCode &&
-                              reviewCode !== "awaiting_manual_review" && (
-                                <span
-                                  className={`mt-1 inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-medium ${getManualReviewCodeBadgeTone(
-                                    reviewCode
-                                  )}`}
-                                >
-                                  {localizeManualReviewCode(locale, reviewCode)}
-                                </span>
-                              )}
-                          </td>
-                          <td className="whitespace-nowrap px-3 py-3 text-xs text-[#52636A] tabular-nums">
-                            {new Date(c.createdAt).toLocaleDateString(
-                              dateLocale
-                            )}
-                          </td>
-                          <td className="whitespace-nowrap py-3 pl-3 text-right">
-                            {needsManualReview ? (
-                              <Link
-                                href="/admin/manual-review"
-                                className="inline-flex h-8 items-center gap-1 rounded-full bg-[#123C3A] px-3 text-[11px] font-medium text-white hover:bg-[#187C68]"
-                              >
-                                <span>{t.admin.openManualReview}</span>
-                                <ArrowRight
-                                  className="h-3 w-3"
-                                  strokeWidth={2}
-                                  aria-hidden="true"
-                                />
-                              </Link>
-                            ) : (
-                              <span className="text-xs text-[#52636A]">—</span>
-                            )}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+                          </p>
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3.5 text-xs text-[#52636A] tabular-nums">
+                          {new Date(c.createdAt).toLocaleDateString(dateLocale)}
+                        </td>
+                        <td className="whitespace-nowrap px-5 py-3.5 text-right">
+                          {needsManualReview ? (
+                            <Link
+                              href="/admin/manual-review"
+                              className="inline-flex items-center gap-1 text-xs font-medium text-[#187C68] transition-colors hover:text-[#123C3A]"
+                            >
+                              <span>{t.admin.openManualReview}</span>
+                              <span aria-hidden="true">→</span>
+                            </Link>
+                          ) : (
+                            <span className="text-xs text-[#52636A]">—</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
 
             {pagination && pagination.totalPages > 1 && (
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#123C3A]/8 pt-4 text-xs text-[#52636A]">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#123C3A]/8 bg-[#F7F8F3]/40 px-4 py-3 text-xs text-[#52636A] sm:px-5">
                 <span className="tabular-nums">
                   {t.admin.pageIndicator
                     .replace("{page}", String(pagination.page))
@@ -686,7 +783,7 @@ export default function AdminComplaintsPage() {
                 </div>
               </div>
             )}
-          </div>
+          </>
         )}
       </section>
     </div>
