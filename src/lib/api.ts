@@ -917,6 +917,93 @@ export interface PublicComplaint {
   resolvedAt?: string;
 }
 
+export function isTransientNetworkError(error: unknown): boolean {
+  if (error instanceof ApiError) {
+    return error.status === 502 || error.status === 503 || error.status === 504;
+  }
+  if (!(error instanceof Error)) return false;
+  if (error.name === "AbortError") return true;
+  const msg = error.message.toLowerCase();
+  return (
+    msg.includes("failed to fetch") ||
+    msg.includes("networkerror") ||
+    msg.includes("load failed")
+  );
+}
+
+/**
+ * Lightweight, unauthenticated health ping used to wake Render Free tier
+ * instances before the user submits Login or Register. Never throws.
+ */
+export async function warmUpBackend(
+  options: { apiUrl?: string; fetchFn?: typeof fetch; timeoutMs?: number } = {}
+): Promise<boolean> {
+  const baseUrl = options.apiUrl ?? API_URL;
+  const fetchImpl = options.fetchFn ?? fetch;
+  const timeoutMs = options.timeoutMs ?? 25_000;
+  const controller =
+    typeof AbortController !== "undefined" ? new AbortController() : null;
+  const timer = controller
+    ? setTimeout(() => controller.abort(), timeoutMs)
+    : null;
+  try {
+    const res = await fetchImpl(`${baseUrl}/health`, {
+      method: "GET",
+      cache: "no-store",
+      ...(controller ? { signal: controller.signal } : {}),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  } finally {
+    if (timer !== null) {
+      clearTimeout(timer);
+    }
+  }
+}
+
+/**
+ * Repeatedly pings `/api/health` while a sleeping Render Free instance boots
+ * (transient `502 x-render-routing: no-deploy` followed by slow startup).
+ */
+export async function waitForBackendAwake(
+  options: {
+    apiUrl?: string;
+    fetchFn?: typeof fetch;
+    maxWaitMs?: number;
+    retryDelayMs?: number;
+    perAttemptTimeoutMs?: number;
+    sleepFn?: (ms: number) => Promise<void>;
+    nowFn?: () => number;
+  } = {}
+): Promise<boolean> {
+  const maxWaitMs = options.maxWaitMs ?? 65_000;
+  const retryDelayMs = options.retryDelayMs ?? 2_500;
+  const perAttemptTimeoutMs = options.perAttemptTimeoutMs ?? 25_000;
+  const sleepFn =
+    options.sleepFn ??
+    ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+  const nowFn = options.nowFn ?? (() => Date.now());
+  const deadline = nowFn() + maxWaitMs;
+
+  while (nowFn() < deadline) {
+    const remaining = Math.max(1_000, deadline - nowFn());
+    const ok = await warmUpBackend({
+      apiUrl: options.apiUrl,
+      fetchFn: options.fetchFn,
+      timeoutMs: Math.min(perAttemptTimeoutMs, remaining),
+    });
+    if (ok) {
+      return true;
+    }
+    if (nowFn() + retryDelayMs >= deadline) {
+      break;
+    }
+    await sleepFn(retryDelayMs);
+  }
+  return false;
+}
+
 export const publicApi = {
   getStats: () =>
     request<{

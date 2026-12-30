@@ -172,6 +172,8 @@ export const hiDictionary: TranslationDictionary = {
     signingInButton: "साइन इन हो रहा है...",
     createAccountButton: "खाता बनाएँ",
     creatingAccountButton: "खाता बन रहा है...",
+    wakingServerNotice:
+      "सर्वर स्लीप मोड से जाग रहा है — इसमें 30 सेकंड तक लग सकते हैं। कृपया प्रतीक्षा करें...",
     noAccountPrompt: "क्या आपका खाता नहीं है?",
     hasAccountPrompt: "क्या पहले से खाता है?",
     checkingSession: "सेशन जाँचा जा रहा है...",

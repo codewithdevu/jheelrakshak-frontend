@@ -160,6 +160,7 @@ export interface TranslationDictionary {
     signingInButton: string;
     createAccountButton: string;
     creatingAccountButton: string;
+    wakingServerNotice: string;
     noAccountPrompt: string;
     hasAccountPrompt: string;
     checkingSession: string;

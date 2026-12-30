@@ -173,6 +173,8 @@ export const enDictionary: TranslationDictionary = {
     signingInButton: "Signing in...",
     createAccountButton: "Create Account",
     creatingAccountButton: "Creating account...",
+    wakingServerNotice:
+      "Server is waking up from sleep — this can take up to 30 seconds. Please wait...",
     noAccountPrompt: "Don't have an account?",
     hasAccountPrompt: "Already have an account?",
     checkingSession: "Checking session...",
