@@ -161,6 +161,7 @@ export interface TranslationDictionary {
     createAccountButton: string;
     creatingAccountButton: string;
     wakingServerNotice: string;
+    registerWakeRetryError: string;
     noAccountPrompt: string;
     hasAccountPrompt: string;
     checkingSession: string;

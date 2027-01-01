@@ -173,7 +173,9 @@ export const hiDictionary: TranslationDictionary = {
     createAccountButton: "खाता बनाएँ",
     creatingAccountButton: "खाता बन रहा है...",
     wakingServerNotice:
-      "सर्वर स्लीप मोड से जाग रहा है — इसमें 30 सेकंड तक लग सकते हैं। कृपया प्रतीक्षा करें...",
+      "सर्वर स्लीप मोड से जाग रहा है — इसमें लगभग एक मिनट लग सकता है। कृपया प्रतीक्षा करें...",
+    registerWakeRetryError:
+      "सर्वर जाग रहा हो सकता है या कनेक्शन टूट गया। कृपया कुछ देर बाद फिर प्रयास करें, या यदि खाता बन गया हो तो साइन इन करें।",
     noAccountPrompt: "क्या आपका खाता नहीं है?",
     hasAccountPrompt: "क्या पहले से खाता है?",
     checkingSession: "सेशन जाँचा जा रहा है...",

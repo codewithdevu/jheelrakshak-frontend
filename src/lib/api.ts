@@ -931,18 +931,45 @@ export function isTransientNetworkError(error: unknown): boolean {
   );
 }
 
+export const BACKEND_WAKE_MAX_WAIT_MS = 65_000;
+
+function sleepWithSignal(ms: number, signal?: AbortSignal): Promise<void> {
+  if (signal?.aborted) return Promise.resolve();
+  return new Promise<void>((resolve) => {
+    const onAbort = () => {
+      clearTimeout(timer);
+      resolve();
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
 /**
  * Lightweight, unauthenticated health ping used to wake Render Free tier
  * instances before the user submits Login or Register. Never throws.
  */
 export async function warmUpBackend(
-  options: { apiUrl?: string; fetchFn?: typeof fetch; timeoutMs?: number } = {}
+  options: {
+    apiUrl?: string;
+    fetchFn?: typeof fetch;
+    timeoutMs?: number;
+    signal?: AbortSignal;
+  } = {}
 ): Promise<boolean> {
-  const baseUrl = options.apiUrl ?? API_URL;
+  if (options.signal?.aborted) return false;
+  const baseUrl = (options.apiUrl ?? API_URL).replace(/\/+$/, "");
   const fetchImpl = options.fetchFn ?? fetch;
   const timeoutMs = options.timeoutMs ?? 25_000;
   const controller =
     typeof AbortController !== "undefined" ? new AbortController() : null;
+  const onCallerAbort = () => controller?.abort();
+  if (controller && options.signal) {
+    options.signal.addEventListener("abort", onCallerAbort, { once: true });
+  }
   const timer = controller
     ? setTimeout(() => controller.abort(), timeoutMs)
     : null;
@@ -959,6 +986,9 @@ export async function warmUpBackend(
     if (timer !== null) {
       clearTimeout(timer);
     }
+    if (controller && options.signal) {
+      options.signal.removeEventListener("abort", onCallerAbort);
+    }
   }
 }
 
@@ -973,26 +1003,35 @@ export async function waitForBackendAwake(
     maxWaitMs?: number;
     retryDelayMs?: number;
     perAttemptTimeoutMs?: number;
+    signal?: AbortSignal;
     sleepFn?: (ms: number) => Promise<void>;
     nowFn?: () => number;
   } = {}
 ): Promise<boolean> {
-  const maxWaitMs = options.maxWaitMs ?? 65_000;
+  if (options.signal?.aborted) return false;
+  const maxWaitMs = options.maxWaitMs ?? BACKEND_WAKE_MAX_WAIT_MS;
   const retryDelayMs = options.retryDelayMs ?? 2_500;
   const perAttemptTimeoutMs = options.perAttemptTimeoutMs ?? 25_000;
   const sleepFn =
     options.sleepFn ??
-    ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+    ((ms: number) => sleepWithSignal(ms, options.signal));
   const nowFn = options.nowFn ?? (() => Date.now());
   const deadline = nowFn() + maxWaitMs;
 
   while (nowFn() < deadline) {
+    if (options.signal?.aborted) {
+      return false;
+    }
     const remaining = Math.max(1_000, deadline - nowFn());
     const ok = await warmUpBackend({
       apiUrl: options.apiUrl,
       fetchFn: options.fetchFn,
       timeoutMs: Math.min(perAttemptTimeoutMs, remaining),
+      signal: options.signal,
     });
+    if (options.signal?.aborted) {
+      return false;
+    }
     if (ok) {
       return true;
     }
@@ -1002,6 +1041,41 @@ export async function waitForBackendAwake(
     await sleepFn(retryDelayMs);
   }
   return false;
+}
+
+/**
+ * Executes an auth request with cold-start wake-up handling.
+ * Only idempotent requests (such as login) are auto-retried after a transient
+ * network or gateway failure; non-idempotent requests (such as register) are
+ * never blindly retried after dispatch to avoid duplicate registrations.
+ */
+export async function runAuthWithColdStartWakeup<T>(options: {
+  action: () => Promise<T>;
+  idempotent: boolean;
+  signal?: AbortSignal;
+  onWaking?: () => void;
+  waitForAwakeFn?: (opts: { signal?: AbortSignal }) => Promise<boolean>;
+  isTransientFn?: (error: unknown) => boolean;
+}): Promise<T> {
+  const isTransientFn = options.isTransientFn ?? isTransientNetworkError;
+  const waitForAwakeFn = options.waitForAwakeFn ?? waitForBackendAwake;
+  try {
+    return await options.action();
+  } catch (firstErr) {
+    if (
+      options.signal?.aborted ||
+      !options.idempotent ||
+      !isTransientFn(firstErr)
+    ) {
+      throw firstErr;
+    }
+    options.onWaking?.();
+    const awake = await waitForAwakeFn({ signal: options.signal });
+    if (options.signal?.aborted || !awake) {
+      throw firstErr;
+    }
+    return await options.action();
+  }
 }
 
 export const publicApi = {

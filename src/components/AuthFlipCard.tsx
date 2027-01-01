@@ -15,6 +15,7 @@ import {
   ApiError,
   authApi,
   isTransientNetworkError,
+  runAuthWithColdStartWakeup,
   waitForBackendAwake,
   warmUpBackend,
 } from "@/lib/api";
@@ -75,14 +76,26 @@ export function AuthFlipCard({ initialMode }: { initialMode: AuthFlipMode }) {
   const midFlipTimerRef = useRef<number | null>(null);
   const rafRef = useRef<number | null>(null);
   const wakeTimerRef = useRef<number | null>(null);
+  const wakeAbortRef = useRef<AbortController | null>(null);
+  const backendAwakeRef = useRef<boolean>(false);
 
   const isFlipped = mode === "register";
   const isLoginBusy = loginLoading || googleLoading;
   const isRegisterBusy = registerLoading || googleLoading;
 
   useEffect(() => {
-    void warmUpBackend();
+    const controller = new AbortController();
+    wakeAbortRef.current = controller;
+    void warmUpBackend({ signal: controller.signal }).then((ok) => {
+      if (!controller.signal.aborted && ok) {
+        backendAwakeRef.current = true;
+      }
+    });
     return () => {
+      controller.abort();
+      if (wakeAbortRef.current === controller) {
+        wakeAbortRef.current = null;
+      }
       if (flipTimerRef.current !== null) {
         window.clearTimeout(flipTimerRef.current);
       }
@@ -257,30 +270,25 @@ export function AuthFlipCard({ initialMode }: { initialMode: AuthFlipMode }) {
 
   async function handleLoginSubmit(e: React.FormEvent) {
     e.preventDefault();
+    const signal = wakeAbortRef.current?.signal;
     setLoginError(null);
     setLoginLoading(true);
     startWakeNoticeTimer();
     try {
-      let res;
-      try {
-        res = await authApi.login({
-          email: loginEmail,
-          password: loginPassword,
-        });
-      } catch (firstErr) {
-        if (!isTransientNetworkError(firstErr)) {
-          throw firstErr;
-        }
-        setWakingServer(true);
-        const awake = await waitForBackendAwake();
-        if (!awake) {
-          throw firstErr;
-        }
-        res = await authApi.login({
-          email: loginEmail,
-          password: loginPassword,
-        });
-      }
+      const res = await runAuthWithColdStartWakeup({
+        idempotent: true,
+        signal,
+        onWaking: () => {
+          if (!signal?.aborted) setWakingServer(true);
+        },
+        action: () =>
+          authApi.login({
+            email: loginEmail,
+            password: loginPassword,
+          }),
+      });
+      if (signal?.aborted) return;
+      backendAwakeRef.current = true;
       setLoginEmail("");
       setLoginPassword("");
       setAuthTokens({
@@ -290,41 +298,46 @@ export function AuthFlipCard({ initialMode }: { initialMode: AuthFlipMode }) {
       setUser(res.data.user);
       router.replace(getRoleDashboardPath(res.data.user.role));
     } catch (err) {
+      if (signal?.aborted) return;
       setLoginError(localizeApiError(locale, err, t.auth.loginFailedFallback));
     } finally {
-      clearWakeNoticeTimer();
-      setLoginLoading(false);
+      if (!signal?.aborted) {
+        clearWakeNoticeTimer();
+        setLoginLoading(false);
+      }
     }
   }
 
   async function handleRegisterSubmit(e: React.FormEvent) {
     e.preventDefault();
+    const signal = wakeAbortRef.current?.signal;
     setRegisterError(null);
     setRegisterLoading(true);
     startWakeNoticeTimer();
     try {
-      let res;
-      try {
-        res = await authApi.register({
-          name: registerName,
-          email: registerEmail,
-          password: registerPassword,
-        });
-      } catch (firstErr) {
-        if (!isTransientNetworkError(firstErr)) {
-          throw firstErr;
-        }
-        setWakingServer(true);
-        const awake = await waitForBackendAwake();
+      if (!backendAwakeRef.current) {
+        const awake = await waitForBackendAwake({ signal });
+        if (signal?.aborted) return;
         if (!awake) {
-          throw firstErr;
+          setRegisterError(t.auth.registerWakeRetryError);
+          return;
         }
-        res = await authApi.register({
-          name: registerName,
-          email: registerEmail,
-          password: registerPassword,
-        });
+        backendAwakeRef.current = true;
       }
+
+      // Non-idempotent: never auto-retry POST /auth/register after dispatch
+      // to prevent duplicate registrations or confusing 409 conflicts.
+      const res = await runAuthWithColdStartWakeup({
+        idempotent: false,
+        signal,
+        action: () =>
+          authApi.register({
+            name: registerName,
+            email: registerEmail,
+            password: registerPassword,
+          }),
+      });
+      if (signal?.aborted) return;
       setRegisterName("");
       setRegisterEmail("");
       setRegisterPassword("");
@@ -335,12 +348,20 @@ export function AuthFlipCard({ initialMode }: { initialMode: AuthFlipMode }) {
       setUser(res.data.user);
       router.replace(getRoleDashboardPath(res.data.user.role));
     } catch (err) {
-      setRegisterError(
-        localizeApiError(locale, err, t.auth.registerFailedFallback)
-      );
+      if (signal?.aborted) return;
+      if (isTransientNetworkError(err)) {
+        backendAwakeRef.current = false;
+        setRegisterError(t.auth.registerWakeRetryError);
+      } else {
+        setRegisterError(
+          localizeApiError(locale, err, t.auth.registerFailedFallback)
+        );
+      }
     } finally {
-      clearWakeNoticeTimer();
-      setRegisterLoading(false);
+      if (!signal?.aborted) {
+        clearWakeNoticeTimer();
+        setRegisterLoading(false);
+      }
     }
   }
 
