@@ -11,7 +11,14 @@ import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { PasswordInput } from "@/components/PasswordInput";
 import { SiteImage } from "@/components/SiteImage";
 import { Input } from "@/components/ui/input";
-import { ApiError, authApi } from "@/lib/api";
+import {
+  ApiError,
+  authApi,
+  isTransientNetworkError,
+  runAuthWithColdStartWakeup,
+  waitForBackendAwake,
+  warmUpBackend,
+} from "@/lib/api";
 import { getRoleDashboardPath } from "@/lib/authGuard";
 import { localizeApiError } from "@/lib/i18n/dynamicHelpers";
 import { SITE_IMAGES } from "@/lib/siteImages";
@@ -63,17 +70,32 @@ export function AuthFlipCard({ initialMode }: { initialMode: AuthFlipMode }) {
 
   // Shared Google OAuth loading state
   const [googleLoading, setGoogleLoading] = useState(false);
+  const [wakingServer, setWakingServer] = useState(false);
 
   const flipTimerRef = useRef<number | null>(null);
   const midFlipTimerRef = useRef<number | null>(null);
   const rafRef = useRef<number | null>(null);
+  const wakeTimerRef = useRef<number | null>(null);
+  const wakeAbortRef = useRef<AbortController | null>(null);
+  const backendAwakeRef = useRef<boolean>(false);
 
   const isFlipped = mode === "register";
   const isLoginBusy = loginLoading || googleLoading;
   const isRegisterBusy = registerLoading || googleLoading;
 
   useEffect(() => {
+    const controller = new AbortController();
+    wakeAbortRef.current = controller;
+    void warmUpBackend({ signal: controller.signal }).then((ok) => {
+      if (!controller.signal.aborted && ok) {
+        backendAwakeRef.current = true;
+      }
+    });
     return () => {
+      controller.abort();
+      if (wakeAbortRef.current === controller) {
+        wakeAbortRef.current = null;
+      }
       if (flipTimerRef.current !== null) {
         window.clearTimeout(flipTimerRef.current);
       }
@@ -82,6 +104,9 @@ export function AuthFlipCard({ initialMode }: { initialMode: AuthFlipMode }) {
       }
       if (rafRef.current !== null) {
         window.cancelAnimationFrame(rafRef.current);
+      }
+      if (wakeTimerRef.current !== null) {
+        window.clearTimeout(wakeTimerRef.current);
       }
     };
   }, []);
@@ -226,15 +251,44 @@ export function AuthFlipCard({ initialMode }: { initialMode: AuthFlipMode }) {
     [mapGoogleError, mode, router, setUser]
   );
 
+  function startWakeNoticeTimer() {
+    if (wakeTimerRef.current !== null) {
+      window.clearTimeout(wakeTimerRef.current);
+    }
+    wakeTimerRef.current = window.setTimeout(() => {
+      setWakingServer(true);
+    }, 3000);
+  }
+
+  function clearWakeNoticeTimer() {
+    if (wakeTimerRef.current !== null) {
+      window.clearTimeout(wakeTimerRef.current);
+      wakeTimerRef.current = null;
+    }
+    setWakingServer(false);
+  }
+
   async function handleLoginSubmit(e: React.FormEvent) {
     e.preventDefault();
+    const signal = wakeAbortRef.current?.signal;
     setLoginError(null);
     setLoginLoading(true);
+    startWakeNoticeTimer();
     try {
-      const res = await authApi.login({
-        email: loginEmail,
-        password: loginPassword,
+      const res = await runAuthWithColdStartWakeup({
+        idempotent: true,
+        signal,
+        onWaking: () => {
+          if (!signal?.aborted) setWakingServer(true);
+        },
+        action: () =>
+          authApi.login({
+            email: loginEmail,
+            password: loginPassword,
+          }),
       });
+      if (signal?.aborted) return;
+      backendAwakeRef.current = true;
       setLoginEmail("");
       setLoginPassword("");
       setAuthTokens({
@@ -244,22 +298,46 @@ export function AuthFlipCard({ initialMode }: { initialMode: AuthFlipMode }) {
       setUser(res.data.user);
       router.replace(getRoleDashboardPath(res.data.user.role));
     } catch (err) {
+      if (signal?.aborted) return;
       setLoginError(localizeApiError(locale, err, t.auth.loginFailedFallback));
     } finally {
-      setLoginLoading(false);
+      if (!signal?.aborted) {
+        clearWakeNoticeTimer();
+        setLoginLoading(false);
+      }
     }
   }
 
   async function handleRegisterSubmit(e: React.FormEvent) {
     e.preventDefault();
+    const signal = wakeAbortRef.current?.signal;
     setRegisterError(null);
     setRegisterLoading(true);
+    startWakeNoticeTimer();
     try {
-      const res = await authApi.register({
-        name: registerName,
-        email: registerEmail,
-        password: registerPassword,
+      if (!backendAwakeRef.current) {
+        const awake = await waitForBackendAwake({ signal });
+        if (signal?.aborted) return;
+        if (!awake) {
+          setRegisterError(t.auth.registerWakeRetryError);
+          return;
+        }
+        backendAwakeRef.current = true;
+      }
+
+      // Non-idempotent: never auto-retry POST /auth/register after dispatch
+      // to prevent duplicate registrations or confusing 409 conflicts.
+      const res = await runAuthWithColdStartWakeup({
+        idempotent: false,
+        signal,
+        action: () =>
+          authApi.register({
+            name: registerName,
+            email: registerEmail,
+            password: registerPassword,
+          }),
       });
+      if (signal?.aborted) return;
       setRegisterName("");
       setRegisterEmail("");
       setRegisterPassword("");
@@ -270,11 +348,20 @@ export function AuthFlipCard({ initialMode }: { initialMode: AuthFlipMode }) {
       setUser(res.data.user);
       router.replace(getRoleDashboardPath(res.data.user.role));
     } catch (err) {
-      setRegisterError(
-        localizeApiError(locale, err, t.auth.registerFailedFallback)
-      );
+      if (signal?.aborted) return;
+      if (isTransientNetworkError(err)) {
+        backendAwakeRef.current = false;
+        setRegisterError(t.auth.registerWakeRetryError);
+      } else {
+        setRegisterError(
+          localizeApiError(locale, err, t.auth.registerFailedFallback)
+        );
+      }
     } finally {
-      setRegisterLoading(false);
+      if (!signal?.aborted) {
+        clearWakeNoticeTimer();
+        setRegisterLoading(false);
+      }
     }
   }
 
@@ -410,6 +497,19 @@ export function AuthFlipCard({ initialMode }: { initialMode: AuthFlipMode }) {
                     </button>
                   </p>
                 </header>
+
+                {wakingServer && loginLoading && !loginError && (
+                  <div
+                    role="status"
+                    className="jr-auth-alert mb-5 flex items-start gap-2.5 rounded-2xl border border-[#187C68]/25 bg-[#8DDDD0]/20 p-3.5 text-sm text-[#123C3A]"
+                  >
+                    <Loader2
+                      className="mt-0.5 h-4 w-4 shrink-0 animate-spin text-[#187C68]"
+                      aria-hidden="true"
+                    />
+                    <span>{t.auth.wakingServerNotice}</span>
+                  </div>
+                )}
 
                 {loginError && (
                   <div
@@ -602,6 +702,19 @@ export function AuthFlipCard({ initialMode }: { initialMode: AuthFlipMode }) {
                     </button>
                   </p>
                 </header>
+
+                {wakingServer && registerLoading && !registerError && (
+                  <div
+                    role="status"
+                    className="jr-auth-alert mb-5 flex items-start gap-2.5 rounded-2xl border border-[#187C68]/25 bg-[#8DDDD0]/20 p-3.5 text-sm text-[#123C3A]"
+                  >
+                    <Loader2
+                      className="mt-0.5 h-4 w-4 shrink-0 animate-spin text-[#187C68]"
+                      aria-hidden="true"
+                    />
+                    <span>{t.auth.wakingServerNotice}</span>
+                  </div>
+                )}
 
                 {registerError && (
                   <div

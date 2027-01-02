@@ -177,3 +177,12 @@ npm run build
 
 - **Frontend:** Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, Leaflet / React Leaflet, Socket.IO Client, Lucide React
 - **Backend:** Node.js, Express 5, TypeScript, MongoDB / Mongoose, BullMQ, `ioredis`, Socket.IO, Turf.js, Cloudinary, Multer, Zod, Helmet
+
+---
+
+## Continuous Integration (GitHub Actions)
+
+Workflow: [`.github/workflows/ci.yml`](.github/workflows/ci.yml) (runs on pushes and pull requests to `main`, Node.js 22, read-only permissions, no deployments or secrets).
+
+- **Checks:** `npm ci`, ESLint (`npm run lint`), TypeScript (`npm run typecheck`), unit tests (`npm test`), Next.js production build (`npm run build`), and dependency audit visibility (`npm audit --omit=dev --audit-level=high`).
+- **Run locally:** `npm run lint && npm run typecheck && npm test && npm run build`
